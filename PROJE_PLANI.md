@@ -61,7 +61,7 @@ Kullanıcı aksini söylemedikçe geçerli:
 
 | Kaynak | Ücret | Bu projedeki rolü |
 |---|---|---|
-| **Enuygun MCP** `https://mcp.enuygun.com/mcp` | Ücretsiz, anahtar ve üyelik yok | **Ana kaynak.** Canlı fiyat, yolcu sayısı, gidiş-dönüş, satın alma linki |
+| **Enuygun MCP** `https://ai.enuygun.com/mcp` | Ücretsiz, anahtar ve üyelik yok | **Ana kaynak.** Canlı fiyat, yolcu sayısı, gidiş-dönüş, satın alma linki |
 | **Kiwi.com MCP** `https://mcp.kiwi.com` | Ücretsiz, anahtar ve üyelik yok | **İkinci kaynak.** Yurt dışı rotalarda karşılaştırma |
 | Google Flights | Ücretsiz | **Yalnızca link.** Bildirimde "Google Flights'ta karşılaştır" butonu |
 | Travelpayouts Data API | Ücretsiz | Yedek plan. 48 saatlik önbellek, yolcu sayısı yok |
@@ -91,8 +91,7 @@ Kısa sürede çok arama yapılırsa `service_busy` hatası döner. Kesin sını
 ### Bağlantı örneği
 
 ```ts
-import { Client } from "@modelcontextprotocol/sdk/client/index.js";
-import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
+import { Client, StreamableHTTPClientTransport } from "@modelcontextprotocol/client";
 
 const client = new Client({ name: "ucus-fiyat-alarmi", version: "1.0.0" });
 await client.connect(
@@ -526,7 +525,7 @@ GOOGLE_CLIENT_SECRET=
 
 # Fiyat verisi (anahtar gerekmez)
 FLIGHT_PROVIDERS=mock             # mock | enuygun | enuygun,kiwi
-ENUYGUN_MCP_URL=https://mcp.enuygun.com/mcp
+ENUYGUN_MCP_URL=https://ai.enuygun.com/mcp
 KIWI_MCP_URL=https://mcp.kiwi.com
 PROVIDER_MIN_INTERVAL_MS=3000
 MAX_QUERIES_PER_RUN=300
@@ -568,7 +567,7 @@ Hobby plan gerekir (aylık 5 $, içinde 5 $'lık kullanım dahil).
 
 ### Faz 1: Fiyat kaynağı denemesi (devam kararı burada verilir)
 Uygulama kodundan önce Enuygun'un ihtiyacı karşıladığını kanıtla.
-- [ ] İncelemek için sunucuları Claude Code'a ekle: `claude mcp add --transport http enuygun https://mcp.enuygun.com/mcp` ve `claude mcp add --transport http kiwi https://mcp.kiwi.com`
+- [ ] İncelemek için sunucuları Claude Code'a ekle: `claude mcp add --transport http enuygun https://ai.enuygun.com/mcp` ve `claude mcp add --transport http kiwi https://mcp.kiwi.com`
 - [ ] `scripts/spike-prices.ts`: MCP istemcisiyle bağlan, `tools/list` çıktısını kaydet
 - [ ] 6 rota (IST-BER, IST-LHR, SAW-ADB, ESB-AMS, IST-JFK, AYT-DUS) × 3 tarih (30, 60, 120 gün sonrası) = 18 arama, istekler arası 3 saniye
 - [ ] Şu soruları yanıtla:
