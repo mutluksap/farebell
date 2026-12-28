@@ -1,0 +1,7 @@
+@use "../styles/variables" as *;
+
+.page {
+  max-width: 40rem;
+  margin: 0 auto;
+  padding: $space-xl $space-md;
+}
