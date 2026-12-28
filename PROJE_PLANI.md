@@ -196,9 +196,12 @@ Giriş noktası: `apps/server/src/jobs/check-prices.ts`. Railway cron servisi ç
 3. Aktif alarmların **benzersiz sorgularını** çek. Aynı rota, tarih, filtre ve yolcu sayısını izleyen 50 kullanıcı için tek arama yapılır.
 4. En uzun süredir kontrol edilmeyenden başlayarak en fazla `MAX_QUERIES_PER_RUN` sorgu çalıştır. Kaynak başına tek eşzamanlı istek, arada en az `PROVIDER_MIN_INTERVAL_MS`.
 5. `service_busy` veya `429` gelirse o kaynağı bu turun kalanında durdur, tekrar zorlama. Geçici ağ hatasında bir kez daha dene. Bir sorgunun hatası diğerlerini durdurmaz.
-6. Sonucu `price_snapshots` tablosuna yaz.
-7. O sorguya bağlı her alarm için `price-rules.ts` çalıştır.
-8. Bildirim gerekiyorsa satın alma linkini üret. Sonra `reference` güncellemesini ve `notifications` kaydını **aynı transaction içinde** yaz.
+6. Kuralları gelen fiyatla dene. Bir alarm bildirim gerektiriyorsa kayıt yapmadan ve sonraki sorguya geçmeden **fiyatı doğrula**, çünkü kaynak aynı uçuşu dakikalar içinde %3 oynatabiliyor:
+   - En ucuz fiyatı veren kaynakta aynı aramayı **yeni bir MCP oturumunda** bir kez daha yap. Sonraki adımlarda yalnızca bu ikinci yanıt geçerlidir.
+   - İkinci arama yanıt vermezse o sorgu için bu turda fiyat, `reference` ve bildirim yazma. Sonraki tur baştan değerlendirir. İlk fiyat kaydedilirse Bölüm 4'teki 24 ve 72 saatlik kurallar bozulur ve bildirim kaybolur.
+   - Sorgu başına en fazla bir doğrulama yapılır. İstek aralığına uyar ve tur sınırından düşer, ama sınır dolsa bile başlamış sorgunun doğrulaması yapılır.
+7. O sorguya bağlı her alarm için `price-rules.ts` çalıştır. Bildirim gerekiyorsa satın alma linkini doğrulama aramasıyla aynı oturumda üret (`flight_allocate` başka oturumdaki aramayı tanımaz). Link üretilemezse arama yanıtındaki `search_url` kullanılır, bildirim düşmez.
+8. `price_snapshots` kaydını, `reference` güncellemelerini ve varsa `notifications` kayıtlarını **aynı transaction içinde** yaz.
 9. Bekleyen bildirimleri gönder. Aynı kullanıcının aynı turdaki alarmlarını tek mailde topla.
 10. Özet log yaz (sorgu, uçuş yok, hata, `service_busy`, bildirim sayısı), veritabanı bağlantısını kapat, çık.
 
@@ -364,7 +367,7 @@ Kurallar:
 - Testler gerçek sunucuya istek atmaz, kaydedilmiş örnek yanıtları kullanır.
 - İstek aralığı ve tur başına sorgu sınırı kodda zorlanır. service_busy gelince o kaynak turun kalanında durur.
 - Ücretli veri servisi, proxy, CAPTCHA çözücü veya Google Flights kazıma kodu ekleme.
-- Aynı sorgu bir turda yalnızca bir kez çalışır.
+- Aynı sorgu bir turda yalnızca bir kez çalışır. Tek istisna bildirim öncesi doğrulama aramasıdır (Bölüm 5, adım 6).
 - Cron işi bittiğinde bağlantıları kapatır ve process sonlanır.
 - Commit atma. İş bitince değişen dosyaları ve test sonucunu özetle.
 ```
@@ -613,6 +616,7 @@ Uygulama kodundan önce Enuygun'un ihtiyacı karşıladığını kanıtla.
 - [ ] `EnuygunProvider`, ardından Faz 1 sonucuna göre `KiwiProvider`
 - [ ] İstek aralığı, tur sınırı ve `service_busy` durdurması
 - [ ] `price-rules.ts` ve Bölüm 4'teki tüm testler
+- [ ] Bildirim öncesi doğrulama araması. Testi: ilk arama %3,2 düşük, ikincisi eski fiyat → bildirim yok, `reference` değişmez. İkinci arama yanıtsız, sonraki tur aynı düşük fiyat → tek bildirim (Bölüm 4'teki 72 ve 24 saat durumlarıyla). Link üretilemezse bildirim `search_url` ile gider
 - [ ] `check-prices` işi, Railway `price-cron` servisi
 - [ ] Fiyat geçmişi grafiği
 

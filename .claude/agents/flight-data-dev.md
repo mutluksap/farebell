@@ -18,6 +18,6 @@ Kurallar:
 - Testler gerçek sunucuya istek atmaz, kaydedilmiş örnek yanıtları kullanır.
 - İstek aralığı ve tur başına sorgu sınırı kodda zorlanır. service_busy gelince o kaynak turun kalanında durur.
 - Ücretli veri servisi, proxy, CAPTCHA çözücü veya Google Flights kazıma kodu ekleme.
-- Aynı sorgu bir turda yalnızca bir kez çalışır.
+- Aynı sorgu bir turda yalnızca bir kez çalışır. Tek istisna bildirim öncesi doğrulama aramasıdır (Bölüm 5, adım 6).
 - Cron işi bittiğinde bağlantıları kapatır ve process sonlanır.
 - Commit atma. İş bitince değişen dosyaları ve test sonucunu özetle.
