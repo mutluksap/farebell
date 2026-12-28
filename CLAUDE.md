@@ -1,0 +1,23 @@
+# Uçuş Fiyat Alarmı
+
+Ayrıntılı plan: PROJE_PLANI.md. Göreve başlamadan ilgili bölümü oku.
+
+## Komutlar
+- pnpm dev / pnpm build
+- pnpm test / pnpm typecheck / pnpm lint
+- pnpm db:generate / pnpm db:migrate
+- pnpm job:check-prices
+
+## Kurallar
+- Günlük iş dev dalında. main = canlı ortam, birleştirmek için kullanıcı onayı gerekir.
+- Commit ve push'u yalnızca ana oturum yapar. Sıra: test, typecheck, lint, code-reviewer, commit, push.
+- Her commit'ten hemen sonra `git push origin dev`. --force yok.
+- Conventional Commits, İngilizce, commit başına tek iş.
+- Gizli bilgiler yalnızca .env ve Railway'de.
+- Planda olmayan özellik veya paket eklemeden önce sor.
+- Uçuş verisi yalnızca Enuygun ve Kiwi MCP sunucularından. Google Flights kazıma yok.
+- Ücretli API yok. Tek bildirim kanalı mail, WhatsApp ve SMS kapsam dışı.
+- SMTP kullanma, Resend HTTPS API kullan.
+
+## Durum
+- Aktif faz: 0
