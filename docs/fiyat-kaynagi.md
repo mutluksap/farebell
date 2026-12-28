@@ -1,13 +1,15 @@
 # Fiyat kaynağı bulguları (Faz 1)
 
-Ölçüm: 28 Aralık 2026, 13:10–13:24 UTC. Kod: `scripts/spike-prices.ts`. Ham yanıtlar repoya konmadı. Bütün sayfaların gezilmesi, `limit: 1`, tek yön toplamı ve Kiwi ayrı bilet denemeleri betikte yok, elle birer kez yapıldı.
+Ölçüm: 28 Aralık 2026, 13:10–13:33 UTC. Kod: `scripts/spike-prices.ts`. Ham yanıtlar repoya konmadı. Bütün sayfaların gezilmesi, `limit: 1`, tek yön toplamı, Kiwi ayrı bilet denemeleri ve 13:32'deki ikinci ölçüm betikte yok, ayrıca yapıldı.
 
-## Karar durumu
+## Karar: devam
+
+Enuygun ana kaynak olarak kullanılacak. Yalnızca 24 saatlik link kontrolü açık.
 
 | Ölçüt | Sonuç |
 |---|---|
 | 18 aramanın en az 16'sı sonuç vermeli | **Geçti:** Enuygun 18/18, Kiwi 18/18 |
-| Elle kontrol edilen 5 fiyat tutmalı | **Bekliyor:** kullanıcı enuygun.com'da karşılaştıracak ([liste](#elle-karşılaştırma)) |
+| Elle kontrol edilen 5 fiyat tutmalı | **Geçti:** kullanıcı enuygun.com'da 13:32 UTC ölçümüyle karşılaştırdı, tutuyor ([liste](#elle-karşılaştırma)) |
 | `flight_allocate` linki 24 saat sonra açılmalı | **Bekliyor:** sunucu süre sınırı olmadığını söylüyor, tıklayarak doğrulanacak ([link](#satın-alma-linki)) |
 
 ## Soruların yanıtları (Enuygun)
@@ -25,15 +27,15 @@
 
 1. **Adres değişmiş.** `https://mcp.enuygun.com/mcp`, 308 ile kalıcı olarak `https://ai.enuygun.com/mcp` adresine yönleniyor. MCP istemcisi başka alan adına yönlendirmeyi izlemiyor, yani eski adresle bağlantı kurulamıyor.
 2. **Tek istek yetiyor.** Tek yönde ilk uçuş aramanın en ucuzudur. Sunucu mesajında yazıyor, iki rotada bütün sayfalar gezilerek doğrulandı (95 ve 25 uçuş). `limit: 1` aynı uçuşu yaklaşık 2 KB yanıtla veriyor. Listenin geri kalanı fiyat sırasında değildir.
-3. **Fiyat birkaç dakika içinde sebepsiz oynayabiliyor.** Aynı aramada VF57 13 denemenin 12'sinde 3.209 TL, birinde 3.105 TL geldi (%3,2). PC4110 7 denemenin 6'sında 1.458 TL, birinde 1.478 TL (%1,4). Nedeni bilinmiyor. İlk örnek %2 eşiğini geçtiği için sahte `PRICE_DROP` üretir.
+3. **Fiyat birkaç dakika içinde yaklaşık %3 oynayabiliyor.** 13:14–13:15 turunda dört yurt dışı aramanın en ucuz uçuşu, 13:32 ölçümünden %2,7–3,4 düşük geldi ([liste](#elle-karşılaştırma)). Aynı turda diğer uçuşlar bu yönde kaymadı, kimi daha pahalıydı. VF57 15 denemenin 14'ünde 3.209 TL, yalnız o turda 3.105 TL. Yurt içinde PC4110 9 denemenin 8'inde 1.458 TL, birinde 1.478 TL (%1,4). Nedeni bilinmiyor. Site yüksek olan fiyatları gösterdi, yani düşük fiyatla bildirim gitseydi yanlış olacaktı. Bu yüzden bildirimden önce fiyat ikinci kez aranır (plan Bölüm 5, adım 6). **Açık soru:** sapma oturuma mı, kısa bir zaman aralığına mı bağlı, bu veriden anlaşılmıyor. Zamana bağlıysa hemen yapılan ikinci arama da düşük fiyatı görebilir. Faz 5'te ölçülmeli.
 4. **Link aramayla aynı MCP oturumunda üretilmeli.** `flight_allocate` başka oturumdan eski `request_id` ile çağrılınca `no_flight_search` hatası verdi. Saatlik işte arama ve link aynı oturumda kalmalı.
 5. **Hata `isError` ile gelmiyor.** Uçuş yoksa `isError: false`, gövdede `success: false` ve `error_code: "no_results"` var. Bu `null` (uçuş yok) sayılır, diğer hata kodları `error`. Tek örnek görüldü (TJK-MQM) ve mesajı "API hatası: Uçuş araması başarısız oldu". Kod gerçek arama hatalarında da gelebilir, bu yüzden daha önce sonuç vermiş bir sorguda tek `no_results` yanıtına güvenilmemeli.
 6. **Yanıt yapısal değil.** `structuredContent` ve `outputSchema` yok, JSON metin bloğunun içinde geliyor. Fiyat `"3.209 TL"` biçiminde bir metin. Yalnız `flight_allocate` yanıtındaki `total_price.total` sayı.
-7. **Yük:** 54 çağrıda `service_busy` hiç gelmedi, bu yüzden o yanıtın biçimi de görülmedi. Arama yanıtı ortalama 4,2 sn, en uzun 11 sn. Sırayla 300 sorgu yaklaşık 20–25 dakika sürer.
+7. **Yük:** 64 çağrıda `service_busy` hiç gelmedi, bu yüzden o yanıtın biçimi de görülmedi. Arama yanıtı ortalama 4,2 sn, en uzun 11 sn. Sırayla 300 sorgu yaklaşık 20–25 dakika sürer.
 
 ## 18 arama
 
-1 yetişkin, tek yön, en ucuz sonuç, TL. "Aynı uçuş" sütunu, Enuygun'un en ucuz uçuşunun Kiwi'deki fiyatıdır (Kiwi en fazla 15 sonuç döndürdüğü için her zaman bulunmaz).
+1 yetişkin, tek yön, en ucuz sonuç, TL. "Aynı uçuş" sütunu, Enuygun'un en ucuz uçuşunun Kiwi'deki fiyatıdır (Kiwi en fazla 15 sonuç döndürdüğü için her zaman bulunmaz). Enuygun fiyatları düşük gelen turdan (bulgu 3), yurt dışı aramalarda Kiwi ile gerçek fark birkaç puan daha küçük olabilir.
 
 | Rota | Tarih | Sonuç sayısı | Enuygun | Uçuş | Kiwi | Uçuş | Kiwi farkı | Aynı uçuş Kiwi'de |
 |---|---|---|---|---|---|---|---|---|
@@ -206,15 +208,15 @@ Giriş: `flight_ids` (zorunlu, `enuid` değerleri, gidiş-dönüşte iki tane) v
 
 ## Elle karşılaştırma
 
-Fiyatlar 28 Aralık 2026, 13:14–13:16 UTC'de (TSİ 16:14–16:16) görüldü. Aradan saatler geçerse fark normaldir, o zaman aramayı yeniden çalıştırıp hemen karşılaştır.
+Kullanıcı 28 Aralık 2026'da enuygun.com'da baktı. İlk ölçümün fiyatlarının bir kısmı tutmadı, 13:32 UTC ölçümü (iki ayrı oturumda aynı sonuç) siteyle tuttu.
 
-| Arama | Beklenen en ucuz |
-|---|---|
-| [IST-BER, 27.01.2027](https://www.enuygun.com/ucak-bileti/arama/istanbul-berlin-ista-bera/?domain=tr&geotrip=international&gidis=27.01.2027&sinif=ekonomi&trip=international&yetiskin=1) | 3.105 TL veya 3.209 TL, VF57 11:35 |
-| [IST-LHR, 26.02.2027](https://www.enuygun.com/ucak-bileti/arama/istanbul-london-heathrow-havalimani-ista-lhr/?domain=tr&geotrip=international&gidis=26.02.2027&sinif=ekonomi&trip=international&yetiskin=1) | 4.691 TL, BA677 14:55 |
-| [SAW-ADB, 27.01.2027](https://www.enuygun.com/ucak-bileti/arama/istanbul-sabiha-gokcen-havalimani-izmir-adnan-menderes-havalimani-saw-adb/?domain=tr&geotrip=domestic&gidis=27.01.2027&sinif=ekonomi&trip=domestic&yetiskin=1) | 1.458 TL, PC4110 06:50 |
-| [AYT-DUS, 26.02.2027](https://www.enuygun.com/ucak-bileti/arama/antalya-havalimani-dusseldorf-ayt-dusa/?domain=tr&geotrip=international&gidis=26.02.2027&sinif=ekonomi&trip=international&yetiskin=1) | 3.549 TL, PC5011 11:00 |
-| [ESB-AMS, 26.02.2027](https://www.enuygun.com/ucak-bileti/arama/ankara-esenboga-havalimani-amsterdam-esb-amsa/?domain=tr&geotrip=international&gidis=26.02.2027&sinif=ekonomi&trip=international&yetiskin=1) | 5.692 TL, VF501 13:15 |
+| Arama | En ucuz uçuş | 13:14–13:15 | 13:32 | Fark |
+|---|---|---|---|---|
+| [IST-BER, 27.01.2027](https://www.enuygun.com/ucak-bileti/arama/istanbul-berlin-ista-bera/?domain=tr&geotrip=international&gidis=27.01.2027&sinif=ekonomi&trip=international&yetiskin=1) | VF57 11:35 | 3.105 TL | 3.209 TL | +%3,3 |
+| [IST-LHR, 26.02.2027](https://www.enuygun.com/ucak-bileti/arama/istanbul-london-heathrow-havalimani-ista-lhr/?domain=tr&geotrip=international&gidis=26.02.2027&sinif=ekonomi&trip=international&yetiskin=1) | BA677 14:55 | 4.691 TL | 4.822 TL | +%2,8 |
+| [SAW-ADB, 27.01.2027](https://www.enuygun.com/ucak-bileti/arama/istanbul-sabiha-gokcen-havalimani-izmir-adnan-menderes-havalimani-saw-adb/?domain=tr&geotrip=domestic&gidis=27.01.2027&sinif=ekonomi&trip=domestic&yetiskin=1) | PC4110 06:50 | 1.458 TL | 1.458 TL | yok |
+| [AYT-DUS, 26.02.2027](https://www.enuygun.com/ucak-bileti/arama/antalya-havalimani-dusseldorf-ayt-dusa/?domain=tr&geotrip=international&gidis=26.02.2027&sinif=ekonomi&trip=international&yetiskin=1) | PC5011 11:00 | 3.549 TL | 3.648 TL | +%2,8 |
+| [ESB-AMS, 26.02.2027](https://www.enuygun.com/ucak-bileti/arama/ankara-esenboga-havalimani-amsterdam-esb-amsa/?domain=tr&geotrip=international&gidis=26.02.2027&sinif=ekonomi&trip=international&yetiskin=1) | VF501 13:15 | 5.692 TL | 5.890 TL | +%3,5 |
 
 ## Satın alma linki
 
