@@ -1,0 +1,12 @@
+import { drizzle } from "drizzle-orm/node-postgres";
+import pg from "pg";
+import * as schema from "./schema.ts";
+
+export function createDb(databaseUrl: string) {
+  const pool = new pg.Pool({ connectionString: databaseUrl, connectionTimeoutMillis: 5000 });
+  // Without a listener, an idle connection dropped by the server would crash the process.
+  pool.on("error", (error) => console.error("Idle database connection failed:", error.message));
+  return { pool, db: drizzle(pool, { schema }) };
+}
+
+export type Db = ReturnType<typeof createDb>["db"];

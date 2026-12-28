@@ -5,8 +5,11 @@
   "type": "module",
   "packageManager": "pnpm@10.28.0",
   "scripts": {
+    "test": "vitest run",
     "typecheck": "tsc --noEmit && pnpm -r typecheck",
     "lint": "eslint .",
+    "db:generate": "pnpm --filter @flight-radar/server db:generate",
+    "db:migrate": "pnpm --filter @flight-radar/server db:migrate",
     "spike:prices": "node scripts/spike-prices.ts"
   },
   "devDependencies": {
@@ -17,6 +20,7 @@
     "eslint-plugin-react-hooks": "^7.1.1",
     "globals": "^17.15.1",
     "typescript": "~6.0.3",
-    "typescript-eslint": "^8.77.0"
+    "typescript-eslint": "^8.77.0",
+    "vitest": "^5.1.2"
   }
 }
