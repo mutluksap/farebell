@@ -99,7 +99,7 @@ await client.connect(
 );
 const result = await client.callTool({
   name: "flight_search",
-  arguments: { origin: "IST", destination: "BER", departure_date: "15.03.2027", adults: 2 },
+  arguments: { origin: "IST", destination: "BER", departure_date: "15.03.2027", adults: 2 }, // "IST" = tüm İstanbul
 });
 ```
 
@@ -142,6 +142,7 @@ Uygulamalar: `EnuygunProvider`, `KiwiProvider`, `MockProvider` (test ve yerel ge
 - **Birden çok kaynak:** Alarm fiyatı, yanıt veren kaynakların en ucuzudur. İlk `reference`, açık kaynakların hepsi yanıt verince yazılır. Böylece geç yanıt veren ucuz kaynak sahte "düşüş" üretmez.
 - **Para birimi:** Karşılaştırma yalnızca TRY ile yapılır. TRY veremeyen kaynak kapalı kalır, çünkü kur oynaması sahte alarm üretir.
 - **Satın alma linki** yalnızca bildirim gönderilirken üretilir, her kontrolde değil.
+- **İstanbul:** İki kaynak da `IST` kodunu SAW dahil bütün İstanbul sayar. Bizde `IST` yalnızca İstanbul Havalimanı, `ISTA` ise "İstanbul (tümü)" demektir, çeviriyi sağlayıcı yapar. Enuygun'a `IST` için "İstanbul Havalimanı", `ISTA` için `IST` gönderilir. Kiwi adla daraltmadığı için `IST` sonuçları bizim tarafta süzülür. `ISTA` bizim iç kodumuzdur, Google Flights linkine olduğu gibi yazılmaz.
 
 ### Kullanım izni
 
@@ -273,7 +274,7 @@ Her uçta: Zod ile giriş doğrulama, oturum kontrolü, kaydın o kullanıcıya 
 1. **Giriş / Kayıt:** e-posta + şifre, "Google ile devam et", şifremi unuttum
 2. **E-posta doğrulama:** bekleme ekranı ve tekrar gönder
 3. **Alarmlarım:** kart listesi (rota, tarih, son fiyat, başlangıca göre değişim, hedef, durum), boş durum ekranı
-4. **Alarm oluştur / düzenle:** kalkış, varış, gidiş, dönüş, yolcu sayısı, yalnızca direkt, hedef fiyat (isteğe bağlı)
+4. **Alarm oluştur / düzenle:** kalkış, varış, gidiş, dönüş, yolcu sayısı, yalnızca direkt, hedef fiyat (isteğe bağlı). "İstanbul (tümü)" ve "İstanbul Havalimanı" ayrı seçeneklerdir
 5. **Alarm detayı:** fiyat geçmişi grafiği, son bulunan bilet, "Satın al" linki, gönderilen bildirimler
 6. **Profil:** ad, e-posta ve durumu, bağlı Google hesabı, mail bildirimi açık/kapalı, şifre değiştirme, hesap silme
 
@@ -606,7 +607,7 @@ Uygulama kodundan önce Enuygun'un ihtiyacı karşıladığını kanıtla.
 **Bitti sayılması için:** E-postasını doğrulamayan kullanıcı alarm kuramıyor. Aynı e-postayla Google girişi ikinci hesap açmıyor ve doğrulanmamış bir hesap üzerinden hesap ele geçirilemiyor (testi var).
 
 ### Faz 4: Alarmlar
-- [ ] Havalimanı verisi ve arama (Türkçe karakterle ve karaktersiz çalışır)
+- [ ] Havalimanı verisi ve arama (Türkçe karakterle ve karaktersiz çalışır, "İstanbul (tümü)" ayrı seçenek)
 - [ ] Alarm CRUD, `price_queries` tekilleştirmesi
 - [ ] Alarm listesi, form ve detay ekranları (`MockProvider` ile)
 
