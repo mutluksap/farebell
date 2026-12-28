@@ -20,4 +20,4 @@ Ayrıntılı plan: PROJE_PLANI.md. Göreve başlamadan ilgili bölümü oku.
 - SMTP kullanma, Resend HTTPS API kullan.
 
 ## Durum
-- Aktif faz: 1
+- Aktif faz: 2
