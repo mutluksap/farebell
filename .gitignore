@@ -27,3 +27,6 @@ test-results/
 
 # Claude Code local settings
 .claude/settings.local.json
+
+# Raw price spike responses
+spike-output/
