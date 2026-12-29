@@ -1,0 +1,13 @@
+@use "../styles/variables" as *;
+
+.bell {
+  fill: $color-action;
+}
+
+// In the blue of the top bar, as if cut out. The line rounds its corners.
+.plane {
+  fill: $color-sky-top;
+  stroke: $color-sky-top;
+  stroke-width: 1.6px;
+  stroke-linejoin: round;
+}

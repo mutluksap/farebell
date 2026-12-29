@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { Link } from "react-router";
+import { Logo } from "./Logo.tsx";
 import styles from "./Shell.module.scss";
 
 type Props = { narrow?: boolean; nav?: ReactNode; children: ReactNode };
@@ -10,6 +11,7 @@ export function Shell({ narrow = false, nav, children }: Props) {
     <div className={narrow ? `${styles.shell} ${styles.narrow}` : styles.shell}>
       <header className={styles.bar}>
         <Link to="/" className={styles.brand}>
+          <Logo />
           Uçuş Fiyat Alarmı
         </Link>
         {nav}

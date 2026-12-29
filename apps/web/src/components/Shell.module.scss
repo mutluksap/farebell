@@ -23,10 +23,20 @@
 }
 
 .brand {
-  padding: $space-sm 0;
+  display: flex;
+  gap: 0.625rem;
+  align-items: center;
+  padding: $space-xs 0;
   color: inherit;
-  font-weight: 700;
+  font-size: $font-size-heading;
+  font-weight: 800;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
   text-decoration: none;
+
+  svg {
+    flex: none;
+  }
 }
 
 .page {
