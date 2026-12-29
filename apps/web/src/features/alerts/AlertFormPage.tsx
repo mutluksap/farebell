@@ -19,6 +19,7 @@ import { AlertNotFound } from "./AlertNotFound.tsx";
 import styles from "./alerts.module.scss";
 import { useCreateAlertMutation, useGetAlertQuery, useUpdateAlertMutation } from "./alertsApi.ts";
 import { formatPrice } from "./format.ts";
+import { TripDates } from "./TripDates.tsx";
 import { VerifyEmailNotice } from "./VerifyEmailNotice.tsx";
 
 export function AlertFormPage() {
@@ -75,9 +76,8 @@ function AlertForm({ alert: loaded }: { alert?: Alert }) {
     setErrors((current) => ({
       ...current,
       [key === "targetPrice" ? "targetPriceTotal" : key]: undefined,
-      // These two can also be wrong because of the other field.
+      // It can also be wrong because of the origin.
       ...(key === "origin" && { destination: undefined }),
-      ...(key === "departDate" && { returnDate: undefined }),
     }));
   }
 
@@ -85,14 +85,9 @@ function AlertForm({ alert: loaded }: { alert?: Alert }) {
     event.preventDefault();
     const form = event.currentTarget;
     const result = parseAlertForm(values, today);
-    const found: AlertFormErrors = "errors" in result ? result.errors : {};
-    // A half typed date has an empty value and would silently mean "one way".
-    const returnInput = form.elements.namedItem("returnDate") as HTMLInputElement;
-    if (returnInput.validity.badInput) found.returnDate = "Tarihi tamamla veya sil.";
-
-    if (Object.values(found).some(Boolean) || !("input" in result)) {
-      flushSync(() => setErrors(found));
-      form.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus();
+    if ("errors" in result) {
+      flushSync(() => setErrors(result.errors));
+      form.querySelector<HTMLElement>('[aria-invalid="true"], [data-invalid]')?.focus();
       return;
     }
     setErrors({});
@@ -112,25 +107,16 @@ function AlertForm({ alert: loaded }: { alert?: Alert }) {
           onChange={(v) => set("destination", v)}
         />
       </div>
-      <TextField
-        label="Gidiş"
-        type="date"
-        name="departDate"
+      <TripDates
+        departDate={values.departDate}
+        returnDate={values.returnDate}
         min={today}
-        required
-        value={values.departDate}
-        error={errors.departDate}
-        onChange={(event) => set("departDate", event.target.value)}
-      />
-      <TextField
-        label="Dönüş"
-        type="date"
-        name="returnDate"
-        min={values.departDate || today}
-        value={values.returnDate}
-        error={errors.returnDate}
-        hint="Tek yön için boş bırak."
-        onChange={(event) => set("returnDate", event.target.value)}
+        departError={errors.departDate}
+        returnError={errors.returnDate}
+        onChange={(departDate, returnDate) => {
+          set("departDate", departDate);
+          set("returnDate", returnDate);
+        }}
       />
       <div className={fieldStyles.field}>
         <label htmlFor={adultsId}>Yolcu</label>

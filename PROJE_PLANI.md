@@ -276,7 +276,7 @@ Her uçta: Zod ile giriş doğrulama, oturum kontrolü, kaydın o kullanıcıya 
 1. **Giriş / Kayıt:** e-posta + şifre, "Google ile devam et", şifremi unuttum
 2. **E-posta doğrulama:** bekleme ekranı ve tekrar gönder. Maildeki link yalnızca o hesaba giriş yapılmışken doğrular, yoksa önce giriş ister. Böylece başkasının adresiyle açılan hesap, adresin sahibi (veya mail tarayıcısı) linki açtı diye doğrulanmış sayılmaz
 3. **Alarmlarım:** kart listesi (rota, tarih, son fiyat, başlangıca göre değişim, hedef, durum), boş durum ekranı
-4. **Alarm oluştur / düzenle:** kalkış, varış, gidiş, dönüş, yolcu sayısı, yalnızca direkt, hedef fiyat (isteğe bağlı). "İstanbul (tümü)" ve "İstanbul Havalimanı" ayrı seçeneklerdir
+4. **Alarm oluştur / düzenle:** kalkış, varış, gidiş ve dönüş (tek takvimde, "Tek yön" seçeneğiyle), yolcu sayısı, yalnızca direkt, hedef fiyat (isteğe bağlı). "İstanbul (tümü)" ve "İstanbul Havalimanı" ayrı seçeneklerdir
 5. **Alarm detayı:** fiyat geçmişi grafiği, son bulunan bilet, "Satın al" linki, gönderilen bildirimler
 6. **Profil:** ad, e-posta ve durumu, bağlı Google hesabı, mail bildirimi açık/kapalı, şifre değiştirme, hesap silme
 
@@ -284,7 +284,7 @@ Arayüz kuralları:
 - Mobil öncelikli, 360 px genişlikte sorunsuz.
 - Yükleniyor, boş, hata ve "bu tarihte uçuş bulunamadı" durumları her ekranda düşünülür.
 - Görünüm "Gökyüzü": beyaz zemin, üstte mavi gökyüzü ve bulutlar, ana düğme sarı, yazı tipi Plus Jakarta Sans (dosyası bizde, `apps/web/src/assets`). Yalnızca açık tema. Değerler `apps/web/src/styles/_variables.scss` içinde.
-- Tarih ve seçim için yerel HTML öğeleri yeterliyse özel dropdown veya popover yazılmaz. Tek istisna havalimanı araması.
+- Seçim için yerel HTML öğeleri yeterliyse özel dropdown veya popover yazılmaz. İki istisna var: havalimanı araması ve gidiş-dönüş takvimi. Yerel tarih alanı tarihi tarayıcının diliyle yazar ve iki tarihi birlikte seçtirmez.
 - Fiyatın yanında hangi sitede ve ne zaman görüldüğü yazılır.
 - E-postası doğrulanmamış kullanıcı alarm kuramaz, yerine "E-postanı doğrula" uyarısı ve tekrar gönder butonu görünür.
 

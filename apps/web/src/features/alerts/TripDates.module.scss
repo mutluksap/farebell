@@ -1,0 +1,264 @@
+@use "../../styles/variables" as *;
+
+.pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: $space-md;
+}
+
+.field {
+  display: grid;
+  gap: $space-xs;
+  align-content: start;
+}
+
+// Looks like the other fields of the form, see TextField.module.scss.
+.trigger {
+  display: grid;
+  align-content: center;
+  width: 100%;
+  min-height: 3.75rem;
+  padding: $space-sm $space-md;
+  border: 1px solid $color-input-border;
+  border-radius: $radius;
+  color: $color-text;
+  background: $color-soft;
+  font: inherit;
+  font-weight: 600;
+  line-height: 1.3;
+  text-align: start;
+  cursor: pointer;
+
+  &[data-invalid] {
+    border-color: $color-danger;
+  }
+
+  &[aria-pressed] {
+    border-color: $color-border;
+    background: $color-surface;
+  }
+
+  &[aria-pressed="true"] {
+    border-color: $color-primary;
+    box-shadow: 0 0 0 3px $color-range;
+  }
+}
+
+.label {
+  color: $color-muted;
+  font-size: $font-size-small;
+  font-weight: 400;
+}
+
+// A sheet at the bottom of a phone, a popup below the fields elsewhere.
+.dialog {
+  width: 100%;
+  max-width: none;
+  max-height: calc(100dvh - 2rem);
+  margin: auto 0 0;
+  padding: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border: 0;
+  border-radius: $radius-large $radius-large 0 0;
+  color: $color-text;
+  background: $color-surface;
+  box-shadow: $shadow-popup;
+
+  &::backdrop {
+    background: rgb(12 26 58 / 45%);
+  }
+
+  @media (width >= $wide) {
+    position: absolute;
+    top: calc(var(--top) + #{$space-sm});
+    left: var(--left);
+    width: 25rem;
+    max-height: none;
+    margin: 0;
+    scroll-margin: $space-md;
+    border-radius: $radius-large;
+
+    &::backdrop {
+      background: none;
+    }
+  }
+}
+
+.calendar {
+  display: grid;
+  gap: 0.75rem;
+  padding: $space-md $space-md calc(#{$space-md} + env(safe-area-inset-bottom));
+}
+
+.top,
+.month {
+  display: flex;
+  gap: $space-sm;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.round {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: $control-height;
+  height: $control-height;
+  border: 0;
+  border-radius: 50%;
+  color: $color-text;
+  background: $color-soft;
+  cursor: pointer;
+
+  &[aria-disabled="true"] {
+    opacity: 0.4;
+    cursor: default;
+  }
+}
+
+.type {
+  display: grid;
+  flex: 1;
+  grid-template-columns: 1fr 1fr;
+  min-width: 0;
+  margin: 0;
+  padding: $space-xs;
+  border: 0;
+  border-radius: $radius;
+  background: $color-soft;
+
+  legend {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+
+  label {
+    position: relative;
+    display: grid;
+    place-items: center;
+    min-height: 2.5rem;
+    border-radius: 0.75rem;
+    color: $color-muted;
+    font-size: 0.9375rem;
+    font-weight: 600;
+    cursor: pointer;
+
+    &:has(:checked) {
+      color: $color-text;
+      background: $color-surface;
+      box-shadow: 0 1px 5px rgb(12 26 58 / 16%);
+    }
+
+    &:has(:focus-visible) {
+      outline: 3px solid $color-primary;
+      outline-offset: 2px;
+    }
+  }
+
+  input {
+    position: absolute;
+    inset: 0;
+    margin: 0;
+    opacity: 0;
+    cursor: inherit;
+  }
+}
+
+// Room for six weeks, so that the button below stays in place from month to month.
+.weeks {
+  min-height: 18.875rem;
+}
+
+.days {
+  width: 100%;
+  border-spacing: 0 2px;
+  table-layout: fixed;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+
+  th {
+    height: 1.5rem;
+    color: $color-muted;
+    font-size: 0.8125rem;
+    font-weight: 600;
+  }
+
+  tr {
+    height: 2.75rem;
+  }
+
+  td {
+    padding: 0;
+  }
+
+  button {
+    width: 2.75rem;
+    max-width: 100%;
+    height: 2.75rem;
+    padding: 0;
+    border: 0;
+    border-radius: 50%;
+    color: inherit;
+    background: none;
+    font: inherit;
+    font-weight: 600;
+    cursor: pointer;
+
+    @media (hover: hover) {
+      &:hover:not(:disabled) {
+        background: $color-soft;
+      }
+    }
+
+    &:disabled {
+      color: $color-muted;
+      font-weight: 400;
+      opacity: 0.6;
+      cursor: default;
+    }
+  }
+
+  .inside {
+    background: $color-range;
+  }
+
+  .start,
+  .end {
+    background: none;
+
+    button,
+    button:hover:not(:disabled) {
+      color: #fff;
+      background: $color-primary;
+    }
+  }
+
+  .inside.start {
+    background: linear-gradient(90deg, transparent 50%, $color-range 50%);
+  }
+
+  .inside.end {
+    background: linear-gradient(90deg, $color-range 50%, transparent 50%);
+  }
+
+  .inside.start.end {
+    background: none;
+  }
+}
+
+// High contrast modes drop the backgrounds that mark what is chosen. The outline belongs to the focus.
+@media (forced-colors: active) {
+  .type label:has(:checked),
+  .trigger[aria-pressed="true"],
+  .days :is(.start, .end) button {
+    border: 3px solid Highlight;
+  }
+
+  .days .inside {
+    border-block: 2px solid Highlight;
+  }
+}
