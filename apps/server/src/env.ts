@@ -16,11 +16,16 @@ const envSchema = databaseEnvSchema
     GOOGLE_CLIENT_SECRET: z.string().optional(),
     RESEND_API_KEY: z.string().optional(),
     EMAIL_FROM: z.string().optional(),
+    // Unset means that no prices are checked. The real providers come in phase 5.
+    FLIGHT_PROVIDERS: z.literal("mock").optional(),
   })
   .superRefine((env, ctx) => {
     if (env.NODE_ENV !== "production") return;
     for (const key of ["GOOGLE_CLIENT_ID", "GOOGLE_CLIENT_SECRET", "RESEND_API_KEY", "EMAIL_FROM"] as const) {
       if (!env[key]) ctx.addIssue({ code: "custom", path: [key], message: "Required in production" });
+    }
+    if (env.FLIGHT_PROVIDERS === "mock") {
+      ctx.addIssue({ code: "custom", path: ["FLIGHT_PROVIDERS"], message: "Invented prices are only for development" });
     }
     // Better Auth marks session cookies as secure only when its address is https.
     for (const key of ["APP_URL", "BETTER_AUTH_URL"] as const) {

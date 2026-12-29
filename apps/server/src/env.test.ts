@@ -54,6 +54,11 @@ describe("loadEnv", () => {
     for (const key of ["GOOGLE_CLIENT_ID", "GOOGLE_CLIENT_SECRET", "RESEND_API_KEY", "EMAIL_FROM"]) expect(message).toContain(key);
   });
 
+  it("refuses invented prices in production", () => {
+    expect(loadEnv({ ...required, FLIGHT_PROVIDERS: "mock" }).FLIGHT_PROVIDERS).toBe("mock");
+    expect(() => loadEnv({ ...production, FLIGHT_PROVIDERS: "mock" })).toThrow("FLIGHT_PROVIDERS");
+  });
+
   it.each(["APP_URL", "BETTER_AUTH_URL"])("refuses an http %s in production", (key) => {
     expect(() => loadEnv({ ...production, [key]: "http://app.example" })).toThrow(key);
   });
