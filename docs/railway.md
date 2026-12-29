@@ -19,12 +19,12 @@ Railway'in PostgreSQL 18 şablonu. Yeniden kurarken projede **Create → Databas
 | Variables | `DATABASE_URL` | `${{Postgres.DATABASE_URL}}` |
 | Variables | `APP_URL`, `BETTER_AUTH_URL` | Sitenin adresi, ikisi de aynı |
 | Variables | `BETTER_AUTH_SECRET` | En az 32 karakter rastgele değer, örneğin `openssl rand -base64 32` |
-| Variables | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Google Cloud Console'daki OAuth istemcisi |
+| Variables | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Google Cloud Console'daki OAuth istemcisi. İsteğe bağlı: ikisi de yoksa Google düğmesi görünmez, ikisi girildikten sonra yeni bir derleme gerekir (düğme derlemede açılır) |
 | Variables | `RESEND_API_KEY`, `EMAIL_FROM` | Resend anahtarı ve doğrulanmış alan adından gönderen adresi |
 | Variables | `FLIGHT_PROVIDERS` | `enuygun` (Kiwi için `docs/fiyat-kaynagi.md`, "Kiwi açılmadan önce"). Yeni alarmın ilk fiyatı için, `price-cron` ile aynı olmalı |
 | Settings → Networking | Generate Domain | Yukarıdaki adres böyle alındı |
 
-`Postgres`, veritabanı servisinin paneldeki adıdır, farklıysa değiştir. `NODE_ENV` ve `PORT` değerlerini Railway kendisi verir. Bu değişkenlerden biri eksikse sunucu açılmaz ve eski sürüm yayında kalır. Sürüm değişirken `pnpm start` içindeki `exec`, kapatma sinyalinin Node'a ulaşmasını sağlar, silme. Root Directory, Build Command ve Start Command boş kalır.
+`Postgres`, veritabanı servisinin paneldeki adıdır, farklıysa değiştir. `NODE_ENV` ve `PORT` değerlerini Railway kendisi verir. Google dışındaki değişkenlerden biri eksikse sunucu açılmaz ve eski sürüm yayında kalır. Sürüm değişirken `pnpm start` içindeki `exec`, kapatma sinyalinin Node'a ulaşmasını sağlar, silme. Root Directory, Build Command ve Start Command boş kalır.
 
 ## `price-cron`
 

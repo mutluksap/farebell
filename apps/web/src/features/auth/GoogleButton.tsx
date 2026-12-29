@@ -19,6 +19,7 @@ export function GoogleButton({ errorPath }: { errorPath: "/giris" | "/kayit" }) 
     if (result.data) window.location.assign(result.data.url);
   }
 
+  if (!__GOOGLE_SIGN_IN__) return null;
   return (
     <>
       <Button variant="secondary" onClick={handleClick} disabled={isLoading || isSuccess}>

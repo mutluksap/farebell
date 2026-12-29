@@ -59,10 +59,16 @@ describe("loadEnv", () => {
     expect(message).not.toMatch(/hunter2|tooshort/);
   });
 
-  it("needs Google and Resend settings only in production", () => {
+  it("needs Resend settings only in production", () => {
     expect(loadEnv(production).NODE_ENV).toBe("production");
     const message = messageOf(() => loadEnv({ ...required, NODE_ENV: "production" }));
-    for (const key of ["GOOGLE_CLIENT_ID", "GOOGLE_CLIENT_SECRET", "RESEND_API_KEY", "EMAIL_FROM"]) expect(message).toContain(key);
+    for (const key of ["RESEND_API_KEY", "EMAIL_FROM"]) expect(message).toContain(key);
+  });
+
+  it("runs without Google, but not with half of its settings", () => {
+    expect(loadEnv({ ...production, GOOGLE_CLIENT_ID: "", GOOGLE_CLIENT_SECRET: "" }).NODE_ENV).toBe("production");
+    expect(() => loadEnv({ ...production, GOOGLE_CLIENT_ID: "" })).toThrow("GOOGLE_CLIENT_ID");
+    expect(() => loadEnv({ ...required, GOOGLE_CLIENT_ID: "id" })).toThrow("GOOGLE_CLIENT_SECRET");
   });
 
   it.each(["", "google", "enuygun,enuygun", "mock,enuygun"])("refuses %j as providers", (FLIGHT_PROVIDERS) => {

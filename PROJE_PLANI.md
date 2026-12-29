@@ -545,7 +545,7 @@ EMAIL_DAILY_LIMIT=100
 EMAIL_RESERVED_FOR_AUTH=20
 ```
 
-Değişkenler açılışta Zod ile doğrulanır. Eksik zorunlu değişken varsa uygulama anlaşılır bir hatayla durur.
+Değişkenler açılışta Zod ile doğrulanır. Eksik zorunlu değişken varsa uygulama anlaşılır bir hatayla durur. Google değişkenleri isteğe bağlıdır: ikisi de yoksa site Google girişi olmadan çalışır ve düğme gizlenir.
 
 ### Railway servisleri
 

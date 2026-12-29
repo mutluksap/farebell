@@ -16,7 +16,7 @@ export function ProfilePage() {
   if (!user) return <Loading />;
 
   const hasPassword = accounts?.some((account) => account.providerId === "credential");
-  const hasGoogle = accounts?.some((account) => account.providerId === "google");
+  const hasGoogle = __GOOGLE_SIGN_IN__ ? accounts?.some((account) => account.providerId === "google") : undefined;
 
   return (
     <>

@@ -42,8 +42,13 @@ const envSchema = priceEnvSchema
   })
   .superRefine(checkPriceEnv)
   .superRefine((env, ctx) => {
+    // Without both, the site has no Google sign-in and its button is hidden (vite.config.ts).
+    if (!env.GOOGLE_CLIENT_ID !== !env.GOOGLE_CLIENT_SECRET) {
+      const missing = env.GOOGLE_CLIENT_ID ? "GOOGLE_CLIENT_SECRET" : "GOOGLE_CLIENT_ID";
+      ctx.addIssue({ code: "custom", path: [missing], message: "Set both Google values or neither" });
+    }
     if (env.NODE_ENV !== "production") return;
-    for (const key of ["GOOGLE_CLIENT_ID", "GOOGLE_CLIENT_SECRET", "RESEND_API_KEY", "EMAIL_FROM"] as const) {
+    for (const key of ["RESEND_API_KEY", "EMAIL_FROM"] as const) {
       if (!env[key]) ctx.addIssue({ code: "custom", path: [key], message: "Required in production" });
     }
     // Better Auth marks session cookies as secure only when its address is https.
