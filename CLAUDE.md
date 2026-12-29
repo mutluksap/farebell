@@ -5,6 +5,7 @@ Ayrıntılı plan: PROJE_PLANI.md. Göreve başlamadan ilgili bölümü oku.
 ## Komutlar
 - pnpm dev / pnpm build
 - pnpm test / pnpm typecheck / pnpm lint
+- Veritabanı testleri `TEST_DATABASE_URL` ister (yerel PostgreSQL 15+), yoksa atlanır. Commit öncesi atlanmış test kalmasın.
 - pnpm db:generate / pnpm db:migrate
 - pnpm job:check-prices
 

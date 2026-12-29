@@ -272,7 +272,7 @@ Her uçta: Zod ile giriş doğrulama, oturum kontrolü, kaydın o kullanıcıya 
 ## 9. Ekranlar
 
 1. **Giriş / Kayıt:** e-posta + şifre, "Google ile devam et", şifremi unuttum
-2. **E-posta doğrulama:** bekleme ekranı ve tekrar gönder
+2. **E-posta doğrulama:** bekleme ekranı ve tekrar gönder. Maildeki link yalnızca o hesaba giriş yapılmışken doğrular, yoksa önce giriş ister. Böylece başkasının adresiyle açılan hesap, adresin sahibi (veya mail tarayıcısı) linki açtı diye doğrulanmış sayılmaz
 3. **Alarmlarım:** kart listesi (rota, tarih, son fiyat, başlangıca göre değişim, hedef, durum), boş durum ekranı
 4. **Alarm oluştur / düzenle:** kalkış, varış, gidiş, dönüş, yolcu sayısı, yalnızca direkt, hedef fiyat (isteğe bağlı). "İstanbul (tümü)" ve "İstanbul Havalimanı" ayrı seçeneklerdir
 5. **Alarm detayı:** fiyat geçmişi grafiği, son bulunan bilet, "Satın al" linki, gönderilen bildirimler
@@ -488,6 +488,7 @@ Ayrıntılı plan: PROJE_PLANI.md. Göreve başlamadan ilgili bölümü oku.
 ## Komutlar
 - pnpm dev / pnpm build
 - pnpm test / pnpm typecheck / pnpm lint
+- Veritabanı testleri `TEST_DATABASE_URL` ister (yerel PostgreSQL 15+), yoksa atlanır. Commit öncesi atlanmış test kalmasın.
 - pnpm db:generate / pnpm db:migrate
 - pnpm job:check-prices
 

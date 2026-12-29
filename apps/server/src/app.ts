@@ -1,20 +1,37 @@
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import fastifyStatic from "@fastify/static";
-import Fastify from "fastify";
+import Fastify, { type FastifyError, type FastifyRequest } from "fastify";
+import type { Auth } from "./auth/auth.ts";
 import type { Db } from "./db/client.ts";
+import { describeError } from "./log.ts";
+import { authRoutes } from "./routes/auth.ts";
 import { healthRoutes } from "./routes/health.ts";
+import { meRoutes } from "./routes/me.ts";
 
 interface AppOptions {
-  db: Pick<Db, "execute">;
+  db: Db;
+  auth: Auth;
+  authUrl: string;
   webRoot?: string; // built web app, served only in production
   logger?: boolean;
 }
 
-export function buildApp({ db, webRoot, logger = false }: AppOptions) {
-  const app = Fastify({ logger });
+export function buildApp({ db, auth, authUrl, webRoot, logger = false }: AppOptions) {
+  const serializers = {
+    req: ({ method, url, host }: FastifyRequest) => ({ method, url: loggableUrl(url), host }),
+  };
+  const app = Fastify({ logger: logger ? { serializers } : false });
+
+  app.setErrorHandler((error: FastifyError, request, reply) => {
+    if (error.statusCode && error.statusCode < 500) return reply.send(error);
+    request.log.error(describeError(error));
+    return reply.code(500).send({ error: "internal_error" });
+  });
 
   healthRoutes(app, { db });
+  app.register(authRoutes, { auth, baseUrl: authUrl });
+  app.register(meRoutes, { auth, db });
 
   if (webRoot) {
     // Fail the deploy instead of passing the health check with a blank site.
@@ -30,3 +47,7 @@ export function buildApp({ db, webRoot, logger = false }: AppOptions) {
 
   return app;
 }
+
+/** Verification, password reset and Google sign-in links carry secrets that must not reach the logs. */
+export const loggableUrl = (url: string): string =>
+  url.replace(/\?.*$/s, "").replace(/(\/reset-password\/).+/, "$1***");
