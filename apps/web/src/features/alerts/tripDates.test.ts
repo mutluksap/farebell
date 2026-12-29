@@ -1,5 +1,6 @@
+import { addDays } from "@flight-radar/shared";
 import { describe, expect, it } from "vitest";
-import { addDays, addMonths, doneText, isComplete, pickDay, setRoundTrip, startDraft, weeksOf } from "./tripDates.ts";
+import { addMonths, doneText, isComplete, pickDay, setRoundTrip, startDraft, weeksOf } from "./tripDates.ts";
 
 const today = "2027-01-10";
 const empty = startDraft("", "", "depart", today);

@@ -50,7 +50,7 @@ Kullanıcı aksini söylemedikçe geçerli:
 - Hedef fiyat girilirse yalnızca hedefin altına inince, girilmezse her anlamlı düşüşte bildirim gider.
 - "Anlamlı düşüş" en az %2'dir (`MIN_DROP_PERCENT`). Birkaç liralık oynamalar bildirim üretmez.
 - Tek bildirim kanalı maildir. Telefon numarası istenmez ve saklanmaz.
-- **Esnek tarih** alarm başına açılır, varsayılan kapalıdır. Gidişin 3 gün öncesine ve sonrasına kadar her güne bakılır, dönüş aynı sayıda gün kayar (kalış süresi değişmez). En az %2 daha ucuz günler alarmın içinde gösterilir, seçilen tarihte uçuş yoksa uçuş olan her gün gösterilir. 24 saatten eski fiyat gösterilmez. Yakın günler için mail gitmez.
+- **Esnek tarih** alarm başına açılır, varsayılan kapalıdır. Gidişin 3 gün öncesine ve sonrasına kadar her güne bakılır, dönüş aynı sayıda gün kayar (kalış süresi değişmez). Bu günlerin fiyatı alarmın içinde, seçilen tarihle birlikte bir şeritte yan yana gösterilir, bir güne dokununca bileti açılır. En az %2 daha ucuz bir gün varsa (seçilen tarihte uçuş yoksa en ucuz gün) ayrıca yazılır ve listede de görünür. 24 saatten eski fiyat gösterilmez. Yakın günler için mail gitmez.
 - Alarm sayısına sınır yoktur. Kötüye kullanıma karşı yalnızca oluşturma hızı sınırlanır.
 - Uygulama canlı uçak takibi yapmaz, yalnızca fiyat izler.
 
@@ -293,9 +293,9 @@ Her uçta: Zod ile giriş doğrulama, oturum kontrolü, kaydın o kullanıcıya 
 
 1. **Giriş / Kayıt:** e-posta + şifre, "Google ile devam et", şifremi unuttum
 2. **E-posta doğrulama:** bekleme ekranı ve tekrar gönder. Maildeki link yalnızca o hesaba giriş yapılmışken doğrular, yoksa önce giriş ister. Böylece başkasının adresiyle açılan hesap, adresin sahibi (veya mail tarayıcısı) linki açtı diye doğrulanmış sayılmaz
-3. **Alarmlarım:** kart listesi (rota, tarih, son fiyat, o uçuşun kalkış saati, başlangıca göre değişim, hedef, durum, esnek alarmda en ucuz yakın gün), boş durum ekranı
+3. **Alarmlarım:** kart listesi (rota, tarih, son fiyat, o uçuşun kalkış saati, başlangıca göre değişim, hedef, durum, esnek alarmda belirgin şekilde daha ucuz yakın gün), boş durum ekranı
 4. **Alarm oluştur / düzenle:** kalkış, varış, gidiş ve dönüş (tek takvimde, "Tek yön" seçeneğiyle), yolcu sayısı, yalnızca direkt, "Tarihlerim esnek", hedef fiyat (isteğe bağlı). "İstanbul (tümü)" ve "İstanbul Havalimanı" ayrı seçeneklerdir
-5. **Alarm detayı:** fiyat geçmişi grafiği, son bulunan bilet (kalkış ve varış saatiyle), "Satın al" linki, esnek alarmda daha ucuz yakın tarihler, gönderilen bildirimler
+5. **Alarm detayı:** fiyat geçmişi grafiği, son bulunan bilet (kalkış ve varış saatiyle), "Satın al" linki, esnek alarmda yakın tarihlerin fiyat şeridi, gönderilen bildirimler
 6. **Profil:** ad, e-posta ve durumu, bağlı Google hesabı, mail bildirimi açık/kapalı, şifre değiştirme, hesap silme
 
 Arayüz kuralları:

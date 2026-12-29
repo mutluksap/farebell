@@ -1,4 +1,4 @@
-import { type Alert, DEFAULT_MIN_DROP_PERCENT, NEARBY_DAYS, type NearbyDates, todayInIstanbul } from "@flight-radar/shared";
+import { addDays, type Alert, FRESH_PRICE_MS, NEARBY_DAYS, type NearbyDate, todayInIstanbul } from "@flight-radar/shared";
 import { and, asc, desc, eq, exists, gte, inArray, isNull, lt, not, or, sql } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import type { Db } from "../db/client.ts";
@@ -10,8 +10,6 @@ const MINUTE = 60_000;
 // because the hourly job does not reach a search at the same minute every time.
 const CHECK_AGAIN_MS = 330 * MINUTE;
 const RETRY_MS = 50 * MINUTE;
-/** An older price says little about today's. */
-const FRESH_MS = 24 * 60 * MINUTE;
 
 const own = alias(priceQueries, "own");
 const near = priceQueries;
@@ -74,12 +72,12 @@ export async function findDueNearby(db: Db, limit: number, alertId?: string): Pr
   return due.map(({ id }) => id);
 }
 
-/** Fills `nearby` of the alerts that have flexible dates. */
+/** Fills `nearbyDates` of the alerts that have flexible dates. */
 export async function addNearby(db: Db, list: Alert[]): Promise<Alert[]> {
   const ids = list.filter((alert) => alert.flexibleDates).map((alert) => alert.id);
   if (ids.length === 0) return list;
 
-  const since = new Date(Date.now() - FRESH_MS);
+  const since = new Date(Date.now() - FRESH_PRICE_MS);
   const latest = db
     .select()
     .from(priceSnapshots)
@@ -96,7 +94,7 @@ export async function addNearby(db: Db, list: Alert[]): Promise<Alert[]> {
     .where(inArray(alerts.id, ids));
 
   return list.map((alert) =>
-    alert.flexibleDates ? { ...alert, nearby: nearbyOf(alert, rows.filter((row) => row.alerts.id === alert.id), since) } : alert,
+    alert.flexibleDates ? { ...alert, nearbyDates: datesOf(alert, rows.filter((row) => row.alerts.id === alert.id), since) } : alert,
   );
 }
 
@@ -105,21 +103,20 @@ interface Row {
   latest: typeof priceSnapshots.$inferSelect | null;
 }
 
-function nearbyOf(alert: Alert, rows: Row[], since: Date): NearbyDates {
-  let limit = Infinity;
-  if (alert.lastStatus !== "no_flights") {
-    // Without the alert's own price nobody knows what is cheaper.
-    if (!alert.latestFare) return { status: alert.lastCheckedAt === null ? "searching" : "incomplete", fares: [] };
-    limit = alert.latestFare.totalPrice * (1 - DEFAULT_MIN_DROP_PERCENT / 100);
-  }
-  const fares = rows
-    .flatMap(({ price_queries: { departDate, returnDate, lastStatus }, latest }) =>
-      latest && lastStatus !== "no_flights" && latest.totalPrice <= limit ? [{ ...toFare(latest), departDate, returnDate }] : [],
-    )
-    .sort((a, b) => a.totalPrice - b.totalPrice || (a.departDate < b.departDate ? -1 : 1));
+function datesOf({ departDate, returnDate }: Alert, rows: Row[], since: Date): NearbyDate[] {
+  const today = todayInIstanbul();
+  return Array.from({ length: 2 * NEARBY_DAYS + 1 }, (_, i) => i - NEARBY_DAYS)
+    .filter((days) => days !== 0 && addDays(departDate, days) >= today)
+    .map((days) => {
+      const date = addDays(departDate, days);
+      const row = rows.find(({ price_queries: search }) => search.departDate === date);
+      return { departDate: date, returnDate: returnDate && addDays(returnDate, days), ...resultOf(row, since) };
+    });
+}
 
-  const unchecked = ({ price_queries: search }: Row) => search.lastCheckedAt === null || search.lastCheckedAt < since;
-  const failed = ({ price_queries: search, latest }: Row) => !latest && search.lastStatus !== "no_flights";
-  const status = rows.length === 0 || rows.some(unchecked) ? "searching" : rows.some(failed) ? "incomplete" : "complete";
-  return { status, fares };
+function resultOf(row: Row | undefined, since: Date): Pick<NearbyDate, "status" | "fare"> {
+  const { lastCheckedAt, lastStatus } = row?.price_queries ?? {};
+  if (!lastCheckedAt || lastCheckedAt < since) return { status: "searching", fare: null };
+  if (lastStatus === "no_flights") return { status: "no_flights", fare: null };
+  return row?.latest ? { status: "found", fare: toFare(row.latest) } : { status: "failed", fare: null };
 }

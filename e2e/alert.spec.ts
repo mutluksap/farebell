@@ -41,6 +41,7 @@ test("from signing up to the mail about a lower price", async ({ page }) => {
     await days.nth(9).click();
     await days.nth(16).click();
     await button("Tamam, 7 gece").click();
+    await page.getByLabel("Tarihlerim esnek").check();
     await button("Alarm kur").click();
   });
 
@@ -52,6 +53,21 @@ test("from signing up to the mail about a lower price", async ({ page }) => {
     await expect(fare.getByText(/düştü|arttı/)).toBeHidden();
     await expect(mails).toContainText("Fiyat en az %2 düşünce mail göndeririz");
     await expect(mails.getByRole("listitem")).toHaveCount(0);
+  });
+
+  await test.step("the days around the trip follow, a click shows the ticket", async () => {
+    const nearby = page.locator("section").filter({ has: page.getByRole("heading", { name: "Yakın tarihler" }) });
+    const dates = nearby.getByRole("button");
+    await expect(dates).toHaveCount(7, { timeout: 30_000 }); // one search after the other
+    const chosen = dates.nth(3);
+    await expect(chosen).toContainText("seçtiğin tarih");
+    await expect(dates.filter({ hasText: "en ucuzu" })).toHaveCount(1);
+    const ticket = nearby.getByText("Seçtiğin tarih", { exact: true });
+    await chosen.click();
+    await expect(ticket).toBeVisible();
+    await expect(nearby.getByRole("link", { name: /^Satın al/ })).toBeVisible();
+    await chosen.click();
+    await expect(ticket).toBeHidden();
   });
 
   await test.step("a lower price sends one mail", async () => {

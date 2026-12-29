@@ -128,87 +128,82 @@ describeWithDb("flexible dates", () => {
     expect(await database.db.$count(priceQueries)).toBe(14);
   });
 
-  it("shows clearly cheaper days, the cheapest first", async () => {
+  it("gives the price of every day around the trip, in the order of the calendar", async () => {
     const queryId = await addSearch(checked());
     await addPrice(queryId, 5000);
     const id = await addAlert(queryId);
     await due();
-    await setNearby({ [-3]: { price: 4900 }, [-2]: { price: 4901 }, [-1]: { price: 4000 }, 1: { price: 6000 }, 2: { price: 4500 }, 3: {} });
+    await setNearby({ [-3]: { price: 4900 }, [-2]: { price: 5000 }, [-1]: { price: 4000 }, 1: { price: 6000 }, 2: { price: 4500 }, 3: { price: 9000 } });
     // Same route on other terms, and a day that is too far away.
     for (const other of [{ adults: 2 }, { directOnly: true }, { origin: "SAW" }, { returnDate: inDays(66) }, { departDate: inDays(64) }]) {
       await addPrice(await addSearch({ departDate: inDays(61), ...checked(), ...other }), 100);
     }
 
-    const { nearby } = await load(id);
-    expect(nearby?.fares.map(({ departDate, totalPrice }) => [departDate, totalPrice])).toEqual([
-      [inDays(59), 4000],
-      [inDays(62), 4500],
+    const { nearbyDates } = await load(id);
+    expect(nearbyDates?.map(({ departDate, fare }) => [departDate, fare?.totalPrice])).toEqual([
       [inDays(57), 4900],
+      [inDays(58), 5000],
+      [inDays(59), 4000],
+      [inDays(61), 6000],
+      [inDays(62), 4500],
+      [inDays(63), 9000],
     ]);
-    expect(nearby?.fares[0]).toEqual({
+    expect(nearbyDates?.[2]).toEqual({
       departDate: inDays(59),
       returnDate: null,
-      totalPrice: 4000,
-      source: "one",
-      airline: "AJet",
-      flightNumbers: ["VF57"],
-      legs: [testLeg],
-      transfers: 0,
-      observedAt: expect.any(String),
-      url: "https://one.example/search",
+      status: "found",
+      fare: {
+        totalPrice: 4000,
+        source: "one",
+        airline: "AJet",
+        flightNumbers: ["VF57"],
+        legs: [testLeg],
+        transfers: 0,
+        observedAt: expect.any(String),
+        url: "https://one.example/search",
+      },
     });
   });
 
-  it("uses the last price of a day, not one that is gone or older than a day", async () => {
-    const queryId = await addSearch(checked());
-    await addPrice(queryId, 5000);
-    const id = await addAlert(queryId);
-    await due();
-    await setNearby({ ...everyDay({ price: 6000 }), 1: { price: 4800 }, 2: { ...checked(10, "no_flights"), price: 4000 } });
-    const [later] = await database.db.select().from(priceQueries).where(eq(priceQueries.departDate, inDays(61)));
-    await addPrice(later!.id, 3000, 60);
-    const [last] = await database.db.select().from(priceQueries).where(eq(priceQueries.departDate, inDays(63)));
-    await database.db.delete(priceSnapshots).where(eq(priceSnapshots.queryId, last!.id));
-    await addPrice(last!.id, 2000, 25 * 60);
-    expect((await load(id)).nearby?.fares.map(({ totalPrice }) => totalPrice)).toEqual([4800]);
+  it("moves the return too, and leaves out days that are over", async () => {
+    const id = await addAlert(await addSearch({ departDate: inDays(1), returnDate: inDays(8) }));
+    expect((await load(id)).nearbyDates?.map(({ departDate, returnDate }) => [departDate, returnDate])).toEqual(
+      [0, 2, 3, 4].map((days) => [inDays(days), inDays(days + 7)]),
+    );
   });
 
-  it("shows every day with flights when the alert's own day has none", async () => {
-    const queryId = await addSearch(checked(10, "no_flights"));
-    await addPrice(queryId, 5000, 100);
-    const id = await addAlert(queryId);
+  it("says why a day has no price", async () => {
+    const id = await addAlert(await addSearch());
+    const statuses = async () => (await load(id)).nearbyDates?.map(({ status }) => status);
+    expect(await statuses()).toEqual(Array(6).fill("searching")); // no searches yet
     await due();
-    await setNearby({ ...everyDay(checked(10, "no_flights")), 1: { price: 9000 } });
-    expect((await load(id)).nearby).toMatchObject({ status: "complete", fares: [{ totalPrice: 9000 }] });
-  });
+    expect(await statuses()).toEqual(Array(6).fill("searching"));
 
-  it("says whether every day has been checked", async () => {
-    const queryId = await addSearch();
-    const id = await addAlert(queryId);
-    const status = async () => (await load(id)).nearby?.status;
-    expect(await status()).toBe("searching"); // no searches yet
-    await due();
-    await setNearby(everyDay({ price: 4000 }));
-    expect((await load(id)).nearby).toEqual({ status: "searching", fares: [] }); // nothing to compare with
-
-    await database.db.update(priceQueries).set(checked(10, "error")).where(eq(priceQueries.id, queryId));
-    expect((await load(id)).nearby).toEqual({ status: "incomplete", fares: [] });
-    await database.db.update(priceQueries).set(checked()).where(eq(priceQueries.id, queryId));
-    await addPrice(queryId, 5000);
-    expect(await status()).toBe("complete");
-    await setNearby({ 1: { lastCheckedAt: null, lastStatus: null } });
-    expect(await status()).toBe("searching");
-    await setNearby({ 1: checked(25 * 60) });
-    expect(await status()).toBe("searching");
-
-    await database.db.delete(priceSnapshots);
-    await addPrice(queryId, 5000);
-    await setNearby(everyDay(checked(10, "no_flights")));
-    expect(await status()).toBe("complete");
-    await setNearby({ 2: checked(10, "error") });
-    expect(await status()).toBe("incomplete");
+    await setNearby({
+      [-3]: { ...checked(10, "error"), price: 4000 }, // the price from before still counts
+      [-2]: checked(10, "error"),
+      [-1]: checked(10, "busy"),
+      1: { ...checked(10, "no_flights"), price: 4000 }, // the price from before is gone
+      2: checked(25 * 60),
+      3: { price: 4000 },
+    });
+    expect(await statuses()).toEqual(["found", "failed", "failed", "no_flights", "searching", "found"]);
+    for (const { status, fare } of (await load(id)).nearbyDates!) expect(fare !== null).toBe(status === "found");
 
     await database.db.update(alerts).set({ flexibleDates: false });
-    expect((await load(id)).nearby).toBeNull();
+    expect((await load(id)).nearbyDates).toBeNull();
+  });
+
+  it("uses the last price of a day, not one that is older than a day", async () => {
+    const id = await addAlert(await addSearch());
+    await due();
+    await setNearby({ ...everyDay({}), 1: { price: 4800 } });
+    const day = async (days: number) =>
+      (await database.db.select().from(priceQueries).where(eq(priceQueries.departDate, inDays(60 + days))))[0]!.id;
+    await addPrice(await day(1), 3000, 60);
+    await addPrice(await day(3), 2000, 25 * 60);
+    expect((await load(id)).nearbyDates?.map(({ fare }) => fare?.totalPrice)).toEqual([
+      undefined, undefined, undefined, 4800, undefined, undefined,
+    ]);
   });
 });

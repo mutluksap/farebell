@@ -2,14 +2,14 @@ import { type Alert, filterText, formatPrice, legName, priceChange, sourceName, 
 import { Link } from "react-router";
 import styles from "./alerts.module.scss";
 import { FlightRoute } from "./FlightRoute.tsx";
-import { checkMessage, formatTime, shiftText, statusNames } from "./format.ts";
+import { cheaperDate, checkMessage, formatTime, shiftText, statusNames } from "./format.ts";
 import { PriceChangeText } from "./PriceChangeText.tsx";
 
 export function AlertCard({ alert, now }: { alert: Alert; now: number }) {
   const { latestFare: fare, startPrice, targetPriceTotal: target, status } = alert;
   const change = priceChange(startPrice, fare?.totalPrice);
   const message = checkMessage(alert, now);
-  const nearby = status === "expired" ? undefined : alert.nearby?.fares[0];
+  const cheaper = status === "expired" ? null : cheaperDate(alert, now);
   const limits = [
     startPrice !== null && `Başlangıç ${formatPrice(startPrice)}`,
     target !== null && `Hedef ${formatPrice(target)}`,
@@ -46,13 +46,13 @@ export function AlertCard({ alert, now }: { alert: Alert; now: number }) {
         </div>
       )}
       {limits.length > 0 && <p className={styles.muted}>{limits.join(" · ")}</p>}
-      {nearby && (
+      {cheaper && (
         <div>
           <p className={styles.saving}>
-            {shiftText(alert, nearby)} gidersen {formatPrice(nearby.totalPrice)}
+            {shiftText(alert, cheaper)} gidersen {formatPrice(cheaper.fare.totalPrice)}
           </p>
           <p className={styles.muted}>
-            {sourceName(nearby.source)} · {formatTime(nearby.observedAt)}
+            {sourceName(cheaper.fare.source)} · {formatTime(cheaper.fare.observedAt)}
           </p>
         </div>
       )}

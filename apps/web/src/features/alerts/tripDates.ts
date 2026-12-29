@@ -1,9 +1,10 @@
+import { addDays } from "@flight-radar/shared";
+
 /** The calculations of the trip calendar. Dates are "YYYY-MM-DD" and months "YYYY-MM", both comparable as text. */
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const iso = (time: number) => new Date(time).toISOString().slice(0, 10);
 
-export const addDays = (date: string, days: number): string => iso(Date.parse(date) + days * DAY_MS);
 export const nightsBetween = (from: string, to: string): number => (Date.parse(to) - Date.parse(from)) / DAY_MS;
 export const monthOf = (date: string): string => date.slice(0, 7);
 /** 0 = Monday */

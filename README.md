@@ -15,7 +15,7 @@
 - Rota, tarih ve yolcu sayısı seçilir, fiyat her saat kontrol edilir.
 - Hedef fiyat girilirse fiyat hedefe inince, girilmezse en az %2 düşünce mail gelir.
 - Mail atmadan önce fiyat ikinci kez aranır, böylece anlık oynamaların çoğu haber olmaz.
-- "Tarihlerim esnek" açıksa 3 gün öncesine ve sonrasına da bakılır, daha ucuz günler alarmın içinde görünür.
+- "Tarihlerim esnek" açıksa 3 gün öncesine ve sonrasına da bakılır, bu günlerin fiyatları alarmın içinde yan yana görünür.
 - Her alarmda fiyat geçmişi, kalkış ve varış saatleri ve satın alma linki bulunur.
 - Telefonun ana ekranına eklenip uygulama gibi açılabilir.
 

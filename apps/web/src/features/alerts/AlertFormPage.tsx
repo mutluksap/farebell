@@ -143,8 +143,8 @@ function AlertForm({ alert: loaded }: { alert?: Alert }) {
           Tarihlerim esnek
         </label>
         <p id={flexibleHintId} className={styles.muted}>
-          {NEARBY_DAYS} gün öncesine ve sonrasına kadar bakarız{values.returnDate && ", kalış süren aynı kalır"}. Daha ucuz
-          bileti alarmın içinde gösteririz, bunun için mail göndermeyiz.
+          {NEARBY_DAYS} gün öncesine ve sonrasına kadar bakarız{values.returnDate && ", kalış süren aynı kalır"}. Fiyatları
+          alarmın içinde gösteririz, bunlar için mail göndermeyiz.
         </p>
       </div>
       <TextField

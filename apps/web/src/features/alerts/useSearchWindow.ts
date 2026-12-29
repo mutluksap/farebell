@@ -11,7 +11,9 @@ const NEARBY_WINDOW_MS = 5 * 60 * 1000;
 export function useSearchWindow(alerts: Alert[]) {
   const deadline = Math.max(0, ...alerts.map(searchDeadline));
   const [now, setNow] = useState(Date.now);
-  const waitsForNearby = alerts.some(({ status, nearby }) => status === "active" && nearby?.status === "searching");
+  const waitsForNearby = alerts.some(
+    ({ status, nearbyDates }) => status === "active" && nearbyDates?.some((date) => date.status === "searching"),
+  );
   const [nearbyIsLate, setNearbyIsLate] = useState(false);
 
   useEffect(() => {

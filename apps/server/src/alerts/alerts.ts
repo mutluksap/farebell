@@ -68,7 +68,7 @@ function toAlert({ alerts: alert, price_queries: query, latest }: Row): Alert {
     lastCheckedAt: checked ? query.lastCheckedAt!.toISOString() : null,
     lastStatus: checked ? query.lastStatus : null,
     flexibleDates: alert.flexibleDates,
-    nearby: null, // see addNearby
+    nearbyDates: null, // see addNearby
   };
 }
 

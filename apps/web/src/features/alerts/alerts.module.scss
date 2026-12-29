@@ -251,36 +251,6 @@
   }
 }
 
-.nearby {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-
-  li {
-    padding: 0.75rem 0;
-    border-top: 1px solid $color-border;
-
-    &:first-child {
-      padding-top: 0;
-      border-top: 0;
-    }
-
-    &:last-child {
-      padding-bottom: 0;
-    }
-  }
-
-  // Easier to hit than its text.
-  a {
-    padding: $space-sm 0 $space-sm $space-md;
-  }
-}
-
-.nearbyPrice {
-  font-size: $font-size-heading;
-  font-variant-numeric: tabular-nums;
-}
-
 .saving {
   color: $color-success;
   font-size: $font-size-small;

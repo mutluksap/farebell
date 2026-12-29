@@ -1,0 +1,100 @@
+@use "../../styles/variables" as *;
+
+// Goes to the edges of the section, so that a cut-off date shows that there are more.
+.strip {
+  position: relative; // for `offsetLeft`
+  display: flex;
+  gap: $space-sm;
+  margin: 0 -1.25rem;
+  padding: 0.375rem 1.25rem; // with room for the focus ring
+  overflow-x: auto;
+  overscroll-behavior-x: contain;
+  list-style: none;
+
+  li {
+    display: grid;
+    flex: 1 0 auto;
+  }
+
+  @media (width >= $wide) {
+    margin: 0 -0.375rem;
+    padding: 0.375rem;
+
+    li {
+      flex: 1 1 0; // all seven fit, a long date takes two lines
+    }
+  }
+}
+
+.item {
+  display: grid;
+  gap: 0.125rem;
+  align-content: center;
+  min-width: 5.5rem;
+  min-height: 4rem;
+  padding: $space-sm 0.625rem;
+  border: 1px solid transparent;
+  border-radius: $radius;
+  color: $color-text;
+  background: $color-soft;
+  font: inherit;
+  font-size: $font-size-small;
+  text-align: center;
+  text-wrap: balance;
+
+  @media (width >= $wide) {
+    padding-inline: $space-xs;
+  }
+}
+
+button.item {
+  cursor: pointer;
+
+  &:hover {
+    border-color: $color-primary;
+  }
+
+  &[aria-expanded="true"] {
+    border-color: $color-primary;
+    box-shadow: 0 0 0 1px $color-primary;
+  }
+
+  .price {
+    font-size: $font-size-base;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+div.item {
+  color: $color-muted;
+}
+
+.own {
+  border-color: $color-input-border;
+  background: $color-surface;
+}
+
+.cheapest {
+  background: $color-success-background;
+
+  .price {
+    color: $color-success;
+  }
+}
+
+.ticket {
+  padding: $space-md;
+  border-radius: $radius;
+  background: $color-soft;
+
+  // Easier to hit than its text.
+  a {
+    padding: $space-sm 0 $space-sm $space-md;
+  }
+}
+
+.ticketPrice {
+  font-size: $font-size-heading;
+  font-variant-numeric: tabular-nums;
+}
