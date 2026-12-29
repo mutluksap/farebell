@@ -1,0 +1,61 @@
+{
+  "success": true,
+  "data": {
+    "search_params": {
+      "origin": "SAW",
+      "destination": "ADB",
+      "departure_date": "27.02.2027",
+      "return_date": "06.03.2027",
+      "passengers": {
+        "adults": 2,
+        "children": 0,
+        "infants": 0
+      },
+      "cabin_class": "ECONOMY",
+      "direct_flight": true
+    },
+    "search_url": "https://www.enuygun.com/ucak-bileti/arama/istanbul-sabiha-gokcen-havalimani-izmir-adnan-menderes-havalimani-saw-adb/?gidis=27.02.2027&yetiskin=2&donus=06.03.2027&aktarmasiz=1&sinif=ekonomi&trip=domestic&geotrip=domestic&market=tr&language=tr&currency=TRY&ref=appsharelink&affiliate=5605&utm_source=mcp&utm_medium=app",
+    "request_id": "f53577ff14f0241196b3ba",
+    "currency": "TRY",
+    "round_trip": {
+      "cheapest": {
+        "departure_flight_id": "PC2202:P:2027-02-27 00:50:00:15X1",
+        "return_flight_id": "VF3071:P:2027-03-06 23:00:00:15X1",
+        "formatted_price": "6.764 TL",
+        "fare_type": "separate",
+        "listed": true,
+        "average_per_passenger": 3383
+      }
+    },
+    "flights": {
+      "departure": [
+        {
+          "enuid": "PC2202:P:2027-02-27 00:50:00:15X1",
+          "airline": "Pegasus",
+          "flight_numbers": "PC2202",
+          "departure": "27.02.2027 00:50 SAW",
+          "arrival": "27.02.2027 01:55 ADB",
+          "stops": 0,
+          "duration": "1h05m",
+          "price": "2.961 TL",
+          "baggage": "cabin 1 parça kabin bagajı (55x40x23 cm), checked 1x15 kg",
+          "price_per_passenger": "1.481 TL"
+        }
+      ],
+      "return": [
+        {
+          "enuid": "VF3071:P:2027-03-06 23:00:00:15X1",
+          "airline": "AJet",
+          "flight_numbers": "VF3071",
+          "departure": "06.03.2027 23:00 ADB",
+          "arrival": "07.03.2027 00:20 SAW",
+          "stops": 0,
+          "duration": "1h20m",
+          "price": "3.803 TL",
+          "baggage": "cabin 1x8 kg, checked 1x15 kg",
+          "price_per_passenger": "1.902 TL"
+        }
+      ]
+    }
+  }
+}

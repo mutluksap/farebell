@@ -1,0 +1,25 @@
+{
+  "success": false,
+  "error": "Uçuş araması başarısız oldu",
+  "data": {
+    "flights": [],
+    "search_params": {
+      "origin": "TJK",
+      "destination": "MQM",
+      "departure_date": "27.01.2027",
+      "return_date": null,
+      "passengers": {
+        "adults": 1,
+        "children": 0,
+        "infants": 0
+      },
+      "cabin_class": "ECONOMY",
+      "direct_flight": true
+    },
+    "search_url": "https://www.enuygun.com/ucak-bileti/arama/tokat-havalimani-mardin-aziz-sancar-havalimani-tjk-mqm/?gidis=27.01.2027&yetiskin=1&sinif=ekonomi&trip=domestic&geotrip=domestic&market=tr&language=tr&currency=TRY&affiliate=5605&utm_source=mcp&utm_medium=app",
+    "currency": "TRY",
+    "airlines": [],
+    "airports": []
+  },
+  "error_code": "no_results"
+}

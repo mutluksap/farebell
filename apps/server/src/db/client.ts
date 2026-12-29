@@ -6,8 +6,12 @@ import * as schema from "./schema.ts";
 
 export function createDb(databaseUrl: string) {
   const pool = new pg.Pool({ connectionString: databaseUrl, connectionTimeoutMillis: 5000 });
-  // Without a listener, an idle connection dropped by the server would crash the process.
-  pool.on("error", (error) => console.error("Idle database connection failed:", error.message));
+  // Without listeners, a connection dropped by the server would crash the process. The pool reports
+  // idle ones, every connection reports itself.
+  pool.on("error", () => {});
+  pool.on("connect", (client) => {
+    client.on("error", (error) => console.error("Database connection failed:", error.message));
+  });
   return { pool, db: drizzle(pool, { schema }) };
 }
 

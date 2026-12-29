@@ -1,0 +1,64 @@
+{
+  "success": true,
+  "data": {
+    "search_params": {
+      "origin": "IST",
+      "destination": "BERA",
+      "departure_date": "27.02.2027",
+      "return_date": "06.03.2027",
+      "passengers": {
+        "adults": 1,
+        "children": 0,
+        "infants": 0
+      },
+      "cabin_class": "ECONOMY",
+      "direct_flight": false
+    },
+    "search_url": "https://www.enuygun.com/ucak-bileti/arama/istanbul-havalimani-berlin-ist-bera/?gidis=27.02.2027&yetiskin=1&donus=06.03.2027&sinif=ekonomi&trip=international&geotrip=international&market=tr&language=tr&currency=TRY&ref=appsharelink&affiliate=5605&utm_source=mcp&utm_medium=app",
+    "request_id": "ef5c61179d0b87bb159674",
+    "currency": "TRY",
+    "round_trip": {
+      "cheapest": {
+        "departure_flight_id": "JU427:E:2027-02-27 05:25:00_JU354:E:2027-02-27 06:50:00:CBX1",
+        "return_flight_id": "JU355:E:2027-03-06 09:25:00_JU422:E:2027-03-06 13:10:00:CBX1",
+        "formatted_price": "11.791 TL",
+        "fare_type": "combined",
+        "listed": true
+      }
+    },
+    "flights": {
+      "departure": [
+        {
+          "enuid": "JU427:E:2027-02-27 05:25:00_JU354:E:2027-02-27 06:50:00:CBX1",
+          "airline": "Air Serbia",
+          "flight_numbers": "JU427 JU354",
+          "departure": "27.02.2027 05:25 IST",
+          "arrival": "27.02.2027 08:40 BER",
+          "stops": 1,
+          "duration": "5h15m",
+          "price": "11.791 TL",
+          "baggage": "cabin 1x8 kg, no checked bag",
+          "via": "BEG",
+          "round_trip_with": "JU355:E:2027-03-06 09:25:00_JU422:E:2027-03-06 13:10:00:CBX1",
+          "ref": "D1"
+        }
+      ],
+      "return": [
+        {
+          "enuid": "JU355:E:2027-03-06 09:25:00_JU422:E:2027-03-06 13:10:00:CBX1",
+          "airline": "Air Serbia",
+          "flight_numbers": "JU355 JU422",
+          "departure": "06.03.2027 09:25 BER",
+          "arrival": "06.03.2027 17:00 IST",
+          "stops": 1,
+          "duration": "5h35m",
+          "price": "11.791 TL",
+          "baggage": "cabin 1x8 kg, no checked bag",
+          "via": "BEG",
+          "round_trip_with": "JU427:E:2027-02-27 05:25:00_JU354:E:2027-02-27 06:50:00:CBX1",
+          "ref": "R1"
+        }
+      ]
+    }
+  }
+}

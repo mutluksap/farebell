@@ -1,0 +1,37 @@
+{
+  "success": true,
+  "data": {
+    "search_params": {
+      "origin": "ISTA",
+      "destination": "DXBA",
+      "departure_date": "27.02.2027",
+      "return_date": null,
+      "passengers": {
+        "adults": 1,
+        "children": 0,
+        "infants": 0
+      },
+      "cabin_class": "ECONOMY",
+      "direct_flight": false
+    },
+    "search_url": "https://www.enuygun.com/ucak-bileti/arama/istanbul-dubai-ista-dxba/?gidis=27.02.2027&yetiskin=1&sinif=ekonomi&trip=international&geotrip=international&market=tr&language=tr&currency=TRY&ref=appsharelink&affiliate=5605&utm_source=mcp&utm_medium=app",
+    "request_id": "7ed2c6f3796886738d0c16",
+    "currency": "TRY",
+    "flights": {
+      "departure": [
+        {
+          "enuid": "G9284:Y:2027-02-27 00:35:00:CBX1",
+          "airline": "Air Arabia",
+          "flight_numbers": "G9284",
+          "departure": "27.02.2027 00:35 SAW",
+          "arrival": "27.02.2027 05:45 SHJ",
+          "stops": 0,
+          "duration": "4h10m",
+          "price": "6.743 TL",
+          "baggage": "cabin 1x7 kg, no checked bag"
+        }
+      ],
+      "return": []
+    }
+  }
+}

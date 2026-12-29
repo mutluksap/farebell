@@ -20,8 +20,10 @@ describeWithDb("/api/alerts", () => {
       if (answer instanceof Error) throw answer;
       if (answer === null) return null;
       const sourceRef = { searchUrl: `https://${name}.example/search`, secretId: 1 };
-      return { totalPrice: answer, currency: "TRY", airline: "AJet", flightNumbers: ["VF57"], transfers: 0, sourceRef };
+      return { totalPrice: answer, currency: "TRY", airline: "AJet", flightNumbers: ["VF57"], transfers: 0, source: name, sourceRef };
     },
+    getBookingUrl: async (fare) => fare.sourceRef.searchUrl,
+    close: async () => {},
   });
   const providers = [provider("one"), provider("two")];
 
@@ -196,7 +198,7 @@ describeWithDb("/api/alerts", () => {
     const { id } = await create(ayse);
     const [first] = await server.db.select().from(alerts).where(eq(alerts.id, id));
     const slow: FlightPriceProvider = {
-      name: "slow",
+      ...providers[0]!,
       findCheapest: async (query) => {
         await server.db.insert(alerts).values({ userId: first!.userId, queryId: first!.queryId, createdAt: new Date(Date.now() + 1) });
         return providers[0]!.findCheapest(query);

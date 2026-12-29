@@ -1,0 +1,69 @@
+{
+  "currency": "TRY",
+  "resultsCount": 3,
+  "itineraries": [
+    {
+      "tripType": "oneway",
+      "price": 3246,
+      "bookingUrl": "https://kiwi.com/u/sw6fzqgm7d",
+      "outbound": {
+        "from": "SAW",
+        "to": "BER",
+        "stops": 0,
+        "departureTime": "2027-02-27T15:00:00",
+        "segments": [
+          {
+            "from": "SAW",
+            "to": "BER",
+            "carrier": "VF",
+            "carrierName": "AJet",
+            "flightNumber": "VF59"
+          }
+        ]
+      },
+      "inbound": null
+    },
+    {
+      "tripType": "oneway",
+      "price": 9114,
+      "bookingUrl": "https://kiwi.com/u/q4uttu93cc",
+      "outbound": {
+        "from": "IST",
+        "to": "BER",
+        "stops": 0,
+        "departureTime": "2027-02-27T16:55:00",
+        "segments": [
+          {
+            "from": "IST",
+            "to": "BER",
+            "carrier": "TK",
+            "carrierName": "Turkish Airlines",
+            "flightNumber": "TK1723"
+          }
+        ]
+      },
+      "inbound": null
+    },
+    {
+      "tripType": "oneway",
+      "price": 9114,
+      "bookingUrl": "https://kiwi.com/u/p5wh7qbjhn",
+      "outbound": {
+        "from": "IST",
+        "to": "BER",
+        "stops": 0,
+        "departureTime": "2027-02-27T11:10:00",
+        "segments": [
+          {
+            "from": "IST",
+            "to": "BER",
+            "carrier": "TK",
+            "carrierName": "Turkish Airlines",
+            "flightNumber": "TK1729"
+          }
+        ]
+      },
+      "inbound": null
+    }
+  ]
+}

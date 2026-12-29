@@ -1,0 +1,7 @@
+{
+  "success": true,
+  "data": {
+    "deep_link_url": "https://www.enuygun.com/ucak-bileti/deep-link-handler/?origin=ISTA&destination=BERA&adult=1&child=0&infant=0&departure=27.01.2027&flight_ids%5B%5D=VF57%3AU%3A2027-01-27%2011%3A35%3A00%3A0X1&return=03.02.2027&flight_ids%5B%5D=VF60%3AU%3A2027-02-03%2017%3A05%3A00%3A0X1&request_id=5176eef346d847aaaf1d69b5deb5baca&currency=TRY&affiliate=5605&utm_source=mcp&utm_medium=app",
+    "flight_count": 2
+  }
+}

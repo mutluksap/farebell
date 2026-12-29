@@ -1,0 +1,9 @@
+{
+  "query": "SAW → ADB on 27/02/2027, returning 06/03/2027, 2 adults [≤0 stops/sector; no self-transfer]",
+  "currency": null,
+  "passengers": null,
+  "resultsCount": 0,
+  "itineraries": [],
+  "searchTimeMs": 5,
+  "error": "Something went wrong."
+}

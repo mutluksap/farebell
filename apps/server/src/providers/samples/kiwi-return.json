@@ -1,0 +1,41 @@
+{
+  "currency": "TRY",
+  "resultsCount": 1,
+  "itineraries": [
+    {
+      "tripType": "return",
+      "price": 6348,
+      "bookingUrl": "https://kiwi.com/u/k46ucyw9fg",
+      "outbound": {
+        "from": "SAW",
+        "to": "BER",
+        "stops": 0,
+        "departureTime": "2027-02-27T11:35:00",
+        "segments": [
+          {
+            "from": "SAW",
+            "to": "BER",
+            "carrier": "VF",
+            "carrierName": "AJet",
+            "flightNumber": "VF57"
+          }
+        ]
+      },
+      "inbound": {
+        "from": "BER",
+        "to": "SAW",
+        "stops": 0,
+        "departureTime": "2027-03-06T17:05:00",
+        "segments": [
+          {
+            "from": "BER",
+            "to": "SAW",
+            "carrier": "VF",
+            "carrierName": "AJet",
+            "flightNumber": "VF60"
+          }
+        ]
+      }
+    }
+  ]
+}

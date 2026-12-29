@@ -11,13 +11,36 @@ export interface Fare {
   totalPrice: number; // all passengers
   currency: "TRY"; // other currencies would turn exchange rates into price drops
   airline: string | null;
-  flightNumbers: string[];
-  transfers: number;
+  flightNumbers: string[]; // both directions
+  transfers: number; // both directions together
+  source: string;
   /** What the provider needs to find this fare again. `searchUrl` is the page shown to the user. */
-  sourceRef: { searchUrl?: string } & Record<string, unknown>;
+  sourceRef: { searchUrl: string } & Record<string, unknown>;
 }
 
 export interface FlightPriceProvider {
   readonly name: string;
   findCheapest(query: FareQuery): Promise<Fare | null>; // null = no flights
+  /** Works only right after the search that returned the fare, in the same session. */
+  getBookingUrl(fare: Fare): Promise<string>;
+  /** Ends the session. The next search starts a new one. */
+  close(): Promise<void>;
 }
+
+/** The provider asked us to slow down. It is left alone until the next run. */
+export class ProviderBusyError extends Error {
+  override name = "ProviderBusyError";
+}
+
+/** An answer we cannot use. Asking the same again would not help. */
+export class ProviderAnswerError extends Error {
+  override name = "ProviderAnswerError";
+}
+
+/** İstanbul (tümü) is two airports, every other place is one. */
+export const airportsOf = (code: string): string[] => (code === "ISTA" ? ["IST", "SAW"] : [code]);
+
+export const dayFirst = (isoDate: string, separator: string): string => isoDate.split("-").reverse().join(separator);
+
+/** "AJet", or "AJet, Pegasus" when the two directions differ. */
+export const joinAirlines = (names: string[]): string => [...new Set(names)].join(", ");

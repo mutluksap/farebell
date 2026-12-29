@@ -15,11 +15,14 @@ export const mockProvider: FlightPriceProvider = {
       totalPrice: Math.round(perAdult) * query.adults,
       currency: "TRY",
       airline: "Deneme Havayolu",
+      source: "mock",
       flightNumbers: query.directOnly ? ["DH101"] : ["DH101", "DH202"],
       transfers: query.directOnly ? 0 : 1,
       sourceRef: { searchUrl: "https://www.enuygun.com/ucak-bileti/" },
     };
   },
+  getBookingUrl: async (fare) => fare.sourceRef.searchUrl,
+  close: async () => {},
 };
 
 const seedOf = (query: FareQuery): number =>

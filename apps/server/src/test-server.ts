@@ -33,8 +33,8 @@ export function inDays(days: number): string {
 export const APP_URL = "http://localhost:5173";
 const AUTH_URL = "http://localhost:3000";
 
-/** Runs the real app against its own throwaway database. */
-export async function startTestServer(env: Partial<AuthEnv> = {}, providers: FlightPriceProvider[] = []) {
+/** A throwaway database with all migrations. */
+export async function createTestDatabase() {
   const name = `flight_radar_test_${randomUUID().replaceAll("-", "")}`;
   const admin = new pg.Client({ connectionString: serverUrl });
   await admin.connect();
@@ -45,6 +45,17 @@ export async function startTestServer(env: Partial<AuthEnv> = {}, providers: Fli
   const { pool, db } = createDb(url.href);
   await migrateDb(db);
 
+  const drop = async () => {
+    await pool.end();
+    await admin.query(`drop database ${name} with (force)`);
+    await admin.end();
+  };
+  return { url: url.href, pool, db, drop };
+}
+
+/** Runs the real app against its own throwaway database. */
+export async function startTestServer(env: Partial<AuthEnv> = {}, providers: FlightPriceProvider[] = []) {
+  const { db, drop } = await createTestDatabase();
   const emails: EmailMessage[] = [];
   const auth = createAuth({
     db,
@@ -75,9 +86,7 @@ export async function startTestServer(env: Partial<AuthEnv> = {}, providers: Fli
     },
     async stop() {
       await app.close();
-      await pool.end();
-      await admin.query(`drop database ${name}`);
-      await admin.end();
+      await drop();
     },
   };
 }

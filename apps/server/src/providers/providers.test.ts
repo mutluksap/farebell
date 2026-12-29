@@ -1,0 +1,164 @@
+import { readFileSync } from "node:fs";
+import type { CallToolResult } from "@modelcontextprotocol/client";
+import { describe, expect, it } from "vitest";
+import { createEnuygunProvider, readPrice } from "./enuygun.ts";
+import { createKiwiProvider } from "./kiwi.ts";
+import type { McpSession } from "./mcp-session.ts";
+import { type FareQuery, ProviderAnswerError } from "./provider.ts";
+
+/** Real answers of 28 and 29 December 2026, without the fields we do not use. */
+const sample = (name: string) => JSON.parse(readFileSync(new URL(`./samples/${name}.json`, import.meta.url), "utf8"));
+
+/** Answers every call with the same body and remembers what was asked. */
+function fakeSession(body: unknown) {
+  const calls: { tool: string; args: Record<string, unknown> }[] = [];
+  const result: CallToolResult = {
+    content: [{ type: "text", text: JSON.stringify(body) }],
+    structuredContent: body as Record<string, unknown>,
+  };
+  const session: McpSession = {
+    call: async (tool, args, read) => {
+      calls.push({ tool, args });
+      return read(result);
+    },
+    close: async () => {},
+  };
+  return { session, calls };
+}
+
+const query: FareQuery = {
+  origin: "SAW",
+  destination: "ADB",
+  departDate: "2027-02-27",
+  returnDate: "2027-03-06",
+  directOnly: true,
+  adults: 2,
+};
+
+describe("Enuygun", () => {
+  const find = (body: unknown, change: Partial<FareQuery> = {}) =>
+    createEnuygunProvider(fakeSession(body).session).findCheapest({ ...query, ...change });
+
+  it("reads a round trip and asks for it in the provider's terms", async () => {
+    const { session, calls } = fakeSession(sample("enuygun-return"));
+    expect(await createEnuygunProvider(session).findCheapest(query)).toEqual({
+      totalPrice: 6764,
+      currency: "TRY",
+      airline: "Pegasus, AJet",
+      flightNumbers: ["PC2202", "VF3071"],
+      transfers: 0,
+      source: "enuygun",
+      sourceRef: {
+        searchUrl: expect.stringMatching(/^https:\/\/www\.enuygun\.com\/ucak-bileti\/arama\//),
+        requestId: "f53577ff14f0241196b3ba",
+        flightIds: ["PC2202:P:2027-02-27 00:50:00:15X1", "VF3071:P:2027-03-06 23:00:00:15X1"],
+      },
+    });
+    expect(calls).toEqual([
+      {
+        tool: "flight_search",
+        args: {
+          origin: "SAW",
+          destination: "ADB",
+          departure_date: "27.02.2027",
+          return_date: "06.03.2027",
+          adults: 2,
+          direct_flight: true,
+          limit: 1,
+        },
+      },
+    ]);
+  });
+
+  it("asks for one airport by name and for all of İstanbul by its code", async () => {
+    const { session, calls } = fakeSession(sample("enuygun-transfer"));
+    const provider = createEnuygunProvider(session);
+    const toBerlin = { ...query, destination: "BER", directOnly: false };
+    const fare = await provider.findCheapest({ ...toBerlin, origin: "IST" });
+    expect(fare).toMatchObject({ totalPrice: 11_791, flightNumbers: ["JU427", "JU354", "JU355", "JU422"], transfers: 2 });
+    await provider.findCheapest({ ...toBerlin, origin: "ISTA" });
+    expect(calls.map(({ args }) => args.origin)).toEqual(["İstanbul Havalimanı", "IST"]);
+  });
+
+  it("refuses flights of another airport, transfers in a direct search and other currencies", async () => {
+    const oneWay = { returnDate: null, directOnly: false };
+    await expect(find(sample("enuygun-sharjah"), { ...oneWay, origin: "ISTA", destination: "DXB" })).rejects.toThrow("SAW-SHJ");
+    await expect(find(sample("enuygun-transfer"), { origin: "IST", destination: "BER" })).rejects.toThrow("transfer");
+    await expect(find(sample("enuygun-transfer"), { origin: "SAW", destination: "BER", directOnly: false })).rejects.toThrow("IST-BER");
+    const otherReturn = sample("enuygun-return");
+    otherReturn.data.flights.return[0].arrival = "07.03.2027 00:20 IST";
+    await expect(find(otherReturn)).rejects.toThrow("ADB-IST");
+    const euro = sample("enuygun-return");
+    euro.data.currency = "EUR";
+    await expect(find(euro)).rejects.toThrow(ProviderAnswerError);
+  });
+
+  it("knows no flights from a failed or misunderstood search", async () => {
+    const body = sample("enuygun-no-results");
+    expect(await find(body, { origin: "TJK", destination: "MQM" })).toBeNull();
+    // "Frankfurt Main Havalimanı" once became ZRB, the railway station.
+    await expect(find(body, { origin: "TJK", destination: "FRA" })).rejects.toThrow("TJK-MQM");
+    await expect(find({ ...body, error_code: "other" }, { origin: "TJK", destination: "MQM" })).rejects.toThrow(ProviderAnswerError);
+  });
+
+  it("gets the booking link of the fare", async () => {
+    const fare = await find(sample("enuygun-return"));
+    const { session, calls } = fakeSession(sample("enuygun-allocate"));
+    const url = await createEnuygunProvider(session).getBookingUrl(fare!);
+    expect(url).toMatch(/^https:\/\/www\.enuygun\.com\/ucak-bileti\/deep-link-handler\//);
+    expect(calls).toEqual([
+      { tool: "flight_allocate", args: { flight_ids: fare!.sourceRef.flightIds, request_id: "f53577ff14f0241196b3ba" } },
+    ]);
+  });
+
+  it("reads Turkish prices", () => {
+    expect([readPrice("950 TL"), readPrice("13.962 TL"), readPrice("1.234.567,50 TL")]).toEqual([950, 13_962, 1_234_567.5]);
+    for (const text of ["", "0 TL", "13,962 TL", "13.96 TL", "100 EUR"]) expect(() => readPrice(text)).toThrow(ProviderAnswerError);
+  });
+});
+
+describe("Kiwi", () => {
+  const oneWay = { ...query, origin: "ISTA", destination: "BER", returnDate: null, directOnly: false, adults: 1 };
+  const find = (body: unknown, change: Partial<FareQuery> = {}) =>
+    createKiwiProvider(fakeSession(body).session).findCheapest({ ...oneWay, ...change });
+
+  it("takes the cheapest itinerary and asks in TRY without separate tickets", async () => {
+    const { session, calls } = fakeSession(sample("kiwi-return"));
+    const fare = await createKiwiProvider(session).findCheapest({ ...oneWay, returnDate: "2027-03-06", directOnly: true });
+    expect(fare).toEqual({
+      totalPrice: 6348,
+      currency: "TRY",
+      airline: "AJet",
+      flightNumbers: ["VF57", "VF60"],
+      transfers: 0,
+      source: "kiwi",
+      sourceRef: { searchUrl: "https://kiwi.com/u/k46ucyw9fg" },
+    });
+    expect(calls[0]!.args).toEqual({
+      flyFrom: "IST",
+      flyTo: "BER",
+      departureDate: "27/02/2027",
+      returnDate: "06/03/2027",
+      adults: 1,
+      currency: "TRY",
+      allow_self_transfer: false,
+      max_sector_stopovers: 0,
+    });
+  });
+
+  it("leaves out the other airports of the city", async () => {
+    const body = sample("kiwi-oneway");
+    body.itineraries.reverse(); // the order is not promised
+    expect((await find(body))!.totalPrice).toBe(3246);
+    expect(await find(body, { origin: "IST" })).toMatchObject({ totalPrice: 9114, airline: "Turkish Airlines" });
+    expect(await find(body, { origin: "SAW", destination: "SXF" })).toBeNull();
+  });
+
+  it("does not take an error with an empty list for no flights", async () => {
+    const error = await find(sample("kiwi-error")).catch((error: unknown) => error);
+    expect(error).toBeInstanceOf(Error);
+    expect(error).not.toBeInstanceOf(ProviderAnswerError); // may be tried again
+    expect(await find({ ...sample("kiwi-oneway"), itineraries: [] })).toBeNull();
+    await expect(find({ ...sample("kiwi-oneway"), currency: "EUR" })).rejects.toThrow(ProviderAnswerError);
+  });
+});
