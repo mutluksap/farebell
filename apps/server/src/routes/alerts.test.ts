@@ -4,7 +4,7 @@ import { afterAll, beforeAll, beforeEach, expect, it, vi } from "vitest";
 import { checkQuery } from "../alerts/check-query.ts";
 import { alerts, priceQueries } from "../db/schema.ts";
 import type { Fare, FlightPriceProvider } from "../providers/provider.ts";
-import { alertInput, describeWithDb, inDays, startTestServer, type TestServer } from "../test-server.ts";
+import { alertInput, describeWithDb, inDays, startTestServer, testLeg, type TestServer } from "../test-server.ts";
 
 describeWithDb("/api/alerts", () => {
   let server: TestServer;
@@ -20,7 +20,8 @@ describeWithDb("/api/alerts", () => {
       if (answer instanceof Error) throw answer;
       if (answer === null) return null;
       const sourceRef = { searchUrl: `https://${name}.example/search`, secretId: 1 };
-      return { totalPrice: answer, currency: "TRY", airline: "AJet", flightNumbers: ["VF57"], transfers: 0, source: name, sourceRef };
+      const flight = { airline: "AJet", flightNumbers: ["VF57"], legs: [testLeg], transfers: 0 };
+      return { totalPrice: answer, currency: "TRY", ...flight, source: name, sourceRef };
     },
     getBookingUrl: async (fare) => fare.sourceRef.searchUrl,
     close: async () => {},
@@ -106,6 +107,7 @@ describeWithDb("/api/alerts", () => {
       source: "two",
       airline: "AJet",
       flightNumbers: ["VF57"],
+      legs: [testLeg],
       transfers: 0,
       observedAt: alert.lastCheckedAt,
       url: "https://two.example/search",

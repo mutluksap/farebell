@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { type AlertInput, todayInIstanbul } from "@flight-radar/shared";
+import { type AlertInput, type FlightLeg, todayInIstanbul } from "@flight-radar/shared";
 import type { LightMyRequestResponse } from "fastify";
 import pg from "pg";
 import { describe } from "vitest";
@@ -57,6 +57,8 @@ export async function createTestDatabase() {
   return { url: url.href, pool, db, drop };
 }
 
+export const testLeg: FlightLeg = { from: "SAW", to: "BER", departsAt: "2027-03-17T11:35", arrivesAt: "2027-03-17T12:40" };
+
 /** Plays back prepared answers: a price, null for no flights or an error. The last one is repeated. */
 export function fakeProvider(name: string, answers: (number | null | Error)[] = []) {
   const provider = {
@@ -71,7 +73,8 @@ export function fakeProvider(name: string, answers: (number | null | Error)[] = 
       if (answer instanceof Error) throw answer;
       if (answer === null) return null;
       const sourceRef = { searchUrl: `https://${name}.example/search`, search: provider.searches.length };
-      return { totalPrice: answer, currency: "TRY", airline: "AJet", flightNumbers: ["VF57"], transfers: 0, source: name, sourceRef };
+      const flight = { airline: "AJet", flightNumbers: ["VF57"], legs: [testLeg], transfers: 0 };
+      return { totalPrice: answer, currency: "TRY", ...flight, source: name, sourceRef };
     },
     getBookingUrl: async ({ sourceRef }: Fare) => {
       if (provider.linkError) throw provider.linkError;

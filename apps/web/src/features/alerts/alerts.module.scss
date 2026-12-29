@@ -221,6 +221,16 @@
   }
 }
 
+.legs {
+  grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr));
+  margin-bottom: $space-xs;
+}
+
+.legText {
+  font-size: $font-size-small;
+  font-weight: 600;
+}
+
 .checks summary {
   padding: $space-sm 0;
   cursor: pointer;

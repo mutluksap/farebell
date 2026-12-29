@@ -43,6 +43,13 @@
       "when": 1798541127846,
       "tag": "0005_flexible_dates",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1798543445281,
+      "tag": "0006_flight_times",
+      "breakpoints": true
     }
   ]
 }

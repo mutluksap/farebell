@@ -1,0 +1,1 @@
+ALTER TABLE "price_snapshots" ADD COLUMN "legs" jsonb DEFAULT '[]'::jsonb NOT NULL;

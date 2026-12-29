@@ -2,7 +2,7 @@ import type { Alert } from "@flight-radar/shared";
 import { asc, eq } from "drizzle-orm";
 import { afterAll, beforeAll, beforeEach, expect, it } from "vitest";
 import { alerts, priceQueries, priceSnapshots, user } from "../db/schema.ts";
-import { createTestDatabase, describeWithDb, inDays } from "../test-server.ts";
+import { createTestDatabase, describeWithDb, inDays, testLeg } from "../test-server.ts";
 import { findAlerts } from "./alerts.ts";
 import { findDueNearby } from "./nearby.ts";
 
@@ -46,6 +46,7 @@ describeWithDb("flexible dates", () => {
       currency: "TRY",
       airline: "AJet",
       flightNumbers: ["VF57"],
+      legs: [testLeg],
       transfers: 0,
       sourceRef: { searchUrl: "https://one.example/search", secretId: 1 },
       observedAt: minutesAgo(minutes),
@@ -151,6 +152,7 @@ describeWithDb("flexible dates", () => {
       source: "one",
       airline: "AJet",
       flightNumbers: ["VF57"],
+      legs: [testLeg],
       transfers: 0,
       observedAt: expect.any(String),
       url: "https://one.example/search",

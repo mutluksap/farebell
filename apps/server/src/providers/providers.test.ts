@@ -46,6 +46,10 @@ describe("Enuygun", () => {
       currency: "TRY",
       airline: "Pegasus, AJet",
       flightNumbers: ["PC2202", "VF3071"],
+      legs: [
+        { from: "SAW", to: "ADB", departsAt: "2027-02-27T00:50", arrivesAt: "2027-02-27T01:55" },
+        { from: "ADB", to: "SAW", departsAt: "2027-03-06T23:00", arrivesAt: "2027-03-07T00:20" },
+      ],
       transfers: 0,
       source: "enuygun",
       sourceRef: {
@@ -76,6 +80,9 @@ describe("Enuygun", () => {
     const toBerlin = { ...query, destination: "BER", directOnly: false };
     const fare = await provider.findCheapest({ ...toBerlin, origin: "IST" });
     expect(fare).toMatchObject({ totalPrice: 11_791, flightNumbers: ["JU427", "JU354", "JU355", "JU422"], transfers: 2 });
+    // One flight for each direction, also with a transfer on the way.
+    expect(fare!.legs[0]).toEqual({ from: "IST", to: "BER", departsAt: "2027-02-27T05:25", arrivesAt: "2027-02-27T08:40" });
+    expect(fare!.legs).toHaveLength(2);
     await provider.findCheapest({ ...toBerlin, origin: "ISTA" });
     expect(calls.map(({ args }) => args.origin)).toEqual(["İstanbul Havalimanı", "IST"]);
   });
@@ -91,6 +98,12 @@ describe("Enuygun", () => {
     const euro = sample("enuygun-return");
     euro.data.currency = "EUR";
     await expect(find(euro)).rejects.toThrow(ProviderAnswerError);
+  });
+
+  it("keeps a price whose times it cannot read, without any of them", async () => {
+    const body = sample("enuygun-return");
+    body.data.flights.return[0].arrival = "07.03.2027 SAW";
+    expect(await find(body)).toMatchObject({ totalPrice: 6764, legs: [] });
   });
 
   it("knows no flights from a failed or misunderstood search", async () => {
@@ -130,6 +143,10 @@ describe("Kiwi", () => {
       currency: "TRY",
       airline: "AJet",
       flightNumbers: ["VF57", "VF60"],
+      legs: [
+        { from: "SAW", to: "BER", departsAt: "2027-02-27T11:35", arrivesAt: "2027-02-27T12:40" },
+        { from: "BER", to: "SAW", departsAt: "2027-03-06T17:05", arrivesAt: "2027-03-06T22:05" },
+      ],
       transfers: 0,
       source: "kiwi",
       sourceRef: { searchUrl: "https://kiwi.com/u/k46ucyw9fg" },
@@ -152,6 +169,14 @@ describe("Kiwi", () => {
     expect((await find(body))!.totalPrice).toBe(3246);
     expect(await find(body, { origin: "IST" })).toMatchObject({ totalPrice: 9114, airline: "Turkish Airlines" });
     expect(await find(body, { origin: "SAW", destination: "SXF" })).toBeNull();
+  });
+
+  it("keeps a price without the time of the airport", async () => {
+    for (const arrivalTime of [null, undefined, "2027-02-27T13:05:00Z"]) {
+      const body = sample("kiwi-oneway");
+      body.itineraries[0].outbound.arrivalTime = arrivalTime;
+      expect(await find(body)).toMatchObject({ totalPrice: 3246, legs: [] });
+    }
   });
 
   it("does not take an error with an empty list for no flights", async () => {

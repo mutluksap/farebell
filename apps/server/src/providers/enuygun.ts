@@ -8,6 +8,7 @@ import {
   type FareQuery,
   type FlightPriceProvider,
   joinAirlines,
+  knownLegs,
   ProviderAnswerError,
 } from "./provider.ts";
 
@@ -39,7 +40,7 @@ const flightSchema = z.object({
   enuid: z.string(),
   airline: z.string(),
   flight_numbers: z.string(), // "JU423 JU356"
-  departure: z.string(), // "27.01.2027 11:35 SAW"
+  departure: z.string(), // "27.01.2027 11:35 SAW", in the local time of the airport
   arrival: z.string(),
   stops: z.number().int().min(0),
   price: z.string(),
@@ -131,27 +132,35 @@ function readFare(body: unknown, query: FareQuery, source: string): Fare | null 
   if (!flights.every((flight) => flight !== undefined)) throw new ProviderAnswerError("The cheapest flight is not listed");
 
   const [outbound, inbound] = flights;
-  checkFlight(outbound!, query.origin, query.destination, query);
-  if (inbound) checkFlight(inbound, query.destination, query.origin, query);
+  const legs = [readLeg(outbound!, query.origin, query.destination, query)];
+  if (inbound) legs.push(readLeg(inbound, query.destination, query.origin, query));
 
   return {
     totalPrice: readPrice(pair && query.returnDate ? pair.formatted_price : outbound!.price),
     currency: data.currency,
     airline: joinAirlines(flights.map((flight) => flight.airline)),
     flightNumbers: flights.flatMap((flight) => flight.flight_numbers.split(" ")),
+    legs: knownLegs(legs),
     transfers: flights.reduce((sum, flight) => sum + flight.stops, 0),
     source,
     sourceRef: { searchUrl: data.search_url, requestId: data.request_id, flightIds: flights.map((flight) => flight.enuid) },
   };
 }
 
-function checkFlight(flight: Flight, origin: string, destination: string, { directOnly }: FareQuery): void {
-  const from = flight.departure.slice(-3);
-  const to = flight.arrival.slice(-3);
+/** Refuses a flight that is not what was asked for. */
+function readLeg({ departure, arrival, stops }: Flight, origin: string, destination: string, { directOnly }: FareQuery) {
+  const from = departure.slice(-3);
+  const to = arrival.slice(-3);
   if (!airportsOf(origin).includes(from) || !airportsOf(destination).includes(to)) {
     throw new ProviderAnswerError(`Got a flight ${from}-${to} for ${origin}-${destination}`);
   }
-  if (directOnly && flight.stops > 0) throw new ProviderAnswerError("Got a transfer in a direct search");
+  if (directOnly && stops > 0) throw new ProviderAnswerError("Got a transfer in a direct search");
+  return { from, to, departsAt: readTime(departure), arrivesAt: readTime(arrival) };
+}
+
+function readTime(text: string): string | null {
+  const [, day, month, year, time] = /^(\d\d)\.(\d\d)\.(\d{4}) (\d\d:\d\d) /.exec(text) ?? [];
+  return time ? `${year}-${month}-${day}T${time}` : null;
 }
 
 /** "13.962 TL" or "13.962,50 TL" */

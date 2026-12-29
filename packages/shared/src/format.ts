@@ -1,5 +1,6 @@
-import type { AlertInput } from "./alert.ts";
+import type { AlertInput, FlightLeg } from "./alert.ts";
 
+const DAY_MS = 24 * 60 * 60 * 1000;
 const price = new Intl.NumberFormat("tr-TR", { style: "currency", currency: "TRY", trailingZeroDisplay: "stripIfInteger" });
 const percent = new Intl.NumberFormat("tr-TR", { style: "percent", maximumFractionDigits: 1 });
 // Flight dates have no time zone. "2027-03-15" parses as UTC midnight, so format it in UTC.
@@ -19,6 +20,15 @@ export const tripText = ({ departDate, returnDate }: Pick<AlertInput, "departDat
 
 export const filterText = ({ adults, directOnly }: Pick<AlertInput, "adults" | "directOnly">): string =>
   `${adults} yolcu${directOnly ? " · Direkt" : ""}`;
+
+/** "SAW 11:35 → BER 12:40", and "(+1 gün)" after it when the flight lands on another day */
+export function legText({ from, to, departsAt, arrivesAt }: FlightLeg): string {
+  const days = (Date.parse(arrivesAt.slice(0, 10)) - Date.parse(departsAt.slice(0, 10))) / DAY_MS;
+  const otherDay = days === 0 ? "" : ` (${days > 0 ? "+" : ""}${days} gün)`;
+  return `${from} ${departsAt.slice(11)} → ${to} ${arrivesAt.slice(11)}${otherDay}`;
+}
+/** Of a flight by its place in `legs`. */
+export const legName = (index: number): string => (index === 0 ? "Gidiş" : "Dönüş");
 
 const sources: Record<string, string> = { enuygun: "Enuygun", kiwi: "Kiwi.com", mock: "Deneme verisi" };
 export const sourceName = (source: string): string => sources[source] ?? source;

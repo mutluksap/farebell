@@ -7,6 +7,7 @@ export const toFare = (snapshot: typeof priceSnapshots.$inferSelect): LatestFare
   source: snapshot.source,
   airline: snapshot.airline,
   flightNumbers: snapshot.flightNumbers,
+  legs: snapshot.legs,
   transfers: snapshot.transfers,
   observedAt: snapshot.observedAt.toISOString(),
   url: typeof snapshot.sourceRef.searchUrl === "string" ? snapshot.sourceRef.searchUrl : null,

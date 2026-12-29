@@ -1,10 +1,10 @@
 import { randomUUID } from "node:crypto";
 import { todayInIstanbul } from "@flight-radar/shared";
-import { asc, eq, inArray, sql } from "drizzle-orm";
+import { and, asc, eq, inArray, sql } from "drizzle-orm";
 import type pg from "pg";
 import { takeLock } from "../db/advisory-lock.ts";
 import type { Db } from "../db/client.ts";
-import { alerts, emailUsage, notifications, priceQueries, user } from "../db/schema.ts";
+import { alerts, emailUsage, notifications, priceQueries, priceSnapshots, user } from "../db/schema.ts";
 import type { Env } from "../env.ts";
 import { describeError } from "../log.ts";
 import { EmailRefusedError, maskEmail, type SendEmail } from "./email.ts";
@@ -39,12 +39,20 @@ export async function sendPending(options: SendOptions): Promise<SendSummary> {
 
 type Row = PriceNews & { email: string; emailAlertsEnabled: boolean };
 
+/** The stored price that a notification tells about. */
+const priceOfNews = and(
+  eq(priceSnapshots.queryId, alerts.queryId),
+  eq(priceSnapshots.source, notifications.source),
+  eq(priceSnapshots.observedAt, notifications.createdAt),
+);
+
 async function send({ db, env, sendEmail }: SendOptions): Promise<SendSummary> {
   const rows: Row[] = await db
     .select({
       notification: notifications,
       alert: alerts,
       query: priceQueries,
+      legs: priceSnapshots.legs,
       email: user.email,
       emailAlertsEnabled: user.emailAlertsEnabled,
     })
@@ -52,6 +60,7 @@ async function send({ db, env, sendEmail }: SendOptions): Promise<SendSummary> {
     .innerJoin(alerts, eq(alerts.id, notifications.alertId))
     .innerJoin(priceQueries, eq(priceQueries.id, alerts.queryId))
     .innerJoin(user, eq(user.id, notifications.userId))
+    .leftJoin(priceSnapshots, priceOfNews)
     .where(eq(notifications.status, "pending"))
     .orderBy(asc(notifications.createdAt), asc(notifications.id));
 

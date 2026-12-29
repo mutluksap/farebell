@@ -4,6 +4,8 @@ import {
   DEFAULT_MIN_DROP_PERCENT,
   filterText,
   formatPrice,
+  legName,
+  legText,
   priceChange,
   sourceName,
   totalText,
@@ -117,6 +119,18 @@ function Fare({ alert }: { alert: Alert }) {
       ) : (
         <p className={styles.muted}>Henüz fiyat yok.</p>
       )}
+      {fare && fare.legs.length > 0 && (
+        <div>
+          <dl className={`${styles.facts} ${styles.legs}`}>
+            {fare.legs.map((leg, i) => (
+              <Fact key={i} name={legName(i)}>
+                {legText(leg)}
+              </Fact>
+            ))}
+          </dl>
+          <p className={styles.muted}>Saatler, havalimanlarının yerel saatidir.</p>
+        </div>
+      )}
       {url && (
         <a
           className={`${buttonStyles.button} ${buttonStyles.primary}`}
@@ -176,6 +190,11 @@ function Nearby({ alert, isLate }: { alert: Alert; isLate: boolean }) {
                     <p className={styles.saving}>{formatPrice(ownPrice - fare.totalPrice)} daha ucuz</p>
                   )}
                 </div>
+                {fare.legs.map((leg, i) => (
+                  <p key={i} className={styles.legText}>
+                    {legName(i)} {legText(leg)}
+                  </p>
+                ))}
                 <div className={styles.row}>
                   <p className={styles.muted}>
                     {[fare.airline, transferText(fare.transfers)].filter(Boolean).join(" · ")}

@@ -11,6 +11,7 @@
         "to": "BER",
         "stops": 0,
         "departureTime": "2027-02-27T15:00:00",
+        "arrivalTime": "2027-02-27T16:05:00",
         "segments": [
           {
             "from": "SAW",
@@ -32,6 +33,7 @@
         "to": "BER",
         "stops": 0,
         "departureTime": "2027-02-27T16:55:00",
+        "arrivalTime": "2027-02-27T17:45:00",
         "segments": [
           {
             "from": "IST",
@@ -53,6 +55,7 @@
         "to": "BER",
         "stops": 0,
         "departureTime": "2027-02-27T11:10:00",
+        "arrivalTime": "2027-02-27T12:05:00",
         "segments": [
           {
             "from": "IST",

@@ -123,6 +123,7 @@ export interface Fare {
   currency: "TRY";
   airline: string | null;
   flightNumbers: string[];
+  legs: FlightLeg[];         // her yön: havalimanları, yerel kalkış ve varış saati. Saat okunamazsa boş, fiyat yine geçerli
   transfers: number;
   source: string;
   sourceRef: { searchUrl: string } & Record<string, unknown>; // arama sayfası ve link için gereken kimlikler
@@ -225,7 +226,7 @@ Notlar:
 - Günlük kotanın 20'si doğrulama ve şifre sıfırlama maillerine ayrılır. Fiyat bildirimleri 80'de durur, kalanlar sonraki güne `pending` olarak bekler. Gün, Resend'de olduğu gibi UTC'ye göre değişir.
 - Gönderilemeyen mail sonraki turlarda yeniden denenir. Yanıtı kaybolan mail gitmiş olabilir, bu yüzden aynı `Idempotency-Key` (`email_key`) ile ve başka haber eklenmeden tekrarlanır, ikinci kez ulaşmaz.
 - Beklerken anlamı kalmayan bildirim gönderilmez, nedeni `error` alanına yazılır: `newer_price` (aynı alarmın daha yeni fiyatı var), `alert_stopped`, `emails_off`, `search_changed`, `target_changed`, `too_old` (48 saatten eski. `email_key` varsa 23 saat, çünkü Resend anahtarı 24 saat tutar).
-- Mailde rota, tarih, yeni ve eski fiyat, düşüş yüzdesi, satın alma linki, "Google Flights'ta karşılaştır" linki, alarmı durdurma linki ve `List-Unsubscribe` başlığı bulunur.
+- Mailde rota, tarih, uçuşun kalkış ve varış saati, yeni ve eski fiyat, düşüş yüzdesi, satın alma linki, "Google Flights'ta karşılaştır" linki, alarmı durdurma linki ve `List-Unsubscribe` başlığı bulunur.
 - Kota yetmezse alternatif Brevo'dur: günde 300 mail, ama maillere kendi ibaresini ekler.
 
 ---
@@ -244,7 +245,7 @@ Unique: `origin, destination, depart_date, return_date, direct_only, adults` bir
 `id` · `user_id` · `query_id` · `target_price_total` null olabilir · `start_price` (arayüzdeki başlangıç fiyatı, sonradan değişmez) · `reference_price` · `reference_set_at` · `last_target_notified_at` · `status` (`active`, `paused`, `expired`) · `flexible_dates` · `created_at`
 
 **`price_snapshots`**
-`id` · `query_id` · `source` · `total_price` · `currency` · `airline` · `flight_numbers` · `transfers` · `source_ref` jsonb · `observed_at`
+`id` · `query_id` · `source` · `total_price` · `currency` · `airline` · `flight_numbers` · `legs` jsonb (her yön için havalimanları, kalkış ve varış) · `transfers` · `source_ref` jsonb · `observed_at`
 Index: `(query_id, observed_at desc)`
 
 **`notifications`** (gönderim kuyruğu ve geçmiş)
@@ -253,7 +254,7 @@ Index: `(query_id, observed_at desc)`
 **`email_usage`** (günlük mail kotası)
 `day` PK · `auth_count` · `alert_count`
 
-Kurallar: Para `numeric(12,2)`, asla `float` değil. Zamanlar `timestamptz`, uçuş tarihleri `date`. Kullanıcı silinince bağlı kayıtlar da silinir.
+Kurallar: Para `numeric(12,2)`, asla `float` değil. Zamanlar `timestamptz`, uçuş tarihleri `date`. Uçuş saatleri (`legs`) kaynaktaki gibi havalimanının yerel saatidir, saat dilimi bilinmediği için çevrilmez. Kullanıcı silinince bağlı kayıtlar da silinir.
 
 ---
 
@@ -281,9 +282,9 @@ Her uçta: Zod ile giriş doğrulama, oturum kontrolü, kaydın o kullanıcıya 
 
 1. **Giriş / Kayıt:** e-posta + şifre, "Google ile devam et", şifremi unuttum
 2. **E-posta doğrulama:** bekleme ekranı ve tekrar gönder. Maildeki link yalnızca o hesaba giriş yapılmışken doğrular, yoksa önce giriş ister. Böylece başkasının adresiyle açılan hesap, adresin sahibi (veya mail tarayıcısı) linki açtı diye doğrulanmış sayılmaz
-3. **Alarmlarım:** kart listesi (rota, tarih, son fiyat, başlangıca göre değişim, hedef, durum, esnek alarmda en ucuz yakın gün), boş durum ekranı
+3. **Alarmlarım:** kart listesi (rota, tarih, son fiyat, o uçuşun kalkış saati, başlangıca göre değişim, hedef, durum, esnek alarmda en ucuz yakın gün), boş durum ekranı
 4. **Alarm oluştur / düzenle:** kalkış, varış, gidiş ve dönüş (tek takvimde, "Tek yön" seçeneğiyle), yolcu sayısı, yalnızca direkt, "Tarihlerim esnek", hedef fiyat (isteğe bağlı). "İstanbul (tümü)" ve "İstanbul Havalimanı" ayrı seçeneklerdir
-5. **Alarm detayı:** fiyat geçmişi grafiği, son bulunan bilet, "Satın al" linki, esnek alarmda daha ucuz yakın tarihler, gönderilen bildirimler
+5. **Alarm detayı:** fiyat geçmişi grafiği, son bulunan bilet (kalkış ve varış saatiyle), "Satın al" linki, esnek alarmda daha ucuz yakın tarihler, gönderilen bildirimler
 6. **Profil:** ad, e-posta ve durumu, bağlı Google hesabı, mail bildirimi açık/kapalı, şifre değiştirme, hesap silme
 
 Arayüz kuralları:

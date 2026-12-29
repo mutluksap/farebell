@@ -55,12 +55,21 @@ const isSamePlace = (a: string, b: string) => a === b || (ISTANBUL_CODES.include
 export const todayInIstanbul = (now = new Date()): string =>
   new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Istanbul" }).format(now);
 
+/** One direction of a trip. The times are local to each airport and have no zone: "2027-03-17T11:35". */
+export interface FlightLeg {
+  from: string; // the airport it really leaves from, never İstanbul (tümü)
+  to: string;
+  departsAt: string;
+  arrivesAt: string;
+}
+
 /** The cheapest ticket of the latest check that found one. Read from our records, never asks a provider. */
 export interface LatestFare {
   totalPrice: number; // TRY for all passengers
   source: string; // provider name, for example "enuygun"
   airline: string | null;
   flightNumbers: string[];
+  legs: FlightLeg[]; // there and, if any, back. Empty for prices from before we kept the times.
   transfers: number;
   observedAt: string; // ISO 8601
   url: string | null; // the provider's page for this search, if it gave one

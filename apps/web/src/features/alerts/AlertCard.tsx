@@ -1,4 +1,4 @@
-import { type Alert, filterText, formatPrice, priceChange, sourceName, tripText } from "@flight-radar/shared";
+import { type Alert, filterText, formatPrice, legName, priceChange, sourceName, tripText } from "@flight-radar/shared";
 import { Link } from "react-router";
 import styles from "./alerts.module.scss";
 import { FlightRoute } from "./FlightRoute.tsx";
@@ -35,6 +35,11 @@ export function AlertCard({ alert, now }: { alert: Alert; now: number }) {
             {change && <PriceChangeText change={change} />}
           </div>
           {alert.adults > 1 && <p className={styles.muted}>Kişi başı {formatPrice(fare.totalPrice / alert.adults)}</p>}
+          {fare.legs.length > 0 && (
+            <p className={styles.legText}>
+              {fare.legs.map((leg, i) => `${legName(i)} ${leg.departsAt.slice(11)}`).join(" · ")}
+            </p>
+          )}
           <p className={styles.muted}>
             {sourceName(fare.source)} · {formatTime(fare.observedAt)}
           </p>

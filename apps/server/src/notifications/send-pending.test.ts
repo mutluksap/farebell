@@ -1,8 +1,8 @@
 import { randomUUID } from "node:crypto";
 import { asc, eq } from "drizzle-orm";
 import { afterAll, afterEach, beforeAll, beforeEach, expect, it, vi } from "vitest";
-import { alerts, emailUsage, notifications, priceQueries, user } from "../db/schema.ts";
-import { APP_URL, createTestDatabase, describeWithDb, inDays, SECRET } from "../test-server.ts";
+import { alerts, emailUsage, notifications, priceQueries, priceSnapshots, user } from "../db/schema.ts";
+import { APP_URL, createTestDatabase, describeWithDb, inDays, SECRET, testLeg } from "../test-server.ts";
 import { type EmailMessage, EmailRefusedError, type SendEmail } from "./email.ts";
 import { countEmail, sendPending } from "./send-pending.ts";
 
@@ -81,6 +81,22 @@ describeWithDb("sendPending", () => {
     expect(await load(id)).toMatchObject({ status: "sent", attempts: 1, providerMessageId: "message-id", error: null });
     expect((await load(id)).sentAt).not.toBeNull();
     expect(await database.db.select().from(emailUsage)).toMatchObject([{ authCount: 0, alertCount: 1 }]);
+  });
+
+  it("tells the times of the flight with that price, not of the next one", async () => {
+    const alert = await addAlert(await addUser("ayse"));
+    const createdAt = hoursAgo(1);
+    await addNews(alert, { createdAt });
+    const other = await addAlert(alert.userId, "AMS");
+    const fare = { queryId: alert.queryId, totalPrice: 4500, currency: "TRY", flightNumbers: ["VF57"], transfers: 0, sourceRef: {} };
+    await database.db.insert(priceSnapshots).values([
+      { ...fare, source: "enuygun", observedAt: createdAt, legs: [testLeg] },
+      { ...fare, source: "kiwi", observedAt: createdAt, legs: [{ ...testLeg, departsAt: "2027-03-17T06:00" }] },
+      { ...fare, queryId: other.queryId, source: "enuygun", observedAt: createdAt, legs: [{ ...testLeg, departsAt: "2027-03-17T09:00" }] },
+      { ...fare, source: "enuygun", observedAt: hoursAgo(0), legs: [{ ...testLeg, departsAt: "2027-03-17T23:00" }] },
+    ]);
+    expect(await send()).toMatchObject({ sent: 1 });
+    expect(mails[0]!.text.match(/^Gidiş.*/gm)).toEqual(["Gidiş SAW 11:35 → BER 12:40"]);
   });
 
   it("does not send twice when two runs overlap", async () => {

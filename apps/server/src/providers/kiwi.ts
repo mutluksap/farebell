@@ -8,12 +8,15 @@ import {
   type FareQuery,
   type FlightPriceProvider,
   joinAirlines,
+  knownLegs,
   ProviderAnswerError,
 } from "./provider.ts";
 
 const legSchema = z.object({
   from: z.string(),
   to: z.string(),
+  departureTime: z.string().nullish(), // "2027-02-27T11:35:00", in the local time of the airport
+  arrivalTime: z.string().nullish(),
   stops: z.number().int().min(0),
   segments: z.array(z.object({ carrierName: z.string(), flightNumber: z.string() })).min(1),
 });
@@ -80,8 +83,14 @@ function readFare({ structuredContent }: CallToolResult, query: FareQuery, sourc
     currency: "TRY",
     airline: joinAirlines(segments.map((segment) => segment.carrierName)),
     flightNumbers: segments.map((segment) => segment.flightNumber),
+    legs: knownLegs(
+      legs.map((leg) => ({ from: leg.from, to: leg.to, departsAt: readTime(leg.departureTime), arrivesAt: readTime(leg.arrivalTime) })),
+    ),
     transfers: legs.reduce((sum, leg) => sum + leg.stops, 0),
     source,
     sourceRef: { searchUrl: cheapest.bookingUrl },
   };
 }
+
+/** Without the seconds. A time with a zone is not the one on the ticket. */
+const readTime = (time: string | null | undefined): string | null => /^(\d{4}-\d\d-\d\dT\d\d:\d\d)(:\d\d)?$/.exec(time ?? "")?.[1] ?? null;

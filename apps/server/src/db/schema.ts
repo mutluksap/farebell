@@ -1,4 +1,4 @@
-import { ALERT_STATUSES, NOTIFICATION_TYPES, QUERY_STATUSES } from "@flight-radar/shared";
+import { ALERT_STATUSES, type FlightLeg, NOTIFICATION_TYPES, QUERY_STATUSES } from "@flight-radar/shared";
 import { sql } from "drizzle-orm";
 import {
   boolean,
@@ -79,6 +79,7 @@ export const priceSnapshots = pgTable(
     currency: text().notNull(),
     airline: text(),
     flightNumbers: text("flight_numbers").array().notNull(),
+    legs: jsonb().$type<FlightLeg[]>().notNull().default([]),
     transfers: smallint().notNull(),
     sourceRef: jsonb("source_ref").$type<Record<string, unknown>>().notNull(),
     observedAt: timestamp("observed_at", { withTimezone: true }).notNull(),

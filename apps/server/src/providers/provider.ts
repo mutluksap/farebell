@@ -1,3 +1,5 @@
+import type { FlightLeg } from "@flight-radar/shared";
+
 export interface FareQuery {
   origin: string;
   destination: string;
@@ -12,6 +14,7 @@ export interface Fare {
   currency: "TRY"; // other currencies would turn exchange rates into price drops
   airline: string | null;
   flightNumbers: string[]; // both directions
+  legs: FlightLeg[]; // one for each direction, or empty if a time is not known
   transfers: number; // both directions together
   source: string;
   /** What the provider needs to find this fare again. `searchUrl` is the page shown to the user. */
@@ -41,6 +44,12 @@ export class ProviderAnswerError extends Error {
 export const airportsOf = (code: string): string[] => (code === "ISTA" ? ["IST", "SAW"] : [code]);
 
 export const dayFirst = (isoDate: string, separator: string): string => isoDate.split("-").reverse().join(separator);
+
+type ReadLeg = Omit<FlightLeg, "departsAt" | "arrivesAt"> & { departsAt: string | null; arrivesAt: string | null };
+
+/** The times are only shown, so a price also counts without them. Half of them would be misleading. */
+export const knownLegs = (legs: ReadLeg[]): FlightLeg[] =>
+  legs.every((leg): leg is FlightLeg => leg.departsAt !== null && leg.arrivesAt !== null) ? legs : [];
 
 /** "AJet", or "AJet, Pegasus" when the two directions differ. */
 export const joinAirlines = (names: string[]): string => [...new Set(names)].join(", ");

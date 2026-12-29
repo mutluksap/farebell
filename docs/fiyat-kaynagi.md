@@ -175,6 +175,8 @@ Tek yön, 2 yetişkin:
 }
 ```
 
+`departure` ve `arrival` havalimanının yerel saatidir ve biçimi hiç değişmedi (Faz 1 yanıtlarındaki 603 uçuş). Üçte biri ertesi gün iniyor. Aktarmalı uçuşta ilk kalkış ve son varıştır.
+
 Aktarmalı uçuşta `flight_numbers` boşlukla ayrılır (`"JU423 JU356"`), `via` alanı eklenir. `price_per_passenger` yalnız 2+ yolcuda gelir.
 
 Gidiş-dönüşte `flights.return` dolar ve `round_trip` eklenir:
@@ -242,7 +244,7 @@ Giriş: `flight_ids` (zorunlu, `enuid` değerleri, gidiş-dönüşte iki tane) v
       "price": 3243,
       "bookingUrl": "https://kiwi.com/u/7pttwdubbd",
       "outbound": {
-        "from": "SAW", "to": "BER", "stops": 0, "departureTime": "2027-01-27T11:35:00",
+        "from": "SAW", "to": "BER", "stops": 0, "departureTime": "2027-01-27T11:35:00", "arrivalTime": "2027-01-27T12:40:00",
         "segments": [{ "from": "SAW", "to": "BER", "carrier": "VF", "carrierName": "AJet", "flightNumber": "VF57" }]
       },
       "inbound": null

@@ -6,11 +6,12 @@ const alertId = "11111111-1111-4111-8111-111111111111";
 const userId = "22222222-2222-4222-8222-222222222222";
 
 interface Changes {
+  legs?: PriceNews["legs"];
   notification?: Partial<PriceNews["notification"]>;
   alert?: Partial<PriceNews["alert"]>;
   query?: Partial<PriceNews["query"]>;
 }
-const news = ({ notification, alert, query }: Changes = {}) =>
+const news = ({ notification, alert, query, legs = null }: Changes = {}) =>
   ({
     notification: {
       type: "PRICE_DROP",
@@ -23,6 +24,7 @@ const news = ({ notification, alert, query }: Changes = {}) =>
     },
     alert: { id: alertId, userId, targetPriceTotal: null, ...alert },
     query: { origin: "IST", destination: "BER", departDate: "2027-03-17", returnDate: "2027-03-24", adults: 2, directOnly: true, ...query },
+    legs,
   }) as PriceNews;
 const mail = (...items: PriceNews[]) => priceEmail("ayse@example.com", items, APP_URL, "secret");
 
@@ -47,6 +49,21 @@ it("tells the flight, both prices, where they were seen and the links", () => {
   const stopAll = /Bütün fiyat maillerini kapat: (\S+)/.exec(text)![1]!;
   expect(stopAll).toContain(`token=user.${userId}.`);
   expect(headers).toEqual({ "List-Unsubscribe": `<${stopAll}>`, "List-Unsubscribe-Post": "List-Unsubscribe=One-Click" });
+});
+
+it("tells when the flights leave and land, if it is known", () => {
+  const { text, html } = mail(
+    news({
+      legs: [
+        { from: "IST", to: "BER", departsAt: "2027-03-17T11:35", arrivesAt: "2027-03-17T12:40" },
+        { from: "BER", to: "SAW", departsAt: "2027-03-24T22:10", arrivesAt: "2027-03-25T03:05" },
+      ],
+    }),
+  );
+  expect(text).toContain("Direkt\nGidiş IST 11:35 → BER 12:40\nDönüş BER 22:10 → SAW 03:05 (+1 gün)\n");
+  expect(html).toContain("Direkt<br>Gidiş IST 11:35 → BER 12:40<br>Dönüş BER 22:10 → SAW 03:05 (+1 gün)</p>");
+  expect(text).toContain("yerel saatidir");
+  expect(mail(news()).text).not.toMatch(/Gidiş|yerel saat/);
 });
 
 it("names the target, also without an earlier price", () => {
