@@ -1,4 +1,6 @@
 import { Route, Routes } from "react-router";
+import { AlertDetailPage } from "../features/alerts/AlertDetailPage.tsx";
+import { AlertFormPage } from "../features/alerts/AlertFormPage.tsx";
 import { AlertsPage } from "../features/alerts/AlertsPage.tsx";
 import { ForgotPasswordPage } from "../features/auth/ForgotPasswordPage.tsx";
 import { LoginPage } from "../features/auth/LoginPage.tsx";
@@ -20,6 +22,9 @@ export function App() {
       <Route element={<RequireAccess access="user" />}>
         <Route element={<AppLayout />}>
           <Route path="/" element={<AlertsPage />} />
+          <Route path="/alarm/yeni" element={<AlertFormPage />} />
+          <Route path="/alarm/:id" element={<AlertDetailPage />} />
+          <Route path="/alarm/:id/duzenle" element={<AlertFormPage />} />
           <Route path="/profil" element={<ProfilePage />} />
         </Route>
       </Route>

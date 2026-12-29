@@ -1,0 +1,179 @@
+@use "../../styles/variables" as *;
+
+.empty {
+  display: grid;
+  gap: $space-sm;
+  padding: $space-xl $space-md;
+  border: 2px dashed $color-border;
+  border-radius: $radius;
+  color: $color-muted;
+  text-align: center;
+
+  h2 {
+    color: $color-text;
+  }
+}
+
+.cards {
+  display: grid;
+  gap: $space-md;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.card {
+  position: relative;
+  display: grid;
+  gap: $space-sm;
+  padding: $space-md;
+  border: 1px solid $color-border;
+  border-radius: $radius;
+  background: $color-surface;
+
+  &:hover {
+    border-color: $color-primary;
+  }
+
+  &:focus-within {
+    outline: 3px solid $color-focus;
+    outline-offset: 2px;
+  }
+}
+
+// The whole card opens the alert.
+.cardLink {
+  color: inherit;
+  text-decoration: none;
+
+  &::after {
+    position: absolute;
+    inset: 0;
+    content: "";
+  }
+
+  &:focus-visible {
+    outline: none;
+  }
+}
+
+.heading {
+  display: flex;
+  flex-wrap: wrap;
+  gap: $space-sm;
+  align-items: start;
+  justify-content: space-between;
+}
+
+.badge {
+  justify-self: start;
+  padding: 0 $space-sm;
+  border: 1px solid currentcolor;
+  border-radius: $radius;
+  font-size: $font-size-small;
+}
+
+.active {
+  color: $color-success;
+}
+
+.paused {
+  color: $color-warning;
+}
+
+.expired,
+.muted {
+  color: $color-muted;
+}
+
+.muted {
+  font-size: $font-size-small;
+}
+
+.price {
+  font-size: $font-size-title;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.down {
+  color: $color-success;
+  font-weight: 600;
+}
+
+.up {
+  color: $color-danger;
+  font-weight: 600;
+}
+
+.same {
+  color: $color-muted;
+}
+
+.message {
+  font-weight: 600;
+}
+
+.back {
+  justify-self: start;
+  padding: $space-sm 0;
+}
+
+.intro {
+  display: grid;
+  gap: $space-xs;
+}
+
+.facts {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: $space-xs $space-md;
+  margin: 0;
+
+  dt {
+    color: $color-muted;
+  }
+
+  dd {
+    margin: 0;
+  }
+}
+
+.history {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  li {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 $space-md;
+    justify-content: space-between;
+    padding: $space-sm 0;
+    border-top: 1px solid $color-border;
+  }
+}
+
+.form {
+  display: grid;
+  gap: $space-md;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: $space-sm;
+
+  > * {
+    flex: 1 1 8rem;
+  }
+}
+
+.srOnly {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}

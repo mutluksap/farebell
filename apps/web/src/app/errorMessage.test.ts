@@ -1,4 +1,4 @@
-import { ME_ERRORS } from "@flight-radar/shared";
+import { ALERT_ERRORS, ME_ERRORS } from "@flight-radar/shared";
 import { expect, it } from "vitest";
 import { errorMessage } from "./errorMessage.ts";
 
@@ -10,7 +10,7 @@ it("translates Better Auth codes", () => {
 });
 
 it("translates every error of our own endpoints", () => {
-  for (const code of ME_ERRORS) {
+  for (const code of [...ME_ERRORS, ...ALERT_ERRORS]) {
     expect(errorMessage({ status: 400, data: { error: code } })).not.toBe(fallback);
   }
 });

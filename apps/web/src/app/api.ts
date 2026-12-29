@@ -19,6 +19,6 @@ const baseQuery: BaseQueryFn<string | FetchArgs, unknown, FetchBaseQueryError> =
 
 export const api = createApi({
   baseQuery,
-  tagTypes: ["Session"],
+  tagTypes: ["Session", "Alerts"],
   endpoints: () => ({}),
 });

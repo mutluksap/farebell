@@ -8,7 +8,8 @@
     font-weight: 600;
   }
 
-  input {
+  input,
+  select {
     width: 100%;
     min-width: 0;
     min-height: $control-height;
@@ -19,9 +20,18 @@
     background: $color-surface;
     font: inherit;
   }
+
+  [aria-invalid="true"] {
+    border-color: $color-danger;
+  }
 }
 
 .hint {
   color: $color-muted;
+  font-size: $font-size-small;
+}
+
+.error {
+  color: $color-danger;
   font-size: $font-size-small;
 }

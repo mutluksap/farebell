@@ -1,4 +1,4 @@
-import { PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH, type MeError } from "@flight-radar/shared";
+import { PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH, type AlertError, type MeError } from "@flight-radar/shared";
 
 const meMessages: Record<MeError, string> = {
   unauthorized: "Oturumun kapanmış. Tekrar giriş yap.",
@@ -7,6 +7,15 @@ const meMessages: Record<MeError, string> = {
   password_required: "Devam etmek için şifreni yaz.",
   invalid_password: "Şifre yanlış.",
   sign_in_again: "Güvenlik için çıkış yapıp yeniden giriş yap, sonra tekrar dene.",
+};
+
+export const alertMessages: Record<Exclude<AlertError, MeError>, string> = {
+  email_not_verified: "Alarm kurmak için önce e-postanı doğrula.",
+  not_found: "Alarm bulunamadı.",
+  unknown_airport: "Bu havalimanı tanınmıyor. Listeden yeniden seç.",
+  same_place: "Kalkış ve varış aynı yer olamaz.",
+  departure_in_past: "Gidiş tarihi geçmişte olamaz.",
+  return_before_departure: "Dönüş, gidişten önce olamaz.",
 };
 
 const authMessages: Record<string, string> = {
@@ -46,5 +55,5 @@ export function errorMessage(error: unknown): string {
 
   const code = errorCode(error);
   if (!code) return fallback;
-  return authMessages[code] ?? meMessages[code as MeError] ?? fallback;
+  return authMessages[code] ?? meMessages[code as MeError] ?? alertMessages[code as keyof typeof alertMessages] ?? fallback;
 }
