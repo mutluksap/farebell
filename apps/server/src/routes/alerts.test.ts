@@ -55,7 +55,7 @@ describeWithDb("/api/alerts", () => {
   };
   const checkAgain = async (id: string) => {
     const [alert] = await server.db.select().from(alerts).where(eq(alerts.id, id));
-    await checkQuery(server.db, providers, alert!.queryId);
+    await checkQuery({ db: server.db, providers, minDropPercent: 2 }, alert!.queryId);
   };
   const setDeparture = async (id: string, departDate: string) => {
     const [alert] = await server.db.select().from(alerts).where(eq(alerts.id, id));
@@ -204,7 +204,7 @@ describeWithDb("/api/alerts", () => {
         return providers[0]!.findCheapest(query);
       },
     };
-    await checkQuery(server.db, [slow], first!.queryId);
+    await checkQuery({ db: server.db, providers: [slow], minDropPercent: 2 }, first!.queryId);
 
     const [newest]: Alert[] = (await ayse.get("/api/alerts")).json();
     expect(newest).toMatchObject({ startPrice: null, latestFare: null, lastCheckedAt: null });

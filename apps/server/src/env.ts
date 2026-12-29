@@ -5,9 +5,32 @@ const origin = z.url({ protocol: /^https?$/, error: "Expected an http(s):// URL"
 
 const databaseEnvSchema = z.object({ DATABASE_URL: databaseUrl });
 
-const envSchema = databaseEnvSchema
+const PROVIDERS = ["mock", "enuygun", "kiwi"] as const;
+
+/** What the web server and the hourly job share. */
+const priceEnvSchema = databaseEnvSchema.extend({
+  NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
+  FLIGHT_PROVIDERS: z
+    .string()
+    .transform((names) => names.split(",").map((name) => name.trim()))
+    .pipe(z.array(z.enum(PROVIDERS)))
+    .refine((names) => new Set(names).size === names.length, "Name each provider once"),
+  ENUYGUN_MCP_URL: z.url().default("https://ai.enuygun.com/mcp"),
+  KIWI_MCP_URL: z.url().default("https://mcp.kiwi.com"),
+  PROVIDER_MIN_INTERVAL_MS: z.coerce.number().int().min(0).default(3000),
+  MAX_QUERIES_PER_RUN: z.coerce.number().int().min(1).default(300),
+  MIN_DROP_PERCENT: z.coerce.number().positive().max(100).default(2),
+});
+
+const checkPriceEnv = (env: z.infer<typeof priceEnvSchema>, ctx: z.RefinementCtx) => {
+  if (!env.FLIGHT_PROVIDERS.includes("mock")) return;
+  const refuse = (message: string) => ctx.addIssue({ code: "custom", path: ["FLIGHT_PROVIDERS"], message });
+  if (env.NODE_ENV === "production") refuse("Invented prices are only for development");
+  else if (env.FLIGHT_PROVIDERS.length > 1) refuse("Do not mix invented prices with real ones");
+};
+
+const envSchema = priceEnvSchema
   .extend({
-    NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
     PORT: z.coerce.number().int().min(1).max(65535).default(3000),
     APP_URL: origin,
     BETTER_AUTH_URL: origin,
@@ -16,16 +39,12 @@ const envSchema = databaseEnvSchema
     GOOGLE_CLIENT_SECRET: z.string().optional(),
     RESEND_API_KEY: z.string().optional(),
     EMAIL_FROM: z.string().optional(),
-    // Unset means that no prices are checked. The real providers come in phase 5.
-    FLIGHT_PROVIDERS: z.literal("mock").optional(),
   })
+  .superRefine(checkPriceEnv)
   .superRefine((env, ctx) => {
     if (env.NODE_ENV !== "production") return;
     for (const key of ["GOOGLE_CLIENT_ID", "GOOGLE_CLIENT_SECRET", "RESEND_API_KEY", "EMAIL_FROM"] as const) {
       if (!env[key]) ctx.addIssue({ code: "custom", path: [key], message: "Required in production" });
-    }
-    if (env.FLIGHT_PROVIDERS === "mock") {
-      ctx.addIssue({ code: "custom", path: ["FLIGHT_PROVIDERS"], message: "Invented prices are only for development" });
     }
     // Better Auth marks session cookies as secure only when its address is https.
     for (const key of ["APP_URL", "BETTER_AUTH_URL"] as const) {
@@ -34,8 +53,13 @@ const envSchema = databaseEnvSchema
   });
 
 export type Env = z.infer<typeof envSchema>;
+export type PriceEnv = z.infer<typeof priceEnvSchema>;
 
 export const loadEnv = (source: NodeJS.ProcessEnv = process.env): Env => parse(envSchema, source);
+
+/** The hourly job has no use for the settings of the web server. */
+export const loadPriceEnv = (source: NodeJS.ProcessEnv = process.env): PriceEnv =>
+  parse(priceEnvSchema.superRefine(checkPriceEnv), source);
 
 /** Migrations run before the rest of the settings are needed. */
 export const loadDatabaseUrl = (source: NodeJS.ProcessEnv = process.env): string =>

@@ -4,10 +4,11 @@ import type { LightMyRequestResponse } from "fastify";
 import pg from "pg";
 import { describe } from "vitest";
 import { buildApp } from "./app.ts";
+import { createFirstChecks } from "./alerts/first-checks.ts";
 import { type AuthEnv, createAuth } from "./auth/auth.ts";
 import { createDb, migrateDb } from "./db/client.ts";
 import type { EmailMessage } from "./notifications/email.ts";
-import type { FlightPriceProvider } from "./providers/provider.ts";
+import type { Fare, FareQuery, FlightPriceProvider } from "./providers/provider.ts";
 
 const serverUrl = process.env.TEST_DATABASE_URL;
 if (!serverUrl && process.env.CI) throw new Error("TEST_DATABASE_URL is required in CI");
@@ -53,6 +54,31 @@ export async function createTestDatabase() {
   return { url: url.href, pool, db, drop };
 }
 
+/** Plays back prepared answers: a price, null for no flights or an error. The last one is repeated. */
+export function fakeProvider(name: string, answers: (number | null | Error)[] = []) {
+  const provider = {
+    name,
+    answers,
+    searches: [] as FareQuery[],
+    closed: 0,
+    linkError: undefined as Error | undefined,
+    findCheapest: async (query: FareQuery): Promise<Fare | null> => {
+      provider.searches.push(query);
+      const answer = provider.answers.length > 1 ? provider.answers.shift()! : provider.answers[0]!;
+      if (answer instanceof Error) throw answer;
+      if (answer === null) return null;
+      const sourceRef = { searchUrl: `https://${name}.example/search`, search: provider.searches.length };
+      return { totalPrice: answer, currency: "TRY", airline: "AJet", flightNumbers: ["VF57"], transfers: 0, source: name, sourceRef };
+    },
+    getBookingUrl: async ({ sourceRef }: Fare) => {
+      if (provider.linkError) throw provider.linkError;
+      return `https://${name}.example/book/${sourceRef.search}`;
+    },
+    close: async () => void provider.closed++,
+  };
+  return provider satisfies FlightPriceProvider;
+}
+
 /** Runs the real app against its own throwaway database. */
 export async function startTestServer(env: Partial<AuthEnv> = {}, providers: FlightPriceProvider[] = []) {
   const { db, drop } = await createTestDatabase();
@@ -70,7 +96,7 @@ export async function startTestServer(env: Partial<AuthEnv> = {}, providers: Fli
     },
     sendEmail: async (message) => void emails.push(message),
   });
-  const app = buildApp({ db, auth, authUrl: AUTH_URL, providers });
+  const app = buildApp({ db, auth, authUrl: AUTH_URL, firstChecks: createFirstChecks({ db, providers, minDropPercent: 2 }) });
 
   return {
     app,

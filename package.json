@@ -13,6 +13,7 @@
     "lint": "eslint .",
     "db:generate": "pnpm --filter @flight-radar/server db:generate",
     "db:migrate": "pnpm --filter @flight-radar/server db:migrate",
+    "job:check-prices": "exec node --env-file-if-exists=.env apps/server/src/jobs/check-prices.ts",
     "spike:prices": "node scripts/spike-prices.ts"
   },
   "devDependencies": {

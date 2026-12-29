@@ -8,7 +8,13 @@ import type { Db } from "./db/client.ts";
 
 const execute = vi.fn().mockResolvedValue({ rows: [] });
 const buildApp = (options: { webRoot?: string } = {}) =>
-  buildRealApp({ db: { execute } as unknown as Db, auth: {} as Auth, authUrl: "http://localhost:3000", ...options });
+  buildRealApp({
+    db: { execute } as unknown as Db,
+    auth: {} as Auth,
+    authUrl: "http://localhost:3000",
+    firstChecks: { add: () => {} },
+    ...options,
+  });
 
 describe("GET /api/health", () => {
   it("returns 200 when the database answers", async () => {

@@ -119,18 +119,19 @@ export interface FareQuery {
 
 export interface Fare {
   totalPrice: number;        // tüm yolcular
-  currency: string;
+  currency: "TRY";
   airline: string | null;
   flightNumbers: string[];
   transfers: number;
   source: string;
-  sourceRef: Record<string, unknown>; // link üretmek için gereken kimlikler
+  sourceRef: { searchUrl: string } & Record<string, unknown>; // arama sayfası ve link için gereken kimlikler
 }
 
 export interface FlightPriceProvider {
   readonly name: string;
   findCheapest(query: FareQuery): Promise<Fare | null>; // null = uçuş yok
-  getBookingUrl(query: FareQuery, fare: Fare): Promise<string>;
+  getBookingUrl(fare: Fare): Promise<string>;            // aramayla aynı oturumda çağrılır
+  close(): Promise<void>;                                // oturumu bitirir, sonraki arama yenisini açar
 }
 ```
 
@@ -196,7 +197,7 @@ Giriş noktası: `apps/server/src/jobs/check-prices.ts`. Railway cron servisi ç
 2. Kalkış tarihi geçmiş alarmları `expired` yap.
 3. Aktif alarmların **benzersiz sorgularını** çek. Aynı rota, tarih, filtre ve yolcu sayısını izleyen 50 kullanıcı için tek arama yapılır.
 4. En uzun süredir kontrol edilmeyenden başlayarak en fazla `MAX_QUERIES_PER_RUN` sorgu çalıştır. Kaynak başına tek eşzamanlı istek, arada en az `PROVIDER_MIN_INTERVAL_MS`.
-5. `service_busy` veya `429` gelirse o kaynağı bu turun kalanında durdur, tekrar zorlama. Geçici ağ hatasında bir kez daha dene. Bir sorgunun hatası diğerlerini durdurmaz.
+5. `service_busy` veya `429` gelirse o kaynağı bu turun kalanında durdur, tekrar zorlama. Geçici ağ hatasında bir kez daha dene. Bir sorgunun hatası diğerlerini durdurmaz. Tur 50 dakikadan sonra yeni sorgu başlatmaz.
 6. Kuralları gelen fiyatla dene. Bir alarm bildirim gerektiriyorsa kayıt yapmadan ve sonraki sorguya geçmeden **fiyatı doğrula**, çünkü kaynak aynı uçuşu dakikalar içinde %3 oynatabiliyor:
    - En ucuz fiyatı veren kaynakta aynı aramayı **yeni bir MCP oturumunda** bir kez daha yap. Sonraki adımlarda yalnızca bu ikinci yanıt geçerlidir.
    - İkinci arama yanıt vermezse o sorgu için bu turda fiyat, `reference` ve bildirim yazma. Sonraki tur baştan değerlendirir. İlk fiyat kaydedilirse Bölüm 4'teki 24 ve 72 saatlik kurallar bozulur ve bildirim kaybolur.
@@ -208,7 +209,8 @@ Giriş noktası: `apps/server/src/jobs/check-prices.ts`. Railway cron servisi ç
 
 Notlar:
 - Railway cron UTC çalışır, dakikası dakikasına garanti vermez ve önceki tur bitmediyse yenisini atlar. Açık kalan bağlantı sonraki turları durdurur.
-- Alarm oluşturulunca ilk fiyat hemen sorgulanır, kullanıcı bir saat beklemez.
+- Alarm oluşturulunca ilk fiyat hemen sorgulanır, kullanıcı bir saat beklemez. En fazla 20 yeni sorgu sırada bekler, fazlasını saatlik iş alır. Yoğun olan kaynağı `web` de bir saat rahat bırakır.
+- Hiç fiyat bulunmayan sorguda ilk "uçuş yok" yanıtı bir kez daha sorulur (`docs/fiyat-kaynagi.md`, bulgu 5) ve tur sınırından düşer.
 - 300 sorgu, 3 saniye arayla en az 15 dakika sürer. Benzersiz sorgu sayısı 300'ü geçerse sistem bozulmaz, her sorgunun kontrol aralığı uzar.
 
 ---

@@ -1,9 +1,10 @@
 import { fileURLToPath } from "node:url";
 import { buildApp } from "./app.ts";
+import { createFirstChecks } from "./alerts/first-checks.ts";
 import { createAuth } from "./auth/auth.ts";
 import { createDb } from "./db/client.ts";
 import { loadEnv } from "./env.ts";
-import { mockProvider } from "./providers/mock.ts";
+import { createProviders } from "./providers/create-providers.ts";
 import { createResendSender, printEmail } from "./notifications/email.ts";
 
 const env = loadEnv();
@@ -14,7 +15,7 @@ const app = buildApp({
   db,
   auth: createAuth({ db, env, sendEmail }),
   authUrl: env.BETTER_AUTH_URL,
-  providers: env.FLIGHT_PROVIDERS === "mock" ? [mockProvider] : [],
+  firstChecks: createFirstChecks({ db, providers: createProviders(env, pool), minDropPercent: env.MIN_DROP_PERCENT }),
   logger: true,
   webRoot: env.NODE_ENV === "production" ? fileURLToPath(new URL("../../web/dist", import.meta.url)) : undefined,
 });

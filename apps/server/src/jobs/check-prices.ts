@@ -1,0 +1,107 @@
+import { fileURLToPath } from "node:url";
+import { todayInIstanbul } from "@flight-radar/shared";
+import { and, asc, eq, exists, inArray, lt, ne, sql } from "drizzle-orm";
+import type pg from "pg";
+import { type CheckOptions, checkQuery } from "../alerts/check-query.ts";
+import { takeLock } from "../db/advisory-lock.ts";
+import { createDb } from "../db/client.ts";
+import { alerts, priceQueries } from "../db/schema.ts";
+import { loadPriceEnv } from "../env.ts";
+import { describeError } from "../log.ts";
+import { createProviders } from "../providers/create-providers.ts";
+
+export interface RunSummary {
+  queries: number;
+  searches: number; // for each provider, second looks included
+  ok: number;
+  noFlights: number;
+  errors: number;
+  busy: number;
+  notifications: number;
+  stopped: string[]; // providers that answered service_busy
+}
+
+interface RunOptions extends CheckOptions {
+  pool: pg.Pool;
+  maxQueries: number;
+  maxMinutes?: number;
+}
+
+/** Section 5 of the plan. Returns null when another run is still going. */
+export async function checkPrices({ pool, maxQueries, maxMinutes = 50, ...options }: RunOptions): Promise<RunSummary | null> {
+  const unlock = await takeLock(pool, "check-prices", false);
+  if (!unlock) return null;
+  try {
+    return await run(options, maxQueries, Date.now() + maxMinutes * 60_000);
+  } finally {
+    await Promise.all(options.providers.map((provider) => provider.close()));
+    await unlock();
+  }
+}
+
+async function run(options: CheckOptions, maxQueries: number, endAt: number): Promise<RunSummary> {
+  const { db, providers } = options;
+  const past = db.select({ id: priceQueries.id }).from(priceQueries).where(lt(priceQueries.departDate, todayInIstanbul()));
+  await db
+    .update(alerts)
+    .set({ status: "expired" })
+    .where(and(ne(alerts.status, "expired"), inArray(alerts.queryId, past)));
+
+  const activeAlerts = db
+    .select({ one: sql`1` })
+    .from(alerts)
+    .where(and(eq(alerts.queryId, priceQueries.id), eq(alerts.status, "active")));
+  const queries = await db
+    .select({ id: priceQueries.id })
+    .from(priceQueries)
+    .where(exists(activeAlerts))
+    .orderBy(sql`${priceQueries.lastCheckedAt} asc nulls first`, asc(priceQueries.id))
+    .limit(maxQueries);
+
+  const summary: RunSummary = { queries: 0, searches: 0, ok: 0, noFlights: 0, errors: 0, busy: 0, notifications: 0, stopped: [] };
+  const counters = { ok: "ok", no_flights: "noFlights", error: "errors", busy: "busy" } as const;
+  const busy = new Set<string>();
+  for (const { id } of queries) {
+    if (summary.searches >= maxQueries || Date.now() >= endAt || busy.size === providers.length) break;
+    summary.queries++;
+    try {
+      const result = await checkQuery(options, id, busy);
+      summary[counters[result.status]]++;
+      summary.searches += result.searches;
+      summary.notifications += result.notifications;
+    } catch (error) {
+      summary.searches++;
+      summary.errors++;
+      console.error(`Price check failed: ${describeError(error)}`);
+    }
+  }
+  return { ...summary, stopped: [...busy] };
+}
+
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  const started = Date.now();
+  let failed = false;
+  // Railway skips the next runs while this process lives, so it must end even when something hangs.
+  setTimeout(() => {
+    console.error("Price run took too long");
+    process.exit(1);
+  }, 58 * 60_000);
+  try {
+    const env = loadPriceEnv();
+    const { pool, db } = createDb(env.DATABASE_URL);
+    const summary = await checkPrices({
+      db,
+      pool,
+      providers: createProviders(env, pool),
+      maxQueries: env.MAX_QUERIES_PER_RUN,
+      minDropPercent: env.MIN_DROP_PERCENT,
+    });
+    await pool.end();
+    const seconds = Math.round((Date.now() - started) / 1000);
+    console.log(JSON.stringify(summary ? { message: "Prices checked", ...summary, seconds } : { message: "Another run is still going" }));
+  } catch (error) {
+    failed = true;
+    console.error(`Price run failed: ${describeError(error)}`);
+  }
+  process.exit(failed ? 1 : 0);
+}
