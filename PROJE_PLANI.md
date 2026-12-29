@@ -283,6 +283,7 @@ Her uçta: Zod ile giriş doğrulama, oturum kontrolü, kaydın o kullanıcıya 
 Arayüz kuralları:
 - Mobil öncelikli, 360 px genişlikte sorunsuz.
 - Yükleniyor, boş, hata ve "bu tarihte uçuş bulunamadı" durumları her ekranda düşünülür.
+- Görünüm "Gökyüzü": beyaz zemin, üstte mavi gökyüzü ve bulutlar, ana düğme sarı, yazı tipi Plus Jakarta Sans (dosyası bizde, `apps/web/src/assets`). Yalnızca açık tema. Değerler `apps/web/src/styles/_variables.scss` içinde.
 - Tarih ve seçim için yerel HTML öğeleri yeterliyse özel dropdown veya popover yazılmaz. Tek istisna havalimanı araması.
 - Fiyatın yanında hangi sitede ve ne zaman görüldüğü yazılır.
 - E-postası doğrulanmamış kullanıcı alarm kuramaz, yerine "E-postanı doğrula" uyarısı ve tekrar gönder butonu görünür.

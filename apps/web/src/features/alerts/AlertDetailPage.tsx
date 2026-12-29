@@ -1,6 +1,6 @@
 import { airportLabel, type Alert } from "@flight-radar/shared";
-import { useRef } from "react";
-import { Link, useNavigate, useParams } from "react-router";
+import { useRef, type ReactNode } from "react";
+import { useNavigate, useParams } from "react-router";
 import { errorMessage } from "../../app/errorMessage.ts";
 import { Button } from "../../components/Button.tsx";
 import buttonStyles from "../../components/Button.module.scss";
@@ -9,7 +9,7 @@ import dialogStyles from "../../components/Dialog.module.scss";
 import { LoadError } from "../../components/LoadError.tsx";
 import { Loading } from "../../components/Loading.tsx";
 import { Notice } from "../../components/Notice.tsx";
-import { PageTitle } from "../../components/PageTitle.tsx";
+import { PageHeader } from "../../components/PageHeader.tsx";
 import { Section } from "../../components/Section.tsx";
 import { AlertNotFound } from "./AlertNotFound.tsx";
 import styles from "./alerts.module.scss";
@@ -20,6 +20,7 @@ import {
   useGetPriceHistoryQuery,
   useUpdateAlertMutation,
 } from "./alertsApi.ts";
+import { FlightRoute } from "./FlightRoute.tsx";
 import {
   checkMessage,
   filterText,
@@ -54,26 +55,24 @@ function Detail({ id }: { id: string }) {
   if (!alert) {
     return (
       <>
-        <PageTitle>Alarm</PageTitle>
+        <PageHeader title="Alarm" back />
         {error ? <LoadError error={error} onRetry={refetch} /> : <Loading />}
       </>
     );
   }
 
-  const route = `${airportLabel(alert.origin)} → ${airportLabel(alert.destination)}`;
   const message = checkMessage(alert, now);
 
   return (
     <>
-      <PageTitle>{route}</PageTitle>
-      <Link to="/" className={styles.back}>
-        ← Alarmlarım
-      </Link>
-      <div className={styles.intro}>
-        <h1>{route}</h1>
-        <p>{tripText(alert)}</p>
-        <p>{filterText(alert)}</p>
-        <span className={`${styles.badge} ${styles[alert.status]}`}>{statusNames[alert.status]}</span>
+      <PageHeader title={`${airportLabel(alert.origin)} → ${airportLabel(alert.destination)}`} back>
+        <FlightRoute origin={alert.origin} destination={alert.destination} large />
+      </PageHeader>
+      <div className={styles.row}>
+        <p className={styles.trip}>
+          {tripText(alert)} · {filterText(alert)}
+        </p>
+        <span className={`${styles.status} ${styles[alert.status]}`}>{statusNames[alert.status]}</span>
       </div>
       {message && (
         <p className={styles.message} role="status">
@@ -81,7 +80,6 @@ function Detail({ id }: { id: string }) {
         </p>
       )}
       <Fare alert={alert} />
-      <PriceSummary alert={alert} />
       <History alert={alert} />
       <Actions alert={alert} />
     </>
@@ -89,66 +87,57 @@ function Detail({ id }: { id: string }) {
 }
 
 function Fare({ alert }: { alert: Alert }) {
-  const fare = alert.latestFare;
+  const { latestFare: fare, startPrice, targetPriceTotal: target } = alert;
   const url = alert.status === "expired" ? null : httpsUrl(fare?.url ?? null);
+  const change = priceChange(startPrice, fare?.totalPrice);
 
   return (
-    <Section title="Son bulunan bilet">
+    <section className={styles.fare} aria-label="Son bulunan bilet">
       {fare ? (
-        <>
-          <div>
-            <p className={styles.price}>{formatPrice(fare.totalPrice)}</p>
-            {alert.adults > 1 && <p>Kişi başı {formatPrice(fare.totalPrice / alert.adults)}</p>}
+        <div>
+          <div className={styles.row}>
+            <p className={styles.mainPrice}>{formatPrice(fare.totalPrice)}</p>
+            {change && <PriceChangeText change={change} />}
           </div>
-          <dl className={styles.facts}>
-            <dt>Havayolu</dt>
-            <dd>{fare.airline ?? "Belirtilmedi"}</dd>
-            {fare.flightNumbers.length > 0 && (
-              <>
-                <dt>Uçuş</dt>
-                <dd>{fare.flightNumbers.join(", ")}</dd>
-              </>
-            )}
-            <dt>Aktarma</dt>
-            <dd>{transferText(fare.transfers)}</dd>
-            <dt>Kaynak</dt>
-            <dd>{sourceName(fare.source)}</dd>
-            <dt>Görüldü</dt>
-            <dd>{formatTime(fare.observedAt)}</dd>
-          </dl>
-          {url && (
-            <a
-              className={`${buttonStyles.button} ${buttonStyles.primary}`}
-              href={url}
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              Satın al<span className={styles.srOnly}> (yeni sekmede açılır)</span>
-            </a>
-          )}
-        </>
+          {alert.adults > 1 && <p>Kişi başı {formatPrice(fare.totalPrice / alert.adults)}</p>}
+          <p className={styles.muted}>
+            {sourceName(fare.source)} · {formatTime(fare.observedAt)}
+          </p>
+        </div>
       ) : (
         <p className={styles.muted}>Henüz fiyat yok.</p>
       )}
-    </Section>
-  );
-}
-
-function PriceSummary({ alert }: { alert: Alert }) {
-  const change = priceChange(alert.startPrice, alert.latestFare?.totalPrice);
-
-  return (
-    <Section title="Fiyat takibi">
+      {url && (
+        <a
+          className={`${buttonStyles.button} ${buttonStyles.primary}`}
+          href={url}
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          Satın al<span className={styles.srOnly}> (yeni sekmede açılır)</span>
+        </a>
+      )}
       <dl className={styles.facts}>
-        <dt>Başlangıç fiyatı</dt>
-        <dd>{alert.startPrice === null ? "Henüz yok" : formatPrice(alert.startPrice)}</dd>
-        <dt>Hedef fiyat</dt>
-        <dd>{alert.targetPriceTotal === null ? "Yok, her belirgin düşüş" : totalText(alert.targetPriceTotal, alert.adults)}</dd>
+        {fare && (
+          <>
+            <Fact name="Havayolu">{fare.airline ?? "Belirtilmedi"}</Fact>
+            <Fact name="Aktarma">{transferText(fare.transfers)}</Fact>
+            {fare.flightNumbers.length > 0 && <Fact name="Uçuş">{fare.flightNumbers.join(", ")}</Fact>}
+          </>
+        )}
+        <Fact name="Başlangıç">{startPrice === null ? "Henüz yok" : formatPrice(startPrice)}</Fact>
+        <Fact name="Hedef">{target === null ? "Yok, her belirgin düşüş" : totalText(target, alert.adults)}</Fact>
       </dl>
-      {change && <PriceChangeText change={change} />}
-    </Section>
+    </section>
   );
 }
+
+const Fact = ({ name, children }: { name: string; children: ReactNode }) => (
+  <div>
+    <dt>{name}</dt>
+    <dd>{children}</dd>
+  </div>
+);
 
 function History({ alert }: { alert: Alert }) {
   const { id, lastCheckedAt: checkedAt, targetPriceTotal } = alert;

@@ -1,40 +1,46 @@
-import { airportLabel, type Alert } from "@flight-radar/shared";
+import type { Alert } from "@flight-radar/shared";
 import { Link } from "react-router";
 import styles from "./alerts.module.scss";
-import { checkMessage, filterText, formatPrice, formatTime, priceChange, sourceName, statusNames, totalText, tripText } from "./format.ts";
+import { FlightRoute } from "./FlightRoute.tsx";
+import { checkMessage, filterText, formatPrice, formatTime, priceChange, sourceName, statusNames, tripText } from "./format.ts";
 import { PriceChangeText } from "./PriceChangeText.tsx";
 
 export function AlertCard({ alert, now }: { alert: Alert; now: number }) {
-  const fare = alert.latestFare;
-  const change = priceChange(alert.startPrice, fare?.totalPrice);
+  const { latestFare: fare, startPrice, targetPriceTotal: target, status } = alert;
+  const change = priceChange(startPrice, fare?.totalPrice);
   const message = checkMessage(alert, now);
+  const limits = [
+    startPrice !== null && `Başlangıç ${formatPrice(startPrice)}`,
+    target !== null && `Hedef ${formatPrice(target)}`,
+  ].filter(Boolean);
 
   return (
     <li className={styles.card}>
-      <div className={styles.heading}>
-        <h2>
-          <Link to={`/alarm/${alert.id}`} className={styles.cardLink}>
-            {airportLabel(alert.origin)} → {airportLabel(alert.destination)}
-          </Link>
-        </h2>
-        <span className={`${styles.badge} ${styles[alert.status]}`}>{statusNames[alert.status]}</span>
-      </div>
-      <div className={styles.muted}>
-        <p>{tripText(alert)}</p>
-        <p>{filterText(alert)}</p>
+      <h2>
+        <Link to={`/alarm/${alert.id}`} className={styles.cardLink}>
+          <FlightRoute origin={alert.origin} destination={alert.destination} />
+        </Link>
+      </h2>
+      <div className={styles.row}>
+        <p className={`${styles.trip} ${styles.muted}`}>
+          {tripText(alert)} · {filterText(alert)}
+        </p>
+        <span className={`${styles.status} ${styles[status]}`}>{statusNames[status]}</span>
       </div>
       {fare && (
         <div>
-          <p className={styles.price}>{formatPrice(fare.totalPrice)}</p>
-          {alert.adults > 1 && <p>Kişi başı {formatPrice(fare.totalPrice / alert.adults)}</p>}
+          <div className={styles.row}>
+            <p className={styles.price}>{formatPrice(fare.totalPrice)}</p>
+            {change && <PriceChangeText change={change} />}
+          </div>
+          {alert.adults > 1 && <p className={styles.muted}>Kişi başı {formatPrice(fare.totalPrice / alert.adults)}</p>}
           <p className={styles.muted}>
             {sourceName(fare.source)} · {formatTime(fare.observedAt)}
           </p>
         </div>
       )}
-      {change && <PriceChangeText change={change} />}
+      {limits.length > 0 && <p className={styles.muted}>{limits.join(" · ")}</p>}
       {message && <p className={styles.message}>{message}</p>}
-      {alert.targetPriceTotal !== null && <p>Hedef: {totalText(alert.targetPriceTotal, alert.adults)}</p>}
     </li>
   );
 }

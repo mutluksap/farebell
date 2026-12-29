@@ -3,13 +3,16 @@
 .section {
   display: grid;
   gap: $space-md;
-  padding: $space-md;
+  padding: 1.25rem;
   border: 1px solid $color-border;
-  border-radius: $radius;
-  background: $color-surface;
+  border-radius: $radius-large;
 
   form {
     display: grid;
     gap: $space-md;
+  }
+
+  @media (width >= $wide) {
+    padding: $space-lg;
   }
 }

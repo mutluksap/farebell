@@ -189,6 +189,8 @@ function chartLayout(points: PricePoint[], target: number | null, width: number)
     { time: times[last]!, anchor: "end" as const },
   ].map(({ time, anchor }) => ({ x: x(time), text: timeText(time), anchor }));
 
+  const line = xs.map((value, i) => `${i ? "L" : "M"}${value.toFixed(1)} ${ys[i]!.toFixed(1)}`).join("");
+
   return {
     left,
     xs,
@@ -198,7 +200,8 @@ function chartLayout(points: PricePoint[], target: number | null, width: number)
     labels: labels.filter((item) => item !== null),
     timeTicks,
     priceTicks: scale.ticks.map((tick, i) => ({ y: y(tick), text: tickLabels[i]! })),
-    line: xs.map((value, i) => `${i ? "L" : "M"}${value.toFixed(1)} ${ys[i]!.toFixed(1)}`).join(""),
+    line,
+    fill: `${line}L${xs[last]!.toFixed(1)} ${HEIGHT - BOTTOM}L${xs[0]!.toFixed(1)} ${HEIGHT - BOTTOM}Z`,
     summary:
       `Fiyat geçmişi grafiği, ${points.length} kontrol. İlk fiyat ${formatPrice(prices[0]!)}, ` +
       `son fiyat ${formatPrice(prices[last]!)}, en düşük ${formatPrice(prices[lowest]!)}.`,
@@ -206,10 +209,11 @@ function chartLayout(points: PricePoint[], target: number | null, width: number)
 }
 
 function Drawing({ layout, width }: { layout: ReturnType<typeof chartLayout>; width: number }) {
-  const { left, xs, ys, marks, targetY, labels, timeTicks, priceTicks, line, summary } = layout;
+  const { left, xs, ys, marks, targetY, labels, timeTicks, priceTicks, line, fill, summary } = layout;
 
   return (
     <svg className={styles.drawing} width={width} height={HEIGHT} role="img" aria-label={summary}>
+      <path className={styles.fill} d={fill} />
       {priceTicks.map((tick) => (
         <g key={tick.text}>
           <line className={styles.grid} x1={left} x2={width} y1={tick.y} y2={tick.y} />

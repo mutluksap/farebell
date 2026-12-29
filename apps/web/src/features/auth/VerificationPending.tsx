@@ -1,28 +1,16 @@
 import { useState } from "react";
-import { useDispatch } from "react-redux";
-import { Link, useNavigate } from "react-router";
-import { api } from "../../app/api.ts";
+import { Link } from "react-router";
 import { errorMessage } from "../../app/errorMessage.ts";
 import { Button } from "../../components/Button.tsx";
 import { Notice } from "../../components/Notice.tsx";
-import { useSignOutMutation } from "./authApi.ts";
 import { ResendVerification } from "./ResendVerification.tsx";
+import { SignOutButton } from "./SignOutButton.tsx";
 
 type Props = { email: string; checking: boolean; checkError: unknown; onCheck: () => void };
 
 export function VerificationPending({ email, checking, checkError, onCheck }: Props) {
   const [checked, setChecked] = useState(false);
-  const [signOut, { isLoading, error }] = useSignOutMutation();
-  const dispatch = useDispatch();
-  const navigate = useNavigate();
-  const failure = error ?? (checked ? checkError : undefined);
-
-  async function handleSignOut() {
-    const result = await signOut();
-    if (result.error) return;
-    dispatch(api.util.resetApiState());
-    navigate("/giris", { replace: true });
-  }
+  const failure = checked ? checkError : undefined;
 
   return (
     <>
@@ -48,9 +36,7 @@ export function VerificationPending({ email, checking, checkError, onCheck }: Pr
       <p>
         <Link to="/">Sonra doğrularım</Link>
       </p>
-      <Button variant="secondary" onClick={handleSignOut} disabled={isLoading}>
-        Çıkış yap
-      </Button>
+      <SignOutButton />
     </>
   );
 }

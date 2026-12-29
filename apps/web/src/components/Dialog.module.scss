@@ -2,17 +2,19 @@
 
 .dialog {
   width: min(#{$width-narrow}, calc(100% - 2 * #{$space-md}));
-  padding: $space-lg $space-md;
-  border: 1px solid $color-border;
-  border-radius: $radius;
+  padding: $space-lg;
+  border: 0;
+  border-radius: $radius-large;
   color: $color-text;
+  box-shadow: $shadow-popup;
 
-  &[open] {
+  &[open],
+  form {
     display: grid;
     gap: $space-md;
   }
 
   &::backdrop {
-    background: rgb(27 36 48 / 60%);
+    background: rgb(12 26 58 / 55%);
   }
 }

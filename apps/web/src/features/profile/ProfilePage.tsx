@@ -1,7 +1,8 @@
 import { LoadError } from "../../components/LoadError.tsx";
 import { Loading } from "../../components/Loading.tsx";
-import { PageTitle } from "../../components/PageTitle.tsx";
+import { PageHeader } from "../../components/PageHeader.tsx";
 import { useListAccountsQuery } from "../auth/authApi.ts";
+import { SignOutButton } from "../auth/SignOutButton.tsx";
 import { useSession } from "../auth/useSession.ts";
 import { AccountSection } from "./AccountSection.tsx";
 import { DeleteAccountSection } from "./DeleteAccountSection.tsx";
@@ -20,8 +21,7 @@ export function ProfilePage() {
 
   return (
     <>
-      <PageTitle>Profil</PageTitle>
-      <h1>Profil</h1>
+      <PageHeader title="Profil" back />
       <NameSection name={user.name} />
       <AccountSection user={user} hasGoogle={hasGoogle} />
       <NotificationSection />
@@ -35,6 +35,7 @@ export function ProfilePage() {
       ) : (
         <Loading />
       )}
+      <SignOutButton />
     </>
   );
 }

@@ -13,13 +13,14 @@ export const totalText = (total: number, adults: number): string =>
 export const formatDate = (date: string): string => day.format(new Date(date));
 export const formatTime = (iso: string): string => time.format(new Date(iso));
 
+/** "17–24 Mar 2027" or "17 Mar 2027 · Tek yön" */
 export const tripText = ({ departDate, returnDate }: Pick<Alert, "departDate" | "returnDate">): string =>
-  returnDate === null
-    ? `${formatDate(departDate)} · Tek yön`
-    : `${formatDate(departDate)} - ${formatDate(returnDate)} · Gidiş-dönüş`;
+  returnDate === null || returnDate === departDate
+    ? `${formatDate(departDate)} · ${returnDate ? "Günübirlik" : "Tek yön"}`
+    : day.formatRange(new Date(departDate), new Date(returnDate));
 
 export const filterText = ({ adults, directOnly }: Pick<Alert, "adults" | "directOnly">): string =>
-  `${adults} yolcu · ${directOnly ? "Yalnızca direkt" : "Aktarmalı dahil"}`;
+  `${adults} yolcu${directOnly ? " · Direkt" : ""}`;
 
 const sources: Record<string, string> = { enuygun: "Enuygun", kiwi: "Kiwi.com", mock: "Deneme verisi" };
 export const sourceName = (source: string): string => sources[source] ?? source;
@@ -30,6 +31,7 @@ export const statusNames: Record<AlertStatus, string> = {
   expired: "Süresi doldu",
 };
 
+/** Compared to the start of the alert. */
 export interface PriceChange {
   direction: "down" | "up" | "same";
   text: string;
@@ -39,9 +41,9 @@ export function priceChange(start: number | null, latest: number | undefined): P
   if (!start || latest === undefined) return null;
   // Rounded to what is shown, so a tiny difference is not "%0 düştü".
   const ratio = Math.round(((latest - start) / start) * 1000) / 1000;
-  if (ratio === 0) return { direction: "same", text: "Başlangıç fiyatıyla aynı" };
+  if (ratio === 0) return { direction: "same", text: "Değişmedi" };
   const direction = ratio < 0 ? "down" : "up";
-  return { direction, text: `Başlangıca göre ${percent.format(Math.abs(ratio))} ${ratio < 0 ? "düştü" : "arttı"}` };
+  return { direction, text: `${percent.format(Math.abs(ratio))} ${ratio < 0 ? "düştü" : "arttı"}` };
 }
 
 export const SEARCH_WINDOW_MS = 2 * 60 * 1000;

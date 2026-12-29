@@ -1,39 +1,7 @@
 @use "../../styles/variables" as *;
 
-.page {
+.body,
+.body form {
   display: grid;
   gap: $space-md;
-  max-width: $width-narrow;
-  margin: 0 auto;
-  padding: $space-lg $space-md $space-xl;
-}
-
-.brand {
-  justify-self: start;
-  color: $color-primary;
-  font-weight: 700;
-  text-decoration: none;
-}
-
-.panel {
-  border: 1px solid $color-border;
-  border-radius: $radius;
-  background: $color-surface;
-}
-
-// Dashed tear line, like a boarding pass.
-.title {
-  padding: $space-md;
-  border-bottom: 2px dashed $color-border;
-}
-
-.body {
-  display: grid;
-  gap: $space-md;
-  padding: $space-lg $space-md;
-
-  form {
-    display: grid;
-    gap: $space-md;
-  }
 }

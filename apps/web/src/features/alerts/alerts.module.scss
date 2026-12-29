@@ -1,12 +1,42 @@
 @use "../../styles/variables" as *;
 
+// The main action stays at the bottom of a phone, next to the thumb.
+.newAlert {
+  display: grid;
+  position: fixed;
+  z-index: 3;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  padding: $space-lg $space-md calc(#{$space-md} + env(safe-area-inset-bottom));
+  background: linear-gradient(transparent, $color-background 50%);
+  pointer-events: none;
+
+  > * {
+    box-shadow: $shadow-popup;
+    pointer-events: auto;
+  }
+
+  @media (width >= $wide) {
+    position: relative;
+    justify-self: start;
+    margin-top: $space-md;
+    padding: 0;
+    background: none;
+
+    > * {
+      box-shadow: none;
+    }
+  }
+}
+
 .empty {
   display: grid;
   gap: $space-sm;
   padding: $space-xl $space-md;
-  border: 2px dashed $color-border;
-  border-radius: $radius;
+  border-radius: $radius-large;
   color: $color-muted;
+  background: $color-soft;
   text-align: center;
 
   h2 {
@@ -17,26 +47,33 @@
 .cards {
   display: grid;
   gap: $space-md;
-  margin: 0;
-  padding: 0;
+  margin: -1.75rem 0 0; // over the clouds
+  padding: 0 0 5rem; // under the fixed button
   list-style: none;
+
+  @media (width >= $wide) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    margin-top: 0;
+    padding-bottom: 0;
+  }
 }
 
 .card {
   position: relative;
   display: grid;
-  gap: $space-sm;
-  padding: $space-md;
-  border: 1px solid $color-border;
-  border-radius: $radius;
+  gap: 0.75rem;
+  align-content: start;
+  padding: 1.125rem;
+  border-radius: $radius-large;
   background: $color-surface;
+  box-shadow: $shadow;
 
   &:hover {
-    border-color: $color-primary;
+    box-shadow: 0 0 0 2px $color-primary;
   }
 
   &:focus-within {
-    outline: 3px solid $color-focus;
+    outline: 3px solid $color-primary;
     outline-offset: 2px;
   }
 }
@@ -44,6 +81,7 @@
 // The whole card opens the alert.
 .cardLink {
   color: inherit;
+  font-weight: inherit;
   text-decoration: none;
 
   &::after {
@@ -57,20 +95,58 @@
   }
 }
 
-.heading {
+.row {
   display: flex;
   flex-wrap: wrap;
-  gap: $space-sm;
-  align-items: start;
+  gap: $space-xs 0.75rem;
+  align-items: center;
   justify-content: space-between;
 }
 
-.badge {
-  justify-self: start;
-  padding: 0 $space-sm;
-  border: 1px solid currentcolor;
-  border-radius: $radius;
+// Wraps next to the status instead of pushing it to a new line.
+.trip {
+  flex: 1 1 10rem;
+}
+
+.chip {
+  flex: none;
+  padding: 0.1875rem 0.625rem;
+  border-radius: $radius-round;
   font-size: $font-size-small;
+  font-weight: 700;
+}
+
+.down {
+  color: $color-success;
+  background: $color-success-background;
+}
+
+.up {
+  color: $color-danger;
+  background: $color-danger-background;
+}
+
+.same {
+  color: $color-muted;
+  background: $color-soft;
+}
+
+// A dot and a word, so that it does not look like the price change.
+.status {
+  display: flex;
+  flex: none;
+  gap: 0.375rem;
+  align-items: center;
+  font-size: $font-size-small;
+  font-weight: 600;
+
+  &::before {
+    width: 0.5rem;
+    height: 0.5rem;
+    border-radius: 50%;
+    background: currentcolor;
+    content: "";
+  }
 }
 
 .active {
@@ -81,61 +157,67 @@
   color: $color-warning;
 }
 
-.expired,
-.muted {
+.expired {
   color: $color-muted;
 }
 
 .muted {
+  color: $color-muted;
   font-size: $font-size-small;
 }
 
+.price,
+.mainPrice {
+  font-weight: 800;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  font-variant-numeric: tabular-nums;
+}
+
 .price {
-  font-size: $font-size-title;
-  font-weight: 700;
-  line-height: 1.2;
+  font-size: $font-size-price;
 }
 
-.down {
-  color: $color-success;
-  font-weight: 600;
-}
-
-.up {
-  color: $color-danger;
-  font-weight: 600;
-}
-
-.same {
-  color: $color-muted;
+.mainPrice {
+  font-size: $font-size-hero;
 }
 
 .message {
   font-weight: 600;
 }
 
-.back {
-  justify-self: start;
-  padding: $space-sm 0;
-}
-
-.intro {
+.fare {
   display: grid;
-  gap: $space-xs;
+  gap: $space-md;
 }
 
 .facts {
   display: grid;
-  grid-template-columns: auto minmax(0, 1fr);
-  gap: $space-xs $space-md;
+  grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr));
+  gap: 0.625rem;
   margin: 0;
+
+  div {
+    padding: 0.625rem 0.875rem;
+    border-radius: $radius;
+    background: $color-soft;
+  }
+
+  // Two columns on a phone: the last of an odd number takes the row.
+  @media (width < $wide) {
+    div:last-child:nth-child(odd) {
+      grid-column: 1 / -1;
+    }
+  }
 
   dt {
     color: $color-muted;
+    font-size: $font-size-small;
   }
 
   dd {
     margin: 0;
+    font-weight: 600;
   }
 }
 
@@ -164,10 +246,19 @@
   gap: $space-md;
 }
 
+.route {
+  display: grid;
+  gap: $space-md;
+
+  @media (width >= $wide) {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
 .actions {
   display: flex;
   flex-wrap: wrap;
-  gap: $space-sm;
+  gap: $space-md;
 
   > * {
     flex: 1 1 8rem;

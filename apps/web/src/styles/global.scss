@@ -1,5 +1,21 @@
 @use "variables" as *;
 
+@font-face {
+  font-family: "Plus Jakarta Sans";
+  font-weight: 400 800;
+  font-display: swap;
+  src: url("../assets/plus-jakarta-sans-latin.woff2") format("woff2");
+}
+
+// Turkish letters and the lira sign.
+@font-face {
+  font-family: "Plus Jakarta Sans";
+  font-weight: 400 800;
+  font-display: swap;
+  src: url("../assets/plus-jakarta-sans-latin-ext.woff2") format("woff2");
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C4, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
 *,
 *::before,
 *::after {
@@ -12,8 +28,10 @@ body {
   background: $color-background;
   color-scheme: light;
   overflow-wrap: anywhere;
+  word-spacing: 0.06em; // the spaces of the font are narrow
   font:
-    #{$font-size-base}/1.5 system-ui,
+    #{$font-size-base}/1.5 "Plus Jakarta Sans",
+    system-ui,
     sans-serif;
 }
 
@@ -25,7 +43,9 @@ p {
 
 h1 {
   font-size: $font-size-title;
-  line-height: 1.2;
+  font-weight: 800;
+  line-height: 1.1;
+  letter-spacing: -0.02em;
 }
 
 h2 {
@@ -35,10 +55,11 @@ h2 {
 
 a {
   color: $color-primary;
+  font-weight: 600;
   text-underline-offset: 0.2em;
 }
 
 :focus-visible {
-  outline: 3px solid $color-focus;
+  outline: 3px solid $color-primary;
   outline-offset: 2px;
 }

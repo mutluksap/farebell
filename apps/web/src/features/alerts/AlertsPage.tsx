@@ -1,7 +1,7 @@
 import { ButtonLink } from "../../components/ButtonLink.tsx";
 import { LoadError } from "../../components/LoadError.tsx";
 import { Loading } from "../../components/Loading.tsx";
-import { PageTitle } from "../../components/PageTitle.tsx";
+import { PageHeader } from "../../components/PageHeader.tsx";
 import { useSession } from "../auth/useSession.ts";
 import { AlertCard } from "./AlertCard.tsx";
 import styles from "./alerts.module.scss";
@@ -18,12 +18,24 @@ export function AlertsPage() {
   const { now, pollingInterval } = useSearchWindow(alerts ?? []);
   alertsApi.endpoints.getAlerts.useQuerySubscription(undefined, { pollingInterval, skipPollingIfUnfocused: true });
 
+  const watched = alerts?.filter((alert) => alert.status === "active").length;
+
   return (
     <>
-      <PageTitle>Alarmlarım</PageTitle>
-      <h1>Alarmlarım</h1>
+      <PageHeader
+        title="Alarmlarım"
+        picture
+        action={
+          user?.emailVerified && (
+            <div className={styles.newAlert}>
+              <ButtonLink to="/alarm/yeni">Yeni alarm kur</ButtonLink>
+            </div>
+          )
+        }
+      >
+        {watched ? `${watched} uçuşu izliyoruz` : "Alarmlarım"}
+      </PageHeader>
       {user && !user.emailVerified && <VerifyEmailNotice email={user.email} />}
-      {user?.emailVerified && <ButtonLink to="/alarm/yeni">Yeni alarm</ButtonLink>}
       {alerts ? (
         alerts.length ? (
           <ul className={styles.cards}>

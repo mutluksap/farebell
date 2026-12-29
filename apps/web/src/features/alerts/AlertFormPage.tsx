@@ -8,7 +8,7 @@ import { ButtonLink } from "../../components/ButtonLink.tsx";
 import { LoadError } from "../../components/LoadError.tsx";
 import { Loading } from "../../components/Loading.tsx";
 import { Notice } from "../../components/Notice.tsx";
-import { PageTitle } from "../../components/PageTitle.tsx";
+import { PageHeader } from "../../components/PageHeader.tsx";
 import { TextField } from "../../components/TextField.tsx";
 import fieldStyles from "../../components/TextField.module.scss";
 import toggleStyles from "../../components/Toggle.module.scss";
@@ -32,8 +32,7 @@ function NewAlert() {
 
   return (
     <>
-      <PageTitle>Yeni alarm</PageTitle>
-      <h1>Yeni alarm</h1>
+      <PageHeader title="Yeni alarm" />
       {user.emailVerified ? <AlertForm /> : <VerifyEmailNotice email={user.email} />}
     </>
   );
@@ -46,8 +45,7 @@ function EditAlert({ id }: { id: string }) {
 
   return (
     <>
-      <PageTitle>Alarmı düzenle</PageTitle>
-      <h1>Alarmı düzenle</h1>
+      <PageHeader title="Alarmı düzenle" />
       {alert ? (
         <AlertForm alert={alert} />
       ) : error ? (
@@ -105,13 +103,15 @@ function AlertForm({ alert: loaded }: { alert?: Alert }) {
   return (
     <form className={styles.form} onSubmit={handleSubmit} noValidate>
       {alert && <p className={styles.muted}>Rota, tarih, yolcu veya direkt seçimini değiştirirsen fiyat geçmişi baştan başlar.</p>}
-      <AirportCombobox label="Kalkış" value={values.origin} error={errors.origin} onChange={(v) => set("origin", v)} />
-      <AirportCombobox
-        label="Varış"
-        value={values.destination}
-        error={errors.destination}
-        onChange={(v) => set("destination", v)}
-      />
+      <div className={styles.route}>
+        <AirportCombobox label="Nereden" value={values.origin} error={errors.origin} onChange={(v) => set("origin", v)} />
+        <AirportCombobox
+          label="Nereye"
+          value={values.destination}
+          error={errors.destination}
+          onChange={(v) => set("destination", v)}
+        />
+      </div>
       <TextField
         label="Gidiş"
         type="date"

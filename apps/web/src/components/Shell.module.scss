@@ -1,0 +1,42 @@
+@use "../styles/variables" as *;
+
+.shell {
+  --page-width: #{$width-page};
+}
+
+.narrow {
+  --page-width: #{$width-narrow};
+}
+
+.bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 4rem;
+  padding: 0 max(#{$space-md}, (100% - var(--page-width)) / 2);
+  color: #fff;
+  background: $color-sky-top;
+
+  :focus-visible {
+    outline-color: #fff;
+  }
+}
+
+.brand {
+  padding: $space-sm 0;
+  color: inherit;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.page {
+  display: grid;
+  grid-template-columns: minmax($space-md, 1fr) minmax(0, var(--page-width)) minmax($space-md, 1fr);
+  row-gap: $space-lg;
+  padding-bottom: $space-xl;
+}
+
+// No specificity, so that the page header can go over the margins.
+:where(.page) > * {
+  grid-column: 2;
+}

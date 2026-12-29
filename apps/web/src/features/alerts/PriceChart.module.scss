@@ -31,10 +31,14 @@
   stroke-dasharray: 6 4;
 }
 
+.fill {
+  fill: $color-soft;
+}
+
 .line {
   fill: none;
   stroke: $color-primary;
-  stroke-width: 2;
+  stroke-width: 2.5;
   stroke-linecap: round;
   stroke-linejoin: round;
 }
@@ -79,9 +83,9 @@
   top: 0;
   display: grid;
   padding: $space-xs $space-sm;
-  border: 1px solid $color-border;
-  border-radius: $radius;
+  border-radius: 0.75rem;
   background: $color-surface;
+  box-shadow: $shadow-popup;
   color: $color-muted;
   font-size: $font-size-small;
   white-space: nowrap;
