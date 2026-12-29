@@ -20,11 +20,12 @@ interface AppOptions {
   firstChecks: FirstChecks;
   secret: string; // signs the links in price mails
   maxAlertSavesPerHour?: number;
+  onServerError?: (where: string, description: string) => void;
   webRoot?: string; // built web app, served only in production
   logger?: boolean;
 }
 
-export function buildApp({ db, auth, authUrl, firstChecks, secret, maxAlertSavesPerHour, webRoot, logger = false }: AppOptions) {
+export function buildApp({ db, auth, authUrl, firstChecks, secret, maxAlertSavesPerHour, onServerError, webRoot, logger = false }: AppOptions) {
   const serializers = {
     req: ({ method, url, host }: FastifyRequest) => ({ method, url: loggableUrl(url), host }),
   };
@@ -32,7 +33,9 @@ export function buildApp({ db, auth, authUrl, firstChecks, secret, maxAlertSaves
 
   app.setErrorHandler((error: FastifyError, request, reply) => {
     if (error.statusCode && error.statusCode < 500) return reply.send(error);
-    request.log.error(describeError(error));
+    const description = describeError(error);
+    request.log.error(description);
+    onServerError?.(`${request.method} ${loggableUrl(request.url)}`, description);
     return reply.code(500).send({ error: "internal_error" });
   });
 

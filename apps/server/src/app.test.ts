@@ -7,7 +7,7 @@ import type { Auth } from "./auth/auth.ts";
 import type { Db } from "./db/client.ts";
 
 const execute = vi.fn().mockResolvedValue({ rows: [] });
-const buildApp = (options: { webRoot?: string } = {}) =>
+const buildApp = (options: Partial<Parameters<typeof buildRealApp>[0]> = {}) =>
   buildRealApp({
     db: { execute } as unknown as Db,
     auth: {} as Auth,
@@ -29,6 +29,22 @@ describe("GET /api/health", () => {
     const response = await buildApp().inject("/api/health");
     expect(response.statusCode).toBe(503);
     expect(response.json()).toEqual({ status: "error" });
+  });
+});
+
+describe("unexpected errors", () => {
+  it("are reported, but not to the visitor", async () => {
+    const onServerError = vi.fn();
+    const app = buildApp({ onServerError });
+    app.get("/api/broken", () => Promise.reject(new Error("secret detail")));
+    app.get("/api/refused", () => Promise.reject(Object.assign(new Error("bad request"), { statusCode: 400 })));
+
+    const response = await app.inject("/api/broken?token=secret");
+    expect([response.statusCode, response.json()]).toEqual([500, { error: "internal_error" }]);
+    expect(onServerError).toHaveBeenCalledExactlyOnceWith("GET /api/broken", expect.stringContaining("secret detail"));
+
+    expect((await app.inject("/api/refused")).statusCode).toBe(400);
+    expect(onServerError).toHaveBeenCalledOnce();
   });
 });
 

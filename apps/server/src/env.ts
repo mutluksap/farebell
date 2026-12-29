@@ -51,6 +51,7 @@ const envSchema = jobEnvSchema
     BETTER_AUTH_URL: origin,
     GOOGLE_CLIENT_ID: z.string().optional(),
     GOOGLE_CLIENT_SECRET: z.string().optional(),
+    ADMIN_EMAIL: z.email().optional(),
   })
   .superRefine(checkJobEnv)
   .superRefine((env, ctx) => {
