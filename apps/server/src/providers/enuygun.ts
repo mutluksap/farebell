@@ -28,7 +28,9 @@ const PLACES: Record<string, string> = {
   DUS: "Düsseldorf Havalimanı",
   DXB: "Dubai International Airport",
   FRA: "Frankfurt Havalimanı",
+  HOU: "William P. Hobby Havalimanı",
   OSL: "Oslo Havalimanı",
+  SHA: "Shanghai Hongqiao Havalimanı",
   WAW: "Varşova Chopin Havalimanı",
 };
 const placeOf = (code: string): string => PLACES[code] ?? code;
