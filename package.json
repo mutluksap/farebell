@@ -9,6 +9,7 @@
     "build": "pnpm --filter @flight-radar/web build",
     "start": "exec node apps/server/src/index.ts",
     "test": "vitest run",
+    "test:e2e": "playwright test",
     "typecheck": "tsc --noEmit && pnpm -r typecheck",
     "lint": "eslint .",
     "db:generate": "pnpm --filter @flight-radar/server db:generate",
@@ -19,6 +20,7 @@
   "devDependencies": {
     "@eslint/js": "^10.0.1",
     "@modelcontextprotocol/client": "^2.6.0",
+    "@playwright/test": "^1.66.1",
     "@types/node": "^24.19.5",
     "eslint": "^10.17.0",
     "eslint-plugin-react-hooks": "^7.1.1",

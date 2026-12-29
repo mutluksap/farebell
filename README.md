@@ -90,6 +90,7 @@ Site http://localhost:5173 adresinde açılır. Örnek ayarlarda fiyatlar uydurm
 | `pnpm dev` | Arayüzü ve sunucuyu geliştirme modunda başlatır |
 | `pnpm build` | Arayüzü yayın için derler |
 | `pnpm test` | Testleri çalıştırır |
+| `pnpm test:e2e` | Kayıttan fiyat düşüşü mailine kadar bütün yolu gerçek tarayıcıda dener |
 | `pnpm typecheck`, `pnpm lint` | Tipleri ve kod kurallarını denetler |
 | `pnpm db:generate` | Şema değişikliğinden migration üretir |
 | `pnpm db:migrate` | Bekleyen migration'ları uygular |
@@ -100,6 +101,8 @@ Veritabanı testleri çalışan bir PostgreSQL ister. Adresi komutla birlikte ve
 ```bash
 TEST_DATABASE_URL=postgresql://postgres:sifre@localhost:5432/postgres pnpm test
 ```
+
+Uçtan uca test de aynı değişkeni ister. İlk seferinde `pnpm exec playwright install chromium` ile tarayıcısını indir ve başlatmadan önce `pnpm dev`'i kapat.
 
 Testler kendi veritabanlarını açıp siler, gerçek mail göndermez ve fiyat sunucularına istek atmaz.
 
