@@ -289,6 +289,7 @@ Her uçta: Zod ile giriş doğrulama, oturum kontrolü, kaydın o kullanıcıya 
 
 Arayüz kuralları:
 - Mobil öncelikli, 360 px genişlikte sorunsuz.
+- Telefona ana ekrandan uygulama gibi kurulabilir (`apps/web/public/manifest.webmanifest`). İnternetsiz çalışmaz ve telefon bildirimi göndermez, tek bildirim kanalı mail olarak kalır.
 - Yükleniyor, boş, hata ve "bu tarihte uçuş bulunamadı" durumları her ekranda düşünülür.
 - Görünüm "Gökyüzü": beyaz zemin, üstte mavi gökyüzü ve bulutlar, ana düğme sarı, yazı tipi Plus Jakarta Sans (dosyası bizde, `apps/web/src/assets`). Bulutlar ve uçak yavaşça hareket eder, cihazında "hareketi azalt" açık olan kullanıcıda durur. Yalnızca açık tema. Değerler `apps/web/src/styles/_variables.scss` içinde.
 - Seçim için yerel HTML öğeleri yeterliyse özel dropdown veya popover yazılmaz. İki istisna var: havalimanı araması ve gidiş-dönüş takvimi. Yerel tarih alanı tarihi tarayıcının diliyle yazar ve iki tarihi birlikte seçtirmez.

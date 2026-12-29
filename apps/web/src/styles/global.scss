@@ -35,6 +35,18 @@ body {
     sans-serif;
 }
 
+// Installed on an iPhone, the page goes up to behind the clock. The clock is white, so what is behind it stays blue.
+body::before {
+  position: fixed;
+  z-index: 4;
+  top: 0;
+  right: 0;
+  left: 0;
+  height: env(safe-area-inset-top);
+  background: $color-sky-top;
+  content: "";
+}
+
 h1,
 h2,
 p {

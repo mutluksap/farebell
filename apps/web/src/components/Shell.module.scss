@@ -2,6 +2,9 @@
 
 .shell {
   --page-width: #{$width-page};
+  // The sides of a phone on its side are behind the camera.
+  --margin-left: max(#{$space-md}, env(safe-area-inset-left));
+  --margin-right: max(#{$space-md}, env(safe-area-inset-right));
 }
 
 .narrow {
@@ -12,8 +15,13 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
+  box-sizing: content-box;
   min-height: 4rem;
-  padding: 0 max(#{$space-md}, (100% - var(--page-width)) / 2);
+  padding:
+    env(safe-area-inset-top)
+    max(var(--margin-right), (100% - var(--page-width)) / 2)
+    0
+    max(var(--margin-left), (100% - var(--page-width)) / 2);
   color: #fff;
   background: $color-sky-top;
 
@@ -41,7 +49,7 @@
 
 .page {
   display: grid;
-  grid-template-columns: minmax($space-md, 1fr) minmax(0, var(--page-width)) minmax($space-md, 1fr);
+  grid-template-columns: minmax(var(--margin-left), 1fr) minmax(0, var(--page-width)) minmax(var(--margin-right), 1fr);
   row-gap: $space-lg;
   padding-bottom: $space-xl;
 }

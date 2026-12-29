@@ -10,12 +10,7 @@ export function RequireAccess({ access }: { access: Access }) {
   const { data: session, error, refetch } = useSession();
 
   if (session === undefined) {
-    if (!error) return <Loading />;
-    return (
-      <main className={styles.error}>
-        <LoadError error={error} onRetry={refetch} />
-      </main>
-    );
+    return <main className={styles.screen}>{error ? <LoadError error={error} onRetry={refetch} /> : <Loading />}</main>;
   }
 
   const target = redirectFor(access, session !== null, from);

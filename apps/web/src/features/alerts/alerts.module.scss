@@ -8,7 +8,7 @@
   right: 0;
   bottom: 0;
   left: 0;
-  padding: $space-lg $space-md calc(#{$space-md} + env(safe-area-inset-bottom));
+  padding: $space-lg var(--margin-right) calc(#{$space-md} + env(safe-area-inset-bottom)) var(--margin-left);
   background: linear-gradient(transparent, $color-background 50%);
   pointer-events: none;
 

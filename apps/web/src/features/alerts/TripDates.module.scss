@@ -54,7 +54,7 @@
 .dialog {
   width: 100%;
   max-width: none;
-  max-height: calc(100dvh - 2rem);
+  max-height: calc(100dvh - 2rem - env(safe-area-inset-top));
   margin: auto 0 0;
   padding: 0;
   overflow-y: auto;
@@ -88,10 +88,14 @@
 .calendar {
   display: grid;
   gap: 0.75rem;
-  padding: $space-md $space-md calc(#{$space-md} + env(safe-area-inset-bottom));
+  padding: $space-md var(--margin-right) calc(#{$space-md} + env(safe-area-inset-bottom)) var(--margin-left);
   // Quick clicks would mark the numbers, quick taps would zoom in.
   user-select: none;
   touch-action: manipulation;
+
+  @media (width >= $wide) {
+    padding: $space-md;
+  }
 }
 
 .top,
