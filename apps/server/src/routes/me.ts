@@ -1,13 +1,35 @@
-import { deleteAccountSchema, type MeError, type NotificationSettings, notificationSettingsSchema } from "@flight-radar/shared";
+import {
+  deleteAccountSchema,
+  type MeError,
+  type NotificationInfo,
+  notificationSettingsSchema,
+  pushDeviceSchema,
+  pushEndpointSchema,
+} from "@flight-radar/shared";
 import { APIError } from "better-auth/api";
 import { fromNodeHeaders } from "better-auth/node";
-import { and, eq } from "drizzle-orm";
+import { and, desc, eq, notInArray, sql } from "drizzle-orm";
 import type { FastifyInstance, FastifyReply } from "fastify";
 import type { Auth } from "../auth/auth.ts";
 import { requireSession } from "../auth/session.ts";
 import type { Db } from "../db/client.ts";
-import { account, user } from "../db/schema.ts";
-import { limitPerUser, MINUTE_MS } from "../rate-limit.ts";
+import { account, pushDevices, user } from "../db/schema.ts";
+import { isPushService, type PushMessage, pushTo, type SendPush } from "../notifications/push.ts";
+import { HOUR_MS, limitPerUser, MINUTE_MS } from "../rate-limit.ts";
+
+export interface PushSetup {
+  send: SendPush;
+  publicKey: string;
+}
+
+const MAX_DEVICES = 10; // per user, the oldest goes
+
+const WELCOME: PushMessage = {
+  title: "Bildirimler açık",
+  body: "Fiyat düşünce bu cihaza haber vereceğiz.",
+  path: "/profil",
+  tag: "welcome",
+};
 
 const DELETE_ERRORS: Record<string, [status: number, error: MeError]> = {
   INVALID_PASSWORD: [400, "invalid_password"],
@@ -15,12 +37,13 @@ const DELETE_ERRORS: Record<string, [status: number, error: MeError]> = {
   SESSION_EXPIRED: [403, "sign_in_again"],
 };
 
-export async function meRoutes(app: FastifyInstance, { auth, db }: { auth: Auth; db: Db }) {
+export async function meRoutes(app: FastifyInstance, { auth, db, push }: { auth: Auth; db: Db; push: PushSetup | null }) {
   app.addHook("preHandler", requireSession(auth));
   const fail = (reply: FastifyReply, status: number, error: MeError) => reply.code(status).send({ error });
 
-  app.get("/api/me/notifications", (request): NotificationSettings => ({
+  app.get("/api/me/notifications", (request): NotificationInfo => ({
     emailAlertsEnabled: request.user.emailAlertsEnabled,
+    pushKey: push?.publicKey ?? null,
   }));
 
   app.patch("/api/me/notifications", async (request, reply) => {
@@ -28,6 +51,47 @@ export async function meRoutes(app: FastifyInstance, { auth, db }: { auth: Auth;
     if (!input.success) return fail(reply, 400, "invalid_input");
     await db.update(user).set(input.data).where(eq(user.id, request.user.id));
     return input.data;
+  });
+
+  app.post("/api/me/push", { preHandler: limitPerUser(30, HOUR_MS) }, async (request, reply) => {
+    const input = pushDeviceSchema.safeParse(request.body);
+    if (!input.success || !push) return fail(reply, 400, "invalid_input");
+    const { endpoint, keys, welcome } = input.data;
+    if (!isPushService(endpoint)) {
+      request.log.warn(`Not a known push service: ${URL.parse(endpoint)?.host}`);
+      return fail(reply, 400, "invalid_input");
+    }
+    const userId = request.user.id;
+    await db
+      .insert(pushDevices)
+      .values({ endpoint, userId, ...keys, createdAt: new Date() })
+      // When someone else signed in on this device, it is theirs and new from now on.
+      .onConflictDoUpdate({
+        target: pushDevices.endpoint,
+        set: {
+          userId,
+          ...keys,
+          createdAt: sql`case when ${pushDevices.userId} = excluded.user_id then ${pushDevices.createdAt} else excluded.created_at end`,
+        },
+      });
+
+    if (welcome && (await pushTo(db, push.send, { endpoint, ...keys }, WELCOME)) !== "taken") {
+      await db.delete(pushDevices).where(eq(pushDevices.endpoint, endpoint));
+      return fail(reply, 502, "push_failed");
+    }
+    const theirs = eq(pushDevices.userId, userId);
+    const newest = db.select({ endpoint: pushDevices.endpoint }).from(pushDevices).where(theirs);
+    await db.delete(pushDevices).where(
+      and(theirs, notInArray(pushDevices.endpoint, newest.orderBy(desc(pushDevices.createdAt)).limit(MAX_DEVICES))),
+    );
+    return reply.code(204).send();
+  });
+
+  app.delete("/api/me/push", async (request, reply) => {
+    const input = pushEndpointSchema.safeParse(request.body);
+    if (!input.success) return fail(reply, 400, "invalid_input");
+    await db.delete(pushDevices).where(and(eq(pushDevices.endpoint, input.data.endpoint), eq(pushDevices.userId, request.user.id)));
+    return reply.code(204).send();
   });
 
   // Asks for the password, so it must not be a way around the limit on sign-ins.

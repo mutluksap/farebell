@@ -1,7 +1,7 @@
 <div align="center">
   <img src="apps/web/public/icon-192.png" width="96" height="96" alt="">
   <h1>Uçuş Fiyat Alarmı</h1>
-  <p>Uçak bileti fiyatını saat başı kontrol eder, ucuzlayınca mail atar.</p>
+  <p>Uçak bileti fiyatını saat başı kontrol eder, ucuzlayınca mail ve telefon bildirimiyle haber verir.</p>
   <p><a href="https://flight-radar.up.railway.app"><strong>flight-radar.up.railway.app</strong></a></p>
   <p>
     <a href="https://github.com/mutluksap/flight-radar/actions/workflows/ci.yml"><img src="https://github.com/mutluksap/flight-radar/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI durumu"></a>
@@ -13,8 +13,8 @@
 ## Neler yapar
 
 - Rota, tarih ve yolcu sayısı seçilir, fiyat her saat kontrol edilir.
-- Hedef fiyat girilirse fiyat hedefe inince, girilmezse en az %2 düşünce mail gelir.
-- Mail atmadan önce fiyat ikinci kez aranır, böylece anlık oynamaların çoğu haber olmaz.
+- Hedef fiyat girilirse fiyat hedefe inince, girilmezse en az %2 düşünce mail gelir. İstenirse telefona bildirim de gelir.
+- Haber vermeden önce fiyat ikinci kez aranır, böylece anlık oynamaların çoğu haber olmaz.
 - "Tarihlerim esnek" açıksa 3 gün öncesine ve sonrasına da bakılır, bu günlerin fiyatları alarmın içinde yan yana görünür.
 - Her alarmda fiyat geçmişi, kalkış ve varış saatleri ve satın alma linki bulunur.
 - Telefonun ana ekranına eklenip uygulama gibi açılabilir.
@@ -41,12 +41,12 @@ flowchart LR
 | Sunucu | Node.js, Fastify, Zod, Better Auth |
 | Veritabanı | PostgreSQL, Drizzle ORM |
 | Fiyat verisi | Enuygun'un MCP sunucusu. Yapay zekâ kullanılmaz, sunucu doğrudan çağrılır |
-| Mail | Resend HTTPS API |
+| Bildirim | Resend HTTPS API (mail), Web Push (telefon) |
 | Yayın ve denetim | Railway, GitHub Actions |
 
 ```
 apps/web          Arayüz
-apps/server       API, saatlik iş, fiyat kaynakları, mailler, veritabanı şeması
+apps/server       API, saatlik iş, fiyat kaynakları, bildirimler, veritabanı şeması
 packages/shared   Ortak şemalar ve metin biçimleri
 docs              Railway kurulumu ve fiyat kaynağı bulguları
 ```
@@ -81,7 +81,7 @@ Gerekenler: Node.js 24 ve PostgreSQL 15 veya üstü.
    pnpm dev
    ```
 
-Site http://localhost:5173 adresinde açılır. Örnek ayarlarda fiyatlar uydurmadır (`FLIGHT_PROVIDERS=mock`) ve mailler gönderilmez, terminale yazılır. Kayıttan sonraki doğrulama linkini de oradan alırsın.
+Site http://localhost:5173 adresinde açılır. Örnek ayarlarda fiyatlar uydurmadır (`FLIGHT_PROVIDERS=mock`) ve mailler gönderilmez, terminale yazılır. Kayıttan sonraki doğrulama linkini de oradan alırsın. Telefon bildirimini denemek için `pnpm --filter @flight-radar/server exec web-push generate-vapid-keys` çıktısındaki iki anahtarı `.env` dosyasına yaz.
 
 ## Komutlar
 

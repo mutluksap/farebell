@@ -8,12 +8,15 @@ import { describeError } from "./log.ts";
 import { createProviders } from "./providers/create-providers.ts";
 import { createEmailSender, type SendEmail } from "./notifications/email.ts";
 import { countEmail } from "./notifications/quota.ts";
+import { createPushSender } from "./notifications/push.ts";
 import { sendPending } from "./notifications/send-pending.ts";
+import { sendPushes } from "./notifications/send-pushes.ts";
 import { createWarnings } from "./notifications/warnings.ts";
 
 const env = loadEnv();
 const { pool, db } = createDb(env.DATABASE_URL);
 const sendEmail = createEmailSender(env);
+const sendPush = createPushSender(env);
 /** Account mails and warnings. Price mails are counted by sendPending. */
 const sendAndCount: SendEmail = async (message, idempotencyKey) => {
   const id = await sendEmail(message, idempotencyKey);
@@ -32,9 +35,10 @@ const app = buildApp({
     db,
     providers: createProviders(env, pool),
     minDropPercent: env.MIN_DROP_PERCENT,
-    sendPending: () => sendPending({ db, pool, env, sendEmail }),
+    sendNews: () => Promise.all([sendPushes({ db, pool, sendPush }), sendPending({ db, pool, env, sendEmail })]),
   }),
   secret: env.BETTER_AUTH_SECRET,
+  push: sendPush && { send: sendPush, publicKey: env.VAPID_PUBLIC_KEY! },
   onServerError: (where, description) => void warnings.serverError(where, description),
   logger: true,
   webRoot: env.NODE_ENV === "production" ? fileURLToPath(new URL("../../web/dist", import.meta.url)) : undefined,

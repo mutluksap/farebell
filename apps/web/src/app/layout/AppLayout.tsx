@@ -1,8 +1,11 @@
 import { NavLink, Outlet } from "react-router";
 import { Shell } from "../../components/Shell.tsx";
+import { usePushSync } from "../../features/profile/usePushSync.ts";
 import styles from "./AppLayout.module.scss";
 
 export function AppLayout() {
+  usePushSync();
+
   return (
     <Shell
       nav={

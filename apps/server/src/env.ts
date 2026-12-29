@@ -4,6 +4,9 @@ import { z } from "zod";
 const databaseUrl = z.url({ protocol: /^postgres(ql)?$/, error: "Expected a postgresql:// URL" });
 const origin = z.url({ protocol: /^https?$/, error: "Expected an http(s):// URL" }).transform((url) => new URL(url).origin);
 
+const vapidKey = (length: number) =>
+  z.string().regex(new RegExp(`^[\\w-]{${length}}$`), "Use a key from `web-push generate-vapid-keys`").optional();
+
 const databaseEnvSchema = z.object({ DATABASE_URL: databaseUrl });
 
 const PROVIDERS = ["mock", "enuygun", "kiwi"] as const;
@@ -27,6 +30,8 @@ const jobEnvSchema = databaseEnvSchema.extend({
   EMAIL_FROM: z.string().optional(),
   EMAIL_DAILY_LIMIT: z.coerce.number().int().min(0).default(100),
   EMAIL_RESERVED_FOR_AUTH: z.coerce.number().int().min(0).default(20),
+  VAPID_PUBLIC_KEY: vapidKey(87),
+  VAPID_PRIVATE_KEY: vapidKey(43),
 });
 
 const refuser = (ctx: z.RefinementCtx) => (key: string, message: string) =>
@@ -38,6 +43,10 @@ const checkJobEnv = (env: z.infer<typeof jobEnvSchema>, ctx: z.RefinementCtx) =>
   if (env.FLIGHT_PROVIDERS.includes("mock")) {
     if (production) refuse("FLIGHT_PROVIDERS", "Invented prices are only for development");
     else if (env.FLIGHT_PROVIDERS.length > 1) refuse("FLIGHT_PROVIDERS", "Do not mix invented prices with real ones");
+  }
+  // Without both, there are no phone notifications and the profile page does not offer them.
+  if (!env.VAPID_PUBLIC_KEY !== !env.VAPID_PRIVATE_KEY) {
+    refuse(env.VAPID_PUBLIC_KEY ? "VAPID_PRIVATE_KEY" : "VAPID_PUBLIC_KEY", "Set both VAPID values or neither");
   }
   if (!production) return;
   if (!env.RESEND_API_KEY) refuse("RESEND_API_KEY", "Required in production");

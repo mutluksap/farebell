@@ -243,11 +243,14 @@
 
   li {
     display: flex;
-    flex-wrap: wrap;
-    gap: 0 $space-md;
+    gap: $space-md;
     justify-content: space-between;
     padding: $space-sm 0;
     border-top: 1px solid $color-border;
+  }
+
+  strong {
+    flex: none;
   }
 }
 

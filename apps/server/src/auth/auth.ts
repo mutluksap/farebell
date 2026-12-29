@@ -2,8 +2,10 @@ import { PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH } from "@flight-radar/shared";
 import { betterAuth } from "better-auth";
 import { APIError, createAuthMiddleware } from "better-auth/api";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
+import { eq } from "drizzle-orm";
 import type { Db } from "../db/client.ts";
 import * as schema from "../db/auth-schema.ts";
+import { pushDevices } from "../db/schema.ts";
 import type { Env } from "../env.ts";
 import { describeError } from "../log.ts";
 import { type EmailMessage, maskEmail, type SendEmail } from "../notifications/email.ts";
@@ -50,6 +52,13 @@ export function createAuth({ db, env, sendEmail }: { db: Db; env: AuthEnv; sendE
     }
   });
 
+  // A new password signs the other devices out, so they must not get notifications either. The one
+  // in the user's hand adds itself again (apps/web, usePushSync).
+  const forgetDevices = (userId: string) => db.delete(pushDevices).where(eq(pushDevices.userId, userId));
+  const afterPasswordChange = createAuthMiddleware(async ({ path, context }) => {
+    if (path === "/change-password" && context.newSession) await forgetDevices(context.newSession.user.id);
+  });
+
   const { GOOGLE_CLIENT_ID: clientId, GOOGLE_CLIENT_SECRET: clientSecret } = env;
 
   const auth = betterAuth({
@@ -63,6 +72,7 @@ export function createAuth({ db, env, sendEmail }: { db: Db; env: AuthEnv; sendE
       maxPasswordLength: PASSWORD_MAX_LENGTH,
       revokeSessionsOnPasswordReset: true,
       sendResetPassword: async ({ user, url }) => send(passwordResetEmail(user.email, url)),
+      onPasswordReset: async ({ user }) => void (await forgetDevices(user.id)),
     },
     emailVerification: {
       sendOnSignUp: true,
@@ -107,7 +117,7 @@ export function createAuth({ db, env, sendEmail }: { db: Db; env: AuthEnv; sendE
         ...Object.fromEntries(EMAIL_PATHS.map((path) => [path, EMAIL_REQUESTS])),
       },
     },
-    hooks: { before: limitEmails },
+    hooks: { before: limitEmails, after: afterPasswordChange },
     advanced: {
       // Better Auth turns this check off when NODE_ENV is "test". Keep tests as strict as production.
       disableOriginCheck: false,

@@ -11,7 +11,7 @@ import { alertRoutes } from "./routes/alerts.ts";
 import { authRoutes } from "./routes/auth.ts";
 import { emailRoutes } from "./routes/email.ts";
 import { healthRoutes } from "./routes/health.ts";
-import { meRoutes } from "./routes/me.ts";
+import { meRoutes, type PushSetup } from "./routes/me.ts";
 
 interface AppOptions {
   db: Db;
@@ -19,13 +19,15 @@ interface AppOptions {
   authUrl: string;
   firstChecks: FirstChecks;
   secret: string; // signs the links in price mails
+  push?: PushSetup | null;
   maxAlertSavesPerHour?: number;
   onServerError?: (where: string, description: string) => void;
   webRoot?: string; // built web app, served only in production
   logger?: boolean;
 }
 
-export function buildApp({ db, auth, authUrl, firstChecks, secret, maxAlertSavesPerHour, onServerError, webRoot, logger = false }: AppOptions) {
+export function buildApp(options: AppOptions) {
+  const { db, auth, authUrl, firstChecks, secret, push = null, maxAlertSavesPerHour, onServerError, webRoot, logger = false } = options;
   const serializers = {
     req: ({ method, url, host }: FastifyRequest) => ({ method, url: loggableUrl(url), host }),
   };
@@ -41,7 +43,7 @@ export function buildApp({ db, auth, authUrl, firstChecks, secret, maxAlertSaves
 
   healthRoutes(app, { db });
   app.register(authRoutes, { auth, baseUrl: authUrl });
-  app.register(meRoutes, { auth, db });
+  app.register(meRoutes, { auth, db, push });
   app.register(airportRoutes, { auth });
   app.register(alertRoutes, { auth, db, firstChecks, maxSavesPerHour: maxAlertSavesPerHour });
   app.register(emailRoutes, { db, secret });

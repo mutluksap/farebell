@@ -1,5 +1,4 @@
 import {
-  airportLabel,
   filterText,
   type FlightLeg,
   formatPrice,
@@ -11,26 +10,12 @@ import {
   totalText,
   tripText,
 } from "@flight-radar/shared";
-import { getAirport } from "../airports/airports.ts";
-import type { alerts, notifications, priceQueries } from "../db/schema.ts";
 import type { EmailMessage } from "./email.ts";
 import { escapeHtml, htmlPage, styles } from "./html.ts";
+import { type News, newsTime, newsTitle, routeText } from "./news.ts";
 import { unsubscribeUrl } from "./unsubscribe-token.ts";
 
-export interface PriceNews {
-  notification: typeof notifications.$inferSelect;
-  alert: typeof alerts.$inferSelect;
-  query: typeof priceQueries.$inferSelect;
-  legs: FlightLeg[] | null;
-}
-
-const time = new Intl.DateTimeFormat("tr-TR", {
-  day: "numeric",
-  month: "short",
-  hour: "2-digit",
-  minute: "2-digit",
-  timeZone: "Europe/Istanbul",
-});
+export type PriceNews = News & { legs: FlightLeg[] | null };
 
 /** One mail for all news of a user. */
 export function priceEmail(to: string, news: PriceNews[], appUrl: string, secret: string): EmailMessage {
@@ -62,15 +47,15 @@ function describe({ notification, alert, query, legs }: PriceNews, appUrl: strin
   const { priceTotal, previousPrice, source, createdAt, bookingUrl, type } = notification;
   const change = priceChange(previousPrice, priceTotal);
   return {
-    title: type === "TARGET_REACHED" ? "Hedef fiyata indi" : "Fiyat düştü",
-    route: `${airportLabel(getAirport(query.origin))} → ${airportLabel(getAirport(query.destination))}`,
+    title: newsTitle(type),
+    route: routeText(query),
     trip: [`${tripText(query)} · ${filterText(query)}`, ...(legs ?? []).map((leg, i) => `${legName(i)} ${legText(leg)}`)],
     price: formatPrice(priceTotal),
     details: [
       query.adults > 1 && `Kişi başı ${formatPrice(priceTotal / query.adults)}`,
       previousPrice !== null && `Önceki fiyat ${formatPrice(previousPrice)}${change?.direction === "down" ? `, ${change.text}` : ""}`,
       alert.targetPriceTotal !== null && `Hedefin ${totalText(alert.targetPriceTotal, query.adults)}`,
-      `${sourceName(source)}, ${time.format(createdAt)}`,
+      `${sourceName(source)}, ${newsTime(createdAt)}`,
     ].filter((line) => line !== false),
     buy: bookingUrl,
     compare: googleFlightsUrl(query),

@@ -46,12 +46,12 @@ test("from signing up to the mail about a lower price", async ({ page }) => {
   });
 
   const fare = page.getByRole("region", { name: "Son bulunan bilet" });
-  const mails = page.locator("section").filter({ has: page.getByRole("heading", { name: "Gönderilen mailler" }) });
+  const mails = page.locator("section").filter({ has: page.getByRole("heading", { name: "Gönderilen bildirimler" }) });
 
   await test.step("the first price arrives by itself", async () => {
     await expect(fare.getByRole("link", { name: "Satın al" })).toBeVisible();
     await expect(fare.getByText(/düştü|arttı/)).toBeHidden();
-    await expect(mails).toContainText("Fiyat en az %2 düşünce mail göndeririz");
+    await expect(mails).toContainText("Fiyat en az %2 düşünce haber veririz");
     await expect(mails.getByRole("listitem")).toHaveCount(0);
   });
 

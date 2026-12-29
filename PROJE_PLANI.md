@@ -2,7 +2,7 @@
 
 Bu dosya Claude Code için hazırlandı. Repo köküne konur ve projenin tek kaynak belgesidir. Kodla bu belge çelişirse önce kullanıcıya sor, sonra ikisini birlikte güncelle.
 
-**Ürün tek cümleyle:** Kullanıcı giriş yapar, istediği kadar uçuş alarmı kurar, sistem fiyatları her saat kontrol eder, fiyat düşünce mail ile haber verir, maildeki link satın alma sayfasını açar.
+**Ürün tek cümleyle:** Kullanıcı giriş yapar, istediği kadar uçuş alarmı kurar, sistem fiyatları her saat kontrol eder, fiyat düşünce mail ve telefon bildirimi ile haber verir, maildeki link satın alma sayfasını açar.
 
 ---
 
@@ -35,7 +35,8 @@ Bu dosya Claude Code için hazırlandı. Repo köküne konur ve projenin tek kay
 | Veritabanı | Railway PostgreSQL, Drizzle ORM | Yalnızca `DATABASE_URL` ile bağlanır, başka sunucuya taşınabilir |
 | Kimlik doğrulama | Better Auth: e-posta + şifre, Google OAuth | Kullanıcı ve oturumlar kendi veritabanımızda durur |
 | Fiyat verisi | Enuygun'un resmi MCP sunucusu, ikinci kaynak Kiwi.com MCP | Ücretsiz, anahtarsız, canlı fiyat (bkz. Bölüm 3) |
-| Bildirim | Yalnızca mail: Resend, HTTPS API | Ücretsiz plan yeterli. Railway'in Hobby ve altı planlarında SMTP kapalı |
+| Mail | Resend, HTTPS API | Ücretsiz plan yeterli. Railway'in Hobby ve altı planlarında SMTP kapalı |
+| Telefon bildirimi | Web Push (`web-push` paketi, VAPID anahtarları) | Ücretsiz, uygulama mağazası ve telefon numarası gerekmez |
 | Zamanlama | Railway Cron, `0 * * * *` | Ayrı kuyruk veya Redis gerekmez |
 | Dağıtım | Tek repo, Railway'de 3 servis: `web`, `price-cron`, `postgres` | |
 | Arayüz dili | Türkçe. Kod, tablo ve commit dili İngilizce | |
@@ -49,7 +50,7 @@ Kullanıcı aksini söylemedikçe geçerli:
 - Hedef fiyat **tüm yolcuların toplamı** olarak girilir. Arayüz kişi başı tutarı da gösterir.
 - Hedef fiyat girilirse yalnızca hedefin altına inince, girilmezse her anlamlı düşüşte bildirim gider.
 - "Anlamlı düşüş" en az %2'dir (`MIN_DROP_PERCENT`). Birkaç liralık oynamalar bildirim üretmez.
-- Tek bildirim kanalı maildir. Telefon numarası istenmez ve saklanmaz.
+- İki bildirim kanalı vardır: mail ve telefon bildirimi (Web Push). WhatsApp ve SMS yoktur. Telefon numarası istenmez ve saklanmaz.
 - **Esnek tarih** alarm başına açılır, varsayılan kapalıdır. Gidişin 3 gün öncesine ve sonrasına kadar her güne bakılır, dönüş aynı sayıda gün kayar (kalış süresi değişmez). Bu günlerin fiyatı alarmın içinde, seçilen tarihle birlikte bir şeritte yan yana gösterilir, bir güne dokununca bileti açılır. En az %2 daha ucuz bir gün varsa (seçilen tarihte uçuş yoksa en ucuz gün) ayrıca yazılır ve listede de görünür. 24 saatten eski fiyat gösterilmez. Yakın günler için mail gitmez.
 - Alarm sayısına sınır yoktur. Kötüye kullanıma karşı yalnızca oluşturma hızı sınırlanır.
 - Uygulama canlı uçak takibi yapmaz, yalnızca fiyat izler.
@@ -231,6 +232,15 @@ Notlar:
 - **Sorun uyarıları** `ADMIN_EMAIL` adresine gider, her türden günde en fazla bir tane. İki tür var: aktif alarm varken 3 saat boyunca hiçbir aramadan yanıt alınamadı (`web` 10 dakikada bir bakar, böylece `price-cron` hiç çalışmasa da fark edilir) ve sitede beklenmeyen bir hata oldu. Ayrıntılar Railway loglarındadır, ayrı bir hata takip servisi kullanılmaz.
 - Kota yetmezse alternatif Brevo'dur: günde 300 mail, ama maillere kendi ibaresini ekler.
 
+### Telefon bildirimleri (Web Push)
+
+- Kullanıcı Profil'de her cihazı ayrı açar. Açarken bir deneme bildirimi gider, gitmezse cihaz kaydedilmez. iPhone'da iOS 16.4 veya üstü ve ana ekrana eklenmiş uygulama gerekir, Safari sekmesinde çalışmaz.
+- Aynı `notifications` kaydından beslenir ama maile bağlı değildir: mail kapalıyken veya kota doluyken de gider. Her alarm için en yeni haber tek bildirim olur, kullanıcının bütün cihazlarına gider.
+- Bir haber telefonu en fazla bir kez çaldırır: `pushed_at` göndermeden önce yazılır, bütün cihazlar için reddedilirse geri alınır ve 3 saat boyunca sonraki turlarda yeniden denenir. Yanıtı kaybolan bildirim gitmiş olabilir, bu yüzden tekrarlanmaz. Bir cihaz alıp öbürü almazsa öbürü için de tekrarlanmaz, o haber mailde durur. Cihaz eklenmeden önceki haberler gönderilmez.
+- Cihazın adresini tarayıcı bildirir ve sunucu oraya istek atar. Bu yüzden yalnızca Google, Mozilla, Apple ve Microsoft'un bildirim sunucuları kabul edilir. Adres gizlidir, loglara yazılmaz.
+- Çıkış, şifre değiştirme, şifre sıfırlama ve hesap silme cihazı siler. Şifre değiştirilen cihaz kendini yeniden ekler. Bildirim sunucusu 404 veya 410 dönerse de cihaz silinir.
+- `VAPID_PUBLIC_KEY` ve `VAPID_PRIVATE_KEY` iki serviste aynı olmalı. İkisi de yoksa özellik kapalıdır ve Profil'de görünmez. Anahtar değişirse herkes bildirimi yeniden açmak zorunda kalır, bu yüzden değiştirilmez.
+
 ---
 
 ## 7. Veri modeli
@@ -251,7 +261,10 @@ Unique: `origin, destination, depart_date, return_date, direct_only, adults` bir
 Index: `(query_id, observed_at desc)`
 
 **`notifications`** (gönderim kuyruğu ve geçmiş)
-`id` · `alert_id` · `user_id` · `type` · `price_total` · `previous_price` · `source` · `booking_url` · `status` (`pending`, `sent`, `failed`) · `attempts` · `email_key` (yanıtı kaybolan mailin tekrar anahtarı) · `provider_message_id` · `error` · `dedupe_key` unique · `created_at` · `sent_at`
+`id` · `alert_id` · `user_id` · `type` · `price_total` · `previous_price` · `source` · `booking_url` · `status` (`pending`, `sent`, `failed`) · `attempts` · `email_key` (yanıtı kaybolan mailin tekrar anahtarı) · `provider_message_id` · `error` · `dedupe_key` unique · `created_at` · `sent_at` · `pushed_at` (telefona gönderildiği an, `status` yalnızca mail içindir)
+
+**`push_devices`** (telefon bildirimi açık cihazlar, kullanıcı başına en fazla 10)
+`endpoint` PK · `user_id` · `p256dh` · `auth` · `created_at`
 
 **`email_usage`** (günlük mail kotası)
 `day` PK · `auth_count` · `alert_count`
@@ -270,8 +283,9 @@ Auth uçları `/api/auth/*` altında Better Auth tarafından sağlanır. Diğerl
 | GET / POST | `/api/alerts` | Listele / oluştur |
 | GET / PATCH / DELETE | `/api/alerts/:id` | Detay / düzenle, duraklat / sil |
 | GET | `/api/alerts/:id/history` | Fiyat geçmişi |
-| GET | `/api/alerts/:id/notifications` | O alarm için gönderilen mailler |
-| GET / PATCH | `/api/me/notifications` | Mail bildirimlerini aç / kapat |
+| GET | `/api/alerts/:id/notifications` | O alarm için gönderilen mail ve telefon bildirimleri |
+| GET / PATCH | `/api/me/notifications` | Mail bildirimlerini aç / kapat, telefon bildiriminin açık anahtarı |
+| POST / DELETE | `/api/me/push` | Bu cihazı bildirimlere ekle / çıkar |
 | DELETE | `/api/me` | Hesabı ve verileri sil |
 | GET / POST | `/api/email/unsubscribe` | Maildeki linkten alarmı durdurma veya bildirimleri kapatma. İmzalı token ile, giriş gerekmez. GET yalnızca onay sayfası gösterir, işlemi POST yapar (mail tarayıcıları linkleri kendiliğinden açabilir) |
 | GET | `/api/health` | Railway sağlık kontrolü |
@@ -286,6 +300,7 @@ Her uçta: Zod ile giriş doğrulama, oturum kontrolü, kaydın o kullanıcıya 
 | Hesap silme (şifre sorar) | 10 dakikada 10 | Kullanıcı |
 | Kayıt, doğrulama maili, şifre sıfırlama maili | Her biri saatte 5 | IP, ayrıca mail adresi |
 | Alarm oluşturma ve düzenleme toplam | Saatte 30 | Kullanıcı |
+| Bildirim için cihaz ekleme | Saatte 30 | Kullanıcı |
 
 ---
 
@@ -296,11 +311,11 @@ Her uçta: Zod ile giriş doğrulama, oturum kontrolü, kaydın o kullanıcıya 
 3. **Alarmlarım:** kart listesi (rota, tarih, son fiyat, o uçuşun kalkış saati, başlangıca göre değişim, hedef, durum, esnek alarmda belirgin şekilde daha ucuz yakın gün), boş durum ekranı
 4. **Alarm oluştur / düzenle:** kalkış, varış, gidiş ve dönüş (tek takvimde, "Tek yön" seçeneğiyle), yolcu sayısı, yalnızca direkt, "Tarihlerim esnek", hedef fiyat (isteğe bağlı). "İstanbul (tümü)" ve "İstanbul Havalimanı" ayrı seçeneklerdir
 5. **Alarm detayı:** fiyat geçmişi grafiği, son bulunan bilet (kalkış ve varış saatiyle), "Satın al" linki, esnek alarmda yakın tarihlerin fiyat şeridi, gönderilen bildirimler
-6. **Profil:** ad, e-posta ve durumu, bağlı Google hesabı, mail bildirimi açık/kapalı, şifre değiştirme, hesap silme
+6. **Profil:** ad, e-posta ve durumu, bağlı Google hesabı, mail bildirimi ve bu cihazda telefon bildirimi açık/kapalı, şifre değiştirme, hesap silme
 
 Arayüz kuralları:
 - Mobil öncelikli, 360 px genişlikte sorunsuz.
-- Telefona ana ekrandan uygulama gibi kurulabilir (`apps/web/public/manifest.webmanifest`). İnternetsiz çalışmaz ve telefon bildirimi göndermez, tek bildirim kanalı mail olarak kalır.
+- Telefona ana ekrandan uygulama gibi kurulabilir (`apps/web/public/manifest.webmanifest`). İnternetsiz çalışmaz. `apps/web/public/sw.js` yalnızca bildirimleri gösterir, hiçbir şeyi saklamaz.
 - Yükleniyor, boş, hata ve "bu tarihte uçuş bulunamadı" durumları her ekranda düşünülür.
 - Görünüm "Gökyüzü": beyaz zemin, üstte mavi gökyüzü ve bulutlar, ana düğme sarı, yazı tipi Plus Jakarta Sans (dosyası bizde, `apps/web/src/assets`). Bulutlar ve uçak yavaşça hareket eder, cihazında "hareketi azalt" açık olan kullanıcıda durur. Yalnızca açık tema. Değerler `apps/web/src/styles/_variables.scss` içinde.
 - Seçim için yerel HTML öğeleri yeterliyse özel dropdown veya popover yazılmaz. İki istisna var: havalimanı araması ve gidiş-dönüş takvimi. Yerel tarih alanı tarihi tarayıcının diliyle yazar ve iki tarihi birlikte seçtirmez.
@@ -400,7 +415,7 @@ Kurallar:
 ```markdown
 ---
 name: notification-dev
-description: Resend mail gönderimi, mail şablonları, gönderim kuyruğu ve abonelikten çıkma. Bildirim veya mail işi olduğunda kullan.
+description: Resend mail gönderimi, telefon bildirimi (Web Push), şablonlar, gönderim kuyruğu ve abonelikten çıkma. Bildirim veya mail işi olduğunda kullan.
 tools: Read, Write, Edit, Glob, Grep, Bash, WebFetch
 model: sonnet
 color: green
@@ -413,12 +428,12 @@ Dokunma: providers, alerts, jobs, auth, apps/web.
 
 Kurallar:
 - Mail yalnızca Resend HTTPS API ile gönderilir, SMTP kullanılmaz.
-- Tek kanal maildir. WhatsApp, SMS veya başka kanal ekleme.
+- Kanallar mail ve Web Push'tur. WhatsApp, SMS veya başka kanal ekleme.
 - Aynı bildirim iki kez gitmez (dedupe_key).
 - Günlük mail kotası kodda korunur, doğrulama maillerine ayrılan pay harcanmaz.
 - Abonelikten çıkma linki imzalı token taşır, başka kullanıcının alarmını etkileyemez.
-- E-posta adresleri loglarda maskelenir.
-- Testler gerçek mail göndermez.
+- E-posta adresleri loglarda maskelenir, cihaz adresleri (push endpoint) hiç yazılmaz.
+- Testler gerçek mail veya telefon bildirimi göndermez.
 - Commit atma. İş bitince değişen dosyaları ve test sonucunu özetle.
 ```
 
@@ -522,7 +537,7 @@ Ayrıntılı plan: PROJE_PLANI.md. Göreve başlamadan ilgili bölümü oku.
 - Gizli bilgiler yalnızca .env ve Railway'de.
 - Planda olmayan özellik veya paket eklemeden önce sor.
 - Uçuş verisi yalnızca Enuygun ve Kiwi MCP sunucularından. Google Flights kazıma yok.
-- Ücretli API yok. Tek bildirim kanalı mail, WhatsApp ve SMS kapsam dışı.
+- Ücretli API yok. Bildirim kanalları mail ve telefon bildirimi (Web Push), WhatsApp ve SMS kapsam dışı.
 - SMTP kullanma, Resend HTTPS API kullan.
 
 ## Durum
@@ -564,6 +579,8 @@ EMAIL_FROM=
 EMAIL_DAILY_LIMIT=100
 EMAIL_RESERVED_FOR_AUTH=20
 ADMIN_EMAIL=                      # sorun uyarıları bu adrese gider, boşsa gitmez
+VAPID_PUBLIC_KEY=                 # telefon bildirimi, ikisi de boşsa kapalı
+VAPID_PRIVATE_KEY=
 ```
 
 Değişkenler açılışta Zod ile doğrulanır. Eksik zorunlu değişken varsa uygulama anlaşılır bir hatayla durur. Google değişkenleri isteğe bağlıdır: ikisi de yoksa site Google girişi olmadan çalışır ve düğme gizlenir.
@@ -662,6 +679,9 @@ Uygulama kodundan önce Enuygun'un ihtiyacı karşıladığını kanıtla.
 - [ ] Veritabanı yedeği ve bir kez geri yükleme denemesi
 - [ ] Playwright ile uçtan uca test: kayıt → alarm → fiyat düşüşü → bildirim
 - [ ] README: kurulum, komutlar, Railway adımları
+
+### Sonradan eklenenler
+- [ ] Telefon bildirimi (Bölüm 6). **Bitti sayılması için:** Fiyat düşüşü kullanıcının kendi telefonunda bildirim olarak görünüyor ve dokununca alarmı açıyor.
 
 ### Sonraki sürüm fikirleri (şimdi yapma)
 Esnek tarihte kalış süresini de değiştirmek · çocuk ve bebek yolcu · gece sessiz saatleri · Telegram bildirimi (ücretsiz) · kabin sınıfı ve bagaj filtresi

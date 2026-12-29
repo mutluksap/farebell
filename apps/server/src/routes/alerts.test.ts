@@ -175,13 +175,18 @@ describeWithDb("/api/alerts", () => {
     ]);
   });
 
-  it("mails a first price that is already at the target, and shows that mail until the search changes", async () => {
+  it("tells of a first price that is already at the target, and shows that until the search changes", async () => {
     server.emails.length = 0;
+    const endpoint = "https://web.push.apple.com/ayse";
+    await ayse.post("/api/me/push", { endpoint, keys: { p256dh: "B".repeat(87), auth: "a".repeat(22) }, welcome: false });
     const { id } = await create(ayse, { targetPriceTotal: 6000 });
     const url = `/api/alerts/${id}/notifications`;
-    const sent = { type: "TARGET_REACHED", priceTotal: 4800.5, previousPrice: null, source: "two", sentAt: expect.any(String) };
+    const news = { type: "TARGET_REACHED", priceTotal: 4800.5, previousPrice: null, source: "two" };
+    const sent = { ...news, sentAt: expect.any(String), channels: ["email", "push"] };
     await vi.waitFor(async () => expect((await ayse.get(url)).json()).toEqual([sent]));
     expect(server.emails.map(({ to }) => to)).toEqual(["ayse@example.com"]);
+    expect(server.push.messages.map(({ message }) => message.path)).toEqual([`/alarm/${id}`]);
+    await ayse.delete("/api/me/push", { endpoint });
 
     await ayse.patch(`/api/alerts/${id}`, { departDate: inDays(61), targetPriceTotal: null });
     expect((await ayse.get(url)).json()).toEqual([]);

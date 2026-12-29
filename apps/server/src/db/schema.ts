@@ -87,7 +87,10 @@ export const priceSnapshots = pgTable(
   (table) => [index("price_snapshots_query_id_observed_at_idx").on(table.queryId, table.observedAt.desc().nullsFirst())],
 );
 
-/** Mails to send and their history. The price check adds rows, notifications/send-pending.ts sends them. */
+/**
+ * News for the user and its history. The price check adds rows. send-pending.ts mails them, which
+ * is what `status` and most columns are about, and send-pushes.ts sends them to phones.
+ */
 export const notifications = pgTable(
   "notifications",
   {
@@ -113,8 +116,25 @@ export const notifications = pgTable(
     // Set to `observed_at` of the price, so that an alert can be compared with both in the same way.
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     sentAt: timestamp("sent_at", { withTimezone: true }),
+    pushedAt: timestamp("pushed_at", { withTimezone: true }),
   },
   (table) => [index("notifications_alert_id_idx").on(table.alertId), index("notifications_user_id_idx").on(table.userId)],
+);
+
+/** Browsers and phones that show notifications. The endpoint is as good as a password, keep it out of the logs. */
+export const pushDevices = pgTable(
+  "push_devices",
+  {
+    endpoint: text().primaryKey(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    p256dh: text().notNull(),
+    auth: text().notNull(),
+    // Set by the app, to compare it with `created_at` of the notifications.
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull(),
+  },
+  (table) => [index("push_devices_user_id_idx").on(table.userId)],
 );
 
 /** Mails sent on a day in UTC, to stay within the daily quota of Resend. */

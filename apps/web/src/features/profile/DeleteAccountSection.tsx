@@ -10,6 +10,7 @@ import { Section } from "../../components/Section.tsx";
 import { TextField } from "../../components/TextField.tsx";
 import { formValue } from "../auth/formValue.ts";
 import { useDeleteAccountMutation } from "./profileApi.ts";
+import { getSubscription } from "./push.ts";
 
 export function DeleteAccountSection({ hasPassword }: { hasPassword: boolean }) {
   const dialog = useRef<HTMLDialogElement>(null);
@@ -23,6 +24,7 @@ export function DeleteAccountSection({ hasPassword }: { hasPassword: boolean }) 
     const password = hasPassword ? formValue(event.currentTarget, "password") : undefined;
     const result = await deleteAccount({ password });
     if (result.error) return;
+    await getSubscription().then((subscription) => subscription?.unsubscribe()).catch(() => {});
     dispatch(api.util.resetApiState());
     navigate("/giris", { replace: true, state: { notice: "Hesabın silindi." } });
   }

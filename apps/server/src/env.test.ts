@@ -40,6 +40,14 @@ const messageOf = (run: () => unknown) => {
 };
 
 describe("loadEnv", () => {
+  it("takes both VAPID keys or neither", () => {
+    const keys = { VAPID_PUBLIC_KEY: "B".repeat(87), VAPID_PRIVATE_KEY: "a".repeat(43) };
+    expect(loadEnv({ ...required, ...keys })).toMatchObject(keys);
+    expect(messageOf(() => loadJobEnv({ ...production, VAPID_PUBLIC_KEY: keys.VAPID_PUBLIC_KEY }))).toContain("VAPID_PRIVATE_KEY");
+    expect(messageOf(() => loadEnv({ ...required, VAPID_PRIVATE_KEY: keys.VAPID_PRIVATE_KEY }))).toContain("VAPID_PUBLIC_KEY");
+    expect(messageOf(() => loadEnv({ ...required, ...keys, VAPID_PRIVATE_KEY: "not-a-key" }))).toContain("generate-vapid-keys");
+  });
+
   it("applies defaults, reduces URLs to origins and treats empty values as unset", () => {
     expect(loadEnv({ ...required, PORT: "", RESEND_API_KEY: "" })).toEqual({
       ...required,

@@ -1,5 +1,4 @@
 import { randomUUID } from "node:crypto";
-import { todayInIstanbul } from "@flight-radar/shared";
 import { and, asc, eq, inArray, sql } from "drizzle-orm";
 import type pg from "pg";
 import { takeLock } from "../db/advisory-lock.ts";
@@ -8,6 +7,7 @@ import { alerts, notifications, priceQueries, priceSnapshots, user } from "../db
 import type { Env } from "../env.ts";
 import { describeError } from "../log.ts";
 import { EmailRefusedError, maskEmail, type SendEmail } from "./email.ts";
+import { outdated } from "./news.ts";
 import { priceEmail, type PriceNews } from "./price-email.ts";
 import { alertEmailsLeft, countEmail } from "./quota.ts";
 
@@ -69,7 +69,7 @@ async function send({ db, env, sendEmail }: SendOptions): Promise<SendSummary> {
   const mails = new Map<string, Row[]>();
   for (const row of rows) {
     const { id, userId, emailKey } = row.notification;
-    const reason = newest.get(row.alert.id) === row ? outdated(row) : "newer_price";
+    const reason = newest.get(row.alert.id) === row ? notWorthAMail(row) : "newer_price";
     if (reason) {
       await db.update(notifications).set({ status: "failed", error: reason }).where(eq(notifications.id, id));
       continue;
@@ -113,11 +113,9 @@ async function send({ db, env, sendEmail }: SendOptions): Promise<SendSummary> {
 }
 
 /** Why the news is no longer worth a mail, or null. */
-function outdated({ notification, alert, query, emailAlertsEnabled }: Row): string | null {
-  const { createdAt, priceTotal, emailKey } = notification;
-  if (!emailAlertsEnabled) return "emails_off";
-  if (alert.status !== "active" || query.departDate < todayInIstanbul()) return "alert_stopped";
-  if (createdAt < alert.createdAt) return "search_changed";
-  if (alert.targetPriceTotal !== null && priceTotal > alert.targetPriceTotal) return "target_changed";
-  return Date.now() - createdAt.getTime() > (emailKey ? MAX_AGE_WITH_KEY_MS : MAX_AGE_MS) ? "too_old" : null;
+function notWorthAMail(row: Row): string | null {
+  if (!row.emailAlertsEnabled) return "emails_off";
+  const { createdAt, emailKey } = row.notification;
+  const isOld = Date.now() - createdAt.getTime() > (emailKey ? MAX_AGE_WITH_KEY_MS : MAX_AGE_MS);
+  return outdated(row) ?? (isOld ? "too_old" : null);
 }

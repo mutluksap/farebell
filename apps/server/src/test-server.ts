@@ -9,6 +9,8 @@ import { type AuthEnv, createAuth } from "./auth/auth.ts";
 import { createDb, migrateDb } from "./db/client.ts";
 import type { EmailMessage, SendEmail } from "./notifications/email.ts";
 import { sendPending } from "./notifications/send-pending.ts";
+import { DeviceGoneError, PushRefusedError, type PushDevice, type PushMessage, type SendPush } from "./notifications/push.ts";
+import { sendPushes } from "./notifications/send-pushes.ts";
 import type { Fare, FareQuery, FlightPriceProvider } from "./providers/provider.ts";
 
 const serverUrl = process.env.TEST_DATABASE_URL;
@@ -85,6 +87,26 @@ export function fakeProvider(name: string, answers: (number | null | Error)[] = 
   return provider satisfies FlightPriceProvider;
 }
 
+/**
+ * A push service that keeps the messages. Endpoints in `gone` have unsubscribed, those in `down` get an error, the answers
+ * for those in `silent` are lost.
+ */
+export function fakePush() {
+  const push = {
+    messages: [] as { device: PushDevice; message: PushMessage }[],
+    gone: new Set<string>(),
+    down: new Set<string>(),
+    silent: new Set<string>(),
+    send: (async (device, message) => {
+      if (push.gone.has(device.endpoint)) throw new DeviceGoneError();
+      if (push.down.has(device.endpoint)) throw new PushRefusedError("HTTP 503");
+      if (push.silent.has(device.endpoint)) throw new Error("Socket timeout");
+      push.messages.push({ device, message });
+    }) as SendPush,
+  };
+  return push;
+}
+
 /** Runs the real app against its own throwaway database. */
 export async function startTestServer(
   env: Partial<AuthEnv> = {},
@@ -111,20 +133,30 @@ export async function startTestServer(
     },
     sendEmail,
   });
+  const push = fakePush();
   const mailEnv = { APP_URL, BETTER_AUTH_SECRET: SECRET, EMAIL_DAILY_LIMIT: 100, EMAIL_RESERVED_FOR_AUTH: 20 };
   const firstChecks = createFirstChecks({
     db,
     providers,
     minDropPercent: 2,
-    sendPending: () => sendPending({ db, pool, env: mailEnv, sendEmail }),
+    sendNews: () => Promise.all([sendPushes({ db, pool, sendPush: push.send }), sendPending({ db, pool, env: mailEnv, sendEmail })]),
   });
-  const app = buildApp({ db, auth, authUrl: AUTH_URL, firstChecks, secret: SECRET, maxAlertSavesPerHour });
+  const app = buildApp({
+    db,
+    auth,
+    authUrl: AUTH_URL,
+    firstChecks,
+    secret: SECRET,
+    push: { send: push.send, publicKey: "public-key" },
+    maxAlertSavesPerHour,
+  });
 
   return {
     app,
     auth,
     db,
     emails,
+    push,
     browser: () => new Browser(app),
     /** The link in the last email sent to this address. */
     emailedLink(to: string) {

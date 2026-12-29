@@ -1,6 +1,6 @@
 import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, expect, it, vi } from "vitest";
-import { account, alerts, session, user } from "../db/schema.ts";
+import { account, alerts, pushDevices, session, user } from "../db/schema.ts";
 import { alertInput, describeWithDb, startTestServer, type TestServer } from "../test-server.ts";
 
 describeWithDb("/api/me", () => {
@@ -17,12 +17,24 @@ describeWithDb("/api/me", () => {
     return { browser, id: id as string };
   };
 
+  const device = (name: string, welcome = true) => ({
+    endpoint: `https://web.push.apple.com/${name}`,
+    keys: { p256dh: "B".repeat(87), auth: "a".repeat(22) },
+    welcome,
+  });
+  const devicesOf = async (id: string) => {
+    const rows = await server.db.select().from(pushDevices).where(eq(pushDevices.userId, id));
+    return rows.map(({ endpoint }) => endpoint.split("/").at(-1)).sort();
+  };
+
   it("needs a session", async () => {
     const browser = server.browser();
     const responses = [
       await browser.get("/api/me/notifications"),
       await browser.patch("/api/me/notifications", { emailAlertsEnabled: false }),
       await browser.delete("/api/me"),
+      await browser.post("/api/me/push", device("nobody")),
+      await browser.delete("/api/me/push", { endpoint: device("nobody").endpoint }),
     ];
     for (const response of responses) expect([response.statusCode, response.json()]).toEqual([401, { error: "unauthorized" }]);
   });
@@ -31,10 +43,114 @@ describeWithDb("/api/me", () => {
     const { browser } = await signedUp("settings@example.com");
     const { browser: other } = await signedUp("other@example.com");
 
-    expect((await browser.get("/api/me/notifications")).json()).toEqual({ emailAlertsEnabled: true });
+    expect((await browser.get("/api/me/notifications")).json()).toEqual({ emailAlertsEnabled: true, pushKey: "public-key" });
     expect((await browser.patch("/api/me/notifications", { emailAlertsEnabled: false })).statusCode).toBe(200);
-    expect((await browser.get("/api/me/notifications")).json()).toEqual({ emailAlertsEnabled: false });
-    expect((await other.get("/api/me/notifications")).json()).toEqual({ emailAlertsEnabled: true });
+    expect((await browser.get("/api/me/notifications")).json()).toMatchObject({ emailAlertsEnabled: false });
+    expect((await other.get("/api/me/notifications")).json()).toMatchObject({ emailAlertsEnabled: true });
+  });
+
+  it("adds a device with a first notification, and takes it away again", async () => {
+    const { browser, id } = await signedUp("phone@example.com");
+    expect((await browser.post("/api/me/push", device("phone"))).statusCode).toBe(204);
+    expect(server.push.messages.splice(0)).toMatchObject([
+      { device: { endpoint: device("phone").endpoint }, message: { title: "Bildirimler açık", path: "/profil" } },
+    ]);
+
+    // The app says it again at every start, which must stay silent.
+    expect((await browser.post("/api/me/push", device("phone", false))).statusCode).toBe(204);
+    expect(server.push.messages).toEqual([]);
+    expect(await devicesOf(id)).toEqual(["phone"]);
+
+    const { browser: other } = await signedUp("other-phone@example.com");
+    await other.delete("/api/me/push", { endpoint: device("phone").endpoint });
+    expect(await devicesOf(id)).toEqual(["phone"]);
+    expect((await browser.delete("/api/me/push", { endpoint: device("phone").endpoint })).statusCode).toBe(204);
+    expect(await devicesOf(id)).toEqual([]);
+  });
+
+  it("does not keep a device that the first notification does not reach", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const { browser, id } = await signedUp("unreachable@example.com");
+    server.push.gone.add(device("gone").endpoint);
+    server.push.down.add(device("down").endpoint);
+    server.push.silent.add(device("silent").endpoint);
+    for (const name of ["gone", "down", "silent"]) {
+      const response = await browser.post("/api/me/push", device(name));
+      expect([response.statusCode, response.json()]).toEqual([502, { error: "push_failed" }]);
+    }
+    expect(await devicesOf(id)).toEqual([]);
+  });
+
+  it("gives a device to whoever signs in on it, and keeps ten for each user", async () => {
+    const { browser: first, id: firstId } = await signedUp("first@example.com");
+    const { browser: second, id: secondId } = await signedUp("second@example.com");
+    await first.post("/api/me/push", device("shared", false));
+    await second.post("/api/me/push", device("shared", false));
+    expect([await devicesOf(firstId), await devicesOf(secondId)]).toEqual([[], ["shared"]]);
+    const addedAt = async () => (await server.db.select().from(pushDevices).where(eq(pushDevices.userId, secondId)))[0]!.createdAt;
+    const long = new Date("2026-01-01T00:00:00Z");
+    await server.db.update(pushDevices).set({ createdAt: long }).where(eq(pushDevices.userId, secondId));
+    await second.post("/api/me/push", device("shared", false));
+    expect(await addedAt()).toEqual(long); // the same user, nothing new
+    await first.post("/api/me/push", device("shared", false));
+    await second.post("/api/me/push", device("shared", false));
+    expect(Date.now() - (await addedAt()).getTime()).toBeLessThan(60_000);
+
+    await first.post("/api/me/push", device("oldest", false));
+    for (let i = 0; i < 10; i++) await first.post("/api/me/push", device(`new-${i}`, false));
+    expect(await devicesOf(firstId)).toEqual(Array.from({ length: 10 }, (_, i) => `new-${i}`));
+    expect(await devicesOf(secondId)).toEqual(["shared"]);
+  });
+
+  it("sends nothing to addresses outside the push services", async () => {
+    const { browser, id } = await signedUp("address@example.com");
+    server.push.messages.length = 0;
+    const addresses = [
+      "http://web.push.apple.com/a",
+      "https://web.push.apple.com:8443/a",
+      "https://user:pass@web.push.apple.com/a",
+      "https://push.apple.com.evil.example/a",
+      "https://evilpush.apple.com/a",
+      "https://evil.example/#.push.apple.com",
+      "https://127.0.0.1/a",
+      "postgres.railway.internal",
+      "https://web.push.apple.com/\u0000",
+      "https://web.push.apple.com/ğ",
+    ];
+    for (const endpoint of addresses) {
+      const response = await browser.post("/api/me/push", { ...device("x"), endpoint });
+      expect([endpoint, response.statusCode]).toEqual([endpoint, 400]);
+    }
+    expect((await browser.post("/api/me/push", { ...device("x"), keys: { p256dh: "short", auth: "a" } })).statusCode).toBe(400);
+    expect([await devicesOf(id), server.push.messages]).toEqual([[], []]);
+  });
+
+  it("forgets the devices when the password changes or the account goes", async () => {
+    const { browser, id } = await signedUp("password@example.com");
+    const change = (currentPassword: string, newPassword: string) =>
+      browser.post("/api/auth/change-password", { currentPassword, newPassword, revokeOtherSessions: true });
+    await browser.post("/api/me/push", device("mine", false));
+
+    expect((await change("wrong-horse", "battery-staple")).statusCode).toBe(400);
+    expect(await devicesOf(id)).toEqual(["mine"]);
+    expect((await change("correct-horse", "battery-staple")).statusCode).toBe(200);
+    expect(await devicesOf(id)).toEqual([]);
+
+    await browser.post("/api/me/push", device("mine", false));
+    await browser.post("/api/auth/request-password-reset", { email: "password@example.com", redirectTo: "/sifre-sifirla" });
+    const link = await vi.waitFor(() => {
+      const found = server.emailedLink("password@example.com");
+      if (!found.pathname.includes("reset-password")) throw new Error("No reset mail yet");
+      return found;
+    });
+    const token = link.pathname.split("/").at(-1);
+    expect((await browser.post("/api/auth/reset-password", { newPassword: "third-password", token })).statusCode).toBe(200);
+    expect(await devicesOf(id)).toEqual([]);
+
+    await browser.signIn("password@example.com", "third-password");
+    await browser.post("/api/me/push", device("mine", false));
+    expect((await browser.delete("/api/me", { password: "third-password" })).statusCode).toBe(204);
+    expect(await server.db.$count(pushDevices, eq(pushDevices.endpoint, device("mine").endpoint))).toBe(0);
   });
 
   it("does not let a session guess the password without end", async () => {

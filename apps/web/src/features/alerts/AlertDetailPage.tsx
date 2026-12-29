@@ -7,6 +7,7 @@ import {
   legName,
   legText,
   priceChange,
+  type SentNotification,
   sourceName,
   totalText,
   tripText,
@@ -90,7 +91,7 @@ function Detail({ id }: { id: string }) {
       <Fare alert={alert} />
       {alert.nearbyDates && alert.status !== "expired" && <NearbyDates alert={alert} now={now} isLate={nearbyIsLate} />}
       <History alert={alert} />
-      <Mails alert={alert} />
+      <SentNews alert={alert} />
       <Actions alert={alert} />
     </>
   );
@@ -204,23 +205,28 @@ function History({ alert }: { alert: Alert }) {
   );
 }
 
-function Mails({ alert }: { alert: Alert }) {
+const channelsText = (channels: SentNotification["channels"]) =>
+  channels.length === 2 ? "Mail ve telefon bildirimi" : channels[0] === "push" ? "Telefon bildirimi" : "Mail";
+
+function SentNews({ alert }: { alert: Alert }) {
   const { id, lastCheckedAt: checkedAt, targetPriceTotal: target } = alert;
   const { data, error, refetch } = useGetSentNotificationsQuery(
     { id, checkedAt },
-    { refetchOnMountOrArgChange: true, refetchOnFocus: true }, // back from the mail program
+    { refetchOnMountOrArgChange: true, refetchOnFocus: true }, // back from the mail program or a notification
   );
 
   return (
-    <Section title="Gönderilen mailler">
+    <Section title="Gönderilen bildirimler">
       {data ? (
         <>
           {data.length > 0 && (
             <ol className={styles.history}>
-              {data.map(({ sentAt, type, priceTotal }) => (
+              {data.map(({ sentAt, type, priceTotal, channels }) => (
                 <li key={sentAt}>
                   <span className={styles.muted}>
                     {formatTime(sentAt)} · {type === "TARGET_REACHED" ? "Hedefe indi" : "Fiyat düştü"}
+                    <br />
+                    {channelsText(channels)}
                   </span>
                   <strong>{formatPrice(priceTotal)}</strong>
                 </li>
@@ -229,8 +235,8 @@ function Mails({ alert }: { alert: Alert }) {
           )}
           <p className={styles.muted}>
             {target === null
-              ? `Fiyat en az %${DEFAULT_MIN_DROP_PERCENT} düşünce mail göndeririz, küçük oynamalarda göndermeyiz.`
-              : "Fiyat hedefine inince mail göndeririz."}
+              ? `Fiyat en az %${DEFAULT_MIN_DROP_PERCENT} düşünce haber veririz, küçük oynamalarda vermeyiz.`
+              : "Fiyat hedefine inince haber veririz."}
           </p>
         </>
       ) : error ? (

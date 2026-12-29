@@ -9,7 +9,7 @@ import {
   type SentNotification,
   todayInIstanbul,
 } from "@flight-radar/shared";
-import { and, asc, desc, eq, gte, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gte, isNotNull, or, sql } from "drizzle-orm";
 import { getAirport, isKnownAirport } from "../airports/airports.ts";
 import type { Db } from "../db/client.ts";
 import { alerts, notifications, priceQueries, priceSnapshots } from "../db/schema.ts";
@@ -156,14 +156,18 @@ export async function findHistory(db: Db, userId: string, id: string): Promise<P
 }
 
 export async function findSentNotifications(db: Db, userId: string, id: string): Promise<SentNotification[]> {
-  const { type, priceTotal, previousPrice, source, sentAt } = notifications;
+  const { type, priceTotal, previousPrice, source, sentAt, pushedAt } = notifications;
   const rows = await db
-    .select({ type, priceTotal, previousPrice, source, sentAt })
+    .select({ type, priceTotal, previousPrice, source, sentAt, pushedAt })
     .from(alerts)
     .innerJoin(notifications, and(eq(notifications.alertId, alerts.id), gte(notifications.createdAt, alerts.createdAt)))
-    .where(and(eq(alerts.id, id), eq(alerts.userId, userId), eq(notifications.status, "sent")))
-    .orderBy(desc(sentAt));
-  return rows.map((row) => ({ ...row, sentAt: row.sentAt!.toISOString() }));
+    .where(and(eq(alerts.id, id), eq(alerts.userId, userId), or(isNotNull(sentAt), isNotNull(pushedAt))))
+    .orderBy(desc(notifications.createdAt));
+  return rows.map(({ sentAt, pushedAt, ...row }) => ({
+    ...row,
+    sentAt: (pushedAt ?? sentAt)!.toISOString(), // the phone comes first, a mail can wait for the quota
+    channels: [...(sentAt ? (["email"] as const) : []), ...(pushedAt ? (["push"] as const) : [])],
+  }));
 }
 
 function inputError(input: AlertInput): InputError | null {

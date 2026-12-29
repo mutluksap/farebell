@@ -144,7 +144,7 @@ function AlertForm({ alert: loaded }: { alert?: Alert }) {
         </label>
         <p id={flexibleHintId} className={styles.muted}>
           {NEARBY_DAYS} gün öncesine ve sonrasına kadar bakarız{values.returnDate && ", kalış süren aynı kalır"}. Fiyatları
-          alarmın içinde gösteririz, bunlar için mail göndermeyiz.
+          alarmın içinde gösteririz, bunlar için bildirim göndermeyiz.
         </p>
       </div>
       <TextField

@@ -2,7 +2,7 @@ import type { SessionUser } from "@flight-radar/shared";
 import { api } from "../../app/api.ts";
 import { errorCode } from "../../app/errorMessage.ts";
 
-export type Session = { user: SessionUser } | null;
+export type Session = { user: SessionUser; session: { id: string } } | null;
 export type Account = { id: string; providerId: "credential" | "google" };
 
 type Credentials = { email: string; password: string };

@@ -2,6 +2,7 @@ import { errorMessage } from "../../app/errorMessage.ts";
 import { LoadError } from "../../components/LoadError.tsx";
 import { Loading } from "../../components/Loading.tsx";
 import { Notice } from "../../components/Notice.tsx";
+import { PushToggle } from "./PushToggle.tsx";
 import { useGetNotificationsQuery, useUpdateNotificationsMutation } from "./profileApi.ts";
 import { Section } from "../../components/Section.tsx";
 import styles from "../../components/Toggle.module.scss";
@@ -31,6 +32,7 @@ export function NotificationSection() {
         <Loading />
       )}
       {updateError && <Notice tone="error">{errorMessage(updateError)}</Notice>}
+      {data?.pushKey && <PushToggle pushKey={data.pushKey} />}
     </Section>
   );
 }

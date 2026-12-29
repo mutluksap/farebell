@@ -18,8 +18,8 @@ afterEach(() => {
 });
 
 const provider = fakeProvider("one");
-const sendPending = vi.fn(async () => {});
-const create = () => createFirstChecks({ db: {} as Db, providers: [provider], minDropPercent: 2, sendPending });
+const sendNews = vi.fn(async () => {});
+const create = () => createFirstChecks({ db: {} as Db, providers: [provider], minDropPercent: 2, sendNews });
 const checked = () => check.mock.calls.map(([, queryId]) => queryId);
 
 it("checks one after another, also after a failure, and ends the session each time", async () => {
@@ -39,7 +39,7 @@ it("checks one after another, also after a failure, and ends the session each ti
 });
 
 it("sends the mail right away when the first price is already at the target", async () => {
-  sendPending.mockClear();
+  sendNews.mockClear();
   check.mockResolvedValueOnce({ status: "ok", searches: 2, notifications: 1 });
   check.mockResolvedValue({ status: "ok", searches: 1, notifications: 0 });
   provider.closed = 0;
@@ -47,7 +47,7 @@ it("sends the mail right away when the first price is already at the target", as
   add("a");
   add("b");
   await vi.waitFor(() => expect(provider.closed).toBe(2));
-  expect(sendPending).toHaveBeenCalledTimes(1);
+  expect(sendNews).toHaveBeenCalledTimes(1);
 });
 
 it("leaves the rest to the hourly job when too many wait", async () => {

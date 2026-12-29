@@ -7,6 +7,7 @@ const meMessages: Record<MeError, string> = {
   password_required: "Devam etmek için şifreni yaz.",
   invalid_password: "Şifre yanlış.",
   sign_in_again: "Güvenlik için çıkış yapıp yeniden giriş yap, sonra tekrar dene.",
+  push_failed: "Deneme bildirimi gönderilemedi. Biraz sonra tekrar dene.",
 };
 
 export const alertMessages: Record<Exclude<AlertError, MeError>, string> = {

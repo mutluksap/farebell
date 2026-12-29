@@ -2,7 +2,7 @@
   "id": "/",
   "name": "Uçuş Fiyat Alarmı",
   "short_name": "Uçuş Alarmı",
-  "description": "Uçak bileti ucuzlayınca mail atar.",
+  "description": "Uçak bileti ucuzlayınca haber verir.",
   "lang": "tr",
   "start_url": "/",
   "scope": "/",

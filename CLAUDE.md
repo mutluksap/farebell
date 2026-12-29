@@ -18,7 +18,7 @@ Ayrıntılı plan: PROJE_PLANI.md. Göreve başlamadan ilgili bölümü oku.
 - Gizli bilgiler yalnızca .env ve Railway'de.
 - Planda olmayan özellik veya paket eklemeden önce sor.
 - Uçuş verisi yalnızca Enuygun ve Kiwi MCP sunucularından. Google Flights kazıma yok.
-- Ücretli API yok. Tek bildirim kanalı mail, WhatsApp ve SMS kapsam dışı.
+- Ücretli API yok. Bildirim kanalları mail ve telefon bildirimi (Web Push), WhatsApp ve SMS kapsam dışı.
 - SMTP kullanma, Resend HTTPS API kullan.
 
 ## Durum
