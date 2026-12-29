@@ -22,6 +22,7 @@ Railway'in PostgreSQL 18 şablonu. Yeniden kurarken projede **Create → Databas
 | Variables | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Google Cloud Console'daki OAuth istemcisi. İsteğe bağlı: ikisi de yoksa Google düğmesi görünmez, ikisi girildikten sonra yeni bir derleme gerekir (düğme derlemede açılır) |
 | Variables | `RESEND_API_KEY`, `EMAIL_FROM` | Resend anahtarı ve gönderen adresi. Resend'de kendi alan adın doğrulanana kadar mailler yalnızca Resend hesabının sahibine gider |
 | Variables | `FLIGHT_PROVIDERS` | `enuygun` (Kiwi için `docs/fiyat-kaynagi.md`, "Kiwi açılmadan önce"). Yeni alarmın ilk fiyatı için, `price-cron` ile aynı olmalı |
+| Settings | Replicas | 1 (varsayılan). Hız sınırlarının sayaçları ve ilk fiyat sırası bellekte tutulur, kopya sayısı artarsa ikisi de bozulur |
 | Settings → Networking | Generate Domain | Yukarıdaki adres böyle alındı |
 
 `Postgres`, veritabanı servisinin paneldeki adıdır, farklıysa değiştir. `NODE_ENV` ve `PORT` değerlerini Railway kendisi verir. Google dışındaki değişkenlerden biri eksikse sunucu açılmaz ve eski sürüm yayında kalır. Sürüm değişirken `pnpm start` içindeki `exec`, kapatma sinyalinin Node'a ulaşmasını sağlar, silme. Root Directory, Build Command ve Start Command boş kalır.

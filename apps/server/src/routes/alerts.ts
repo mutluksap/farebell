@@ -7,18 +7,23 @@ import { findDueNearby } from "../alerts/nearby.ts";
 import type { Auth } from "../auth/auth.ts";
 import { requireSession, requireVerifiedEmail } from "../auth/session.ts";
 import type { Db } from "../db/client.ts";
+import { HOUR_MS, limitPerUser } from "../rate-limit.ts";
 
 interface Options {
   auth: Auth;
   db: Db;
   firstChecks: FirstChecks;
+  maxSavesPerHour?: number;
 }
 
 type WithId = { Params: { id: string } };
 
 /** Every function in alerts.ts takes the user's id, so nobody reaches an alert that is not theirs. */
-export async function alertRoutes(app: FastifyInstance, { auth, db, firstChecks }: Options) {
+export async function alertRoutes(app: FastifyInstance, { auth, db, firstChecks, maxSavesPerHour = 30 }: Options) {
   const fail = (reply: FastifyReply, status: number, error: AlertError) => reply.code(status).send({ error });
+
+  /** Creating and changing count together: both can start up to seven searches. */
+  const limitSaves = limitPerUser(maxSavesPerHour, HOUR_MS);
 
   /** The alert as it was saved. Its prices are looked up in the background. */
   async function loadAndCheck(userId: string, { id, queryId }: { id: string; queryId?: string }) {
@@ -37,7 +42,7 @@ export async function alertRoutes(app: FastifyInstance, { auth, db, firstChecks 
 
   app.get("/api/alerts", (request) => findAlerts(db, request.user.id));
 
-  app.post("/api/alerts", { preHandler: requireVerifiedEmail }, async (request, reply) => {
+  app.post("/api/alerts", { preHandler: [requireVerifiedEmail, limitSaves] }, async (request, reply) => {
     const input = alertInputSchema.safeParse(request.body);
     if (!input.success) return fail(reply, 400, "invalid_input");
     const saved = await createAlert(db, request.user.id, input.data);
@@ -50,7 +55,7 @@ export async function alertRoutes(app: FastifyInstance, { auth, db, firstChecks 
     return alert ?? fail(reply, 404, "not_found");
   });
 
-  app.patch<WithId>("/api/alerts/:id", async (request, reply) => {
+  app.patch<WithId>("/api/alerts/:id", { preHandler: limitSaves }, async (request, reply) => {
     const update = alertUpdateSchema.safeParse(request.body);
     if (!update.success) return fail(reply, 400, "invalid_input");
     const saved = await updateAlert(db, request.user.id, request.params.id, update.data);

@@ -4,7 +4,8 @@ import { afterAll, afterEach, beforeAll, beforeEach, expect, it, vi } from "vite
 import { alerts, emailUsage, notifications, priceQueries, priceSnapshots, user } from "../db/schema.ts";
 import { APP_URL, createTestDatabase, describeWithDb, inDays, SECRET, testLeg } from "../test-server.ts";
 import { type EmailMessage, EmailRefusedError, type SendEmail } from "./email.ts";
-import { countEmail, sendPending } from "./send-pending.ts";
+import { countEmail } from "./quota.ts";
+import { sendPending } from "./send-pending.ts";
 
 describeWithDb("sendPending", () => {
   let database: Awaited<ReturnType<typeof createTestDatabase>>;

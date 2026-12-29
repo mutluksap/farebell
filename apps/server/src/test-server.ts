@@ -86,7 +86,11 @@ export function fakeProvider(name: string, answers: (number | null | Error)[] = 
 }
 
 /** Runs the real app against its own throwaway database. */
-export async function startTestServer(env: Partial<AuthEnv> = {}, providers: FlightPriceProvider[] = []) {
+export async function startTestServer(
+  env: Partial<AuthEnv> = {},
+  providers: FlightPriceProvider[] = [],
+  maxAlertSavesPerHour = Infinity,
+) {
   const { db, pool, drop } = await createTestDatabase();
   const emails: EmailMessage[] = [];
   const sendEmail: SendEmail = async (message) => {
@@ -102,6 +106,7 @@ export async function startTestServer(env: Partial<AuthEnv> = {}, providers: Fli
       BETTER_AUTH_SECRET: SECRET,
       GOOGLE_CLIENT_ID: "google-client-id",
       GOOGLE_CLIENT_SECRET: "google-client-secret",
+      EMAIL_DAILY_LIMIT: 100,
       ...env,
     },
     sendEmail,
@@ -113,7 +118,7 @@ export async function startTestServer(env: Partial<AuthEnv> = {}, providers: Fli
     minDropPercent: 2,
     sendPending: () => sendPending({ db, pool, env: mailEnv, sendEmail }),
   });
-  const app = buildApp({ db, auth, authUrl: AUTH_URL, firstChecks, secret: SECRET });
+  const app = buildApp({ db, auth, authUrl: AUTH_URL, firstChecks, secret: SECRET, maxAlertSavesPerHour });
 
   return {
     app,

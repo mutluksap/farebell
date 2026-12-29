@@ -224,6 +224,7 @@ Notlar:
 - Ücretsiz plan: ayda 3.000, **günde 100** mail, 3 alan adı.
 - Gerçek kullanıcılara göndermek için alan adı doğrulanmalı (DNS kaydı).
 - Günlük kotanın 20'si doğrulama ve şifre sıfırlama maillerine ayrılır. Fiyat bildirimleri 80'de durur, kalanlar sonraki güne `pending` olarak bekler. Gün, Resend'de olduğu gibi UTC'ye göre değişir.
+- Doğrulama ve şifre sıfırlama mailleri de günlük kotanın yarısında (50) durur, böylece kayıt denemeleri fiyat maillerini durduramaz. O gün yeni kayıt, doğrulama ve şifre sıfırlama isteği "yarın tekrar dene" yanıtı alır.
 - Gönderilemeyen mail sonraki turlarda yeniden denenir. Yanıtı kaybolan mail gitmiş olabilir, bu yüzden aynı `Idempotency-Key` (`email_key`) ile ve başka haber eklenmeden tekrarlanır, ikinci kez ulaşmaz.
 - Beklerken anlamı kalmayan bildirim gönderilmez, nedeni `error` alanına yazılır: `newer_price` (aynı alarmın daha yeni fiyatı var), `alert_stopped`, `emails_off`, `search_changed`, `target_changed`, `too_old` (48 saatten eski. `email_key` varsa 23 saat, çünkü Resend anahtarı 24 saat tutar).
 - Mailde rota, tarih, uçuşun kalkış ve varış saati, yeni ve eski fiyat, düşüş yüzdesi, satın alma linki, "Google Flights'ta karşılaştır" linki, alarmı durdurma linki ve `List-Unsubscribe` başlığı bulunur.
@@ -275,6 +276,15 @@ Auth uçları `/api/auth/*` altında Better Auth tarafından sağlanır. Diğerl
 | GET | `/api/health` | Railway sağlık kontrolü |
 
 Her uçta: Zod ile giriş doğrulama, oturum kontrolü, kaydın o kullanıcıya ait olduğunun kontrolü. Oturum istemeyenler yalnızca `/api/health` ve `/api/email/unsubscribe`.
+
+**Hız sınırları.** Aşan istek 429 alır, arayüz ne kadar bekleneceğini yazar. Sayaçlar bellektedir, bu yüzden `web` tek kopya çalışır ve yeni yayında sayım baştan başlar. IP sınırlarında süre, kabul edilen son istekten başlar (Better Auth böyle sayar).
+
+| İstek | Sınır | Kime göre |
+|---|---|---|
+| Giriş, şifre değiştirme | 10 dakikada 10 | IP |
+| Hesap silme (şifre sorar) | 10 dakikada 10 | Kullanıcı |
+| Kayıt, doğrulama maili, şifre sıfırlama maili | Her biri saatte 5 | IP, ayrıca mail adresi |
+| Alarm oluşturma ve düzenleme toplam | Saatte 30 | Kullanıcı |
 
 ---
 

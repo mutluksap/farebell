@@ -37,6 +37,13 @@ describeWithDb("/api/me", () => {
     expect((await other.get("/api/me/notifications")).json()).toEqual({ emailAlertsEnabled: true });
   });
 
+  it("does not let a session guess the password without end", async () => {
+    const { browser, id } = await signedUp("guessed@example.com");
+    for (let i = 0; i < 10; i++) expect((await browser.delete("/api/me", { password: `wrong-guess-${i}` })).statusCode).toBe(400);
+    expect((await browser.delete("/api/me", { password: "correct-horse" })).statusCode).toBe(429);
+    expect(await server.db.$count(user, eq(user.id, id))).toBe(1);
+  });
+
   it("refuses invalid settings and changes nothing else", async () => {
     const { browser } = await signedUp("invalid@example.com");
     expect((await browser.patch("/api/me/notifications", { emailAlertsEnabled: "no" })).json()).toEqual({ error: "invalid_input" });

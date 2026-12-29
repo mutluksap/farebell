@@ -335,3 +335,31 @@ describeWithDb("/api/alerts", () => {
     expect(list).toEqual([newer, older]);
   });
 });
+
+describeWithDb("the limit on saving alerts", () => {
+  let server: TestServer;
+  beforeAll(async () => {
+    server = await startTestServer({}, [], 3);
+  });
+  afterAll(() => server.stop());
+
+  it("counts new and changed alerts of a user together, and nothing else", async () => {
+    const ayse = await server.browser().signUpVerified(server, "ayse@example.com");
+    const { id } = (await ayse.post("/api/alerts", alertInput)).json();
+    expect((await ayse.patch(`/api/alerts/${id}`, { flexibleDates: true })).statusCode).toBe(200);
+    expect((await ayse.post("/api/alerts", alertInput)).statusCode).toBe(201);
+
+    for (const refused of [
+      await ayse.post("/api/alerts", alertInput),
+      await ayse.patch(`/api/alerts/${id}`, { adults: 3 }),
+    ]) {
+      expect([refused.statusCode, refused.json()]).toEqual([429, { error: "too_many_requests" }]);
+      expect(Number(refused.headers["x-retry-after"])).toBeGreaterThan(3500);
+    }
+    expect((await ayse.get("/api/alerts")).json()).toHaveLength(2);
+    expect((await ayse.delete(`/api/alerts/${id}`)).statusCode).toBe(204);
+
+    const bora = await server.browser().signUpVerified(server, "bora@example.com");
+    expect((await bora.post("/api/alerts", alertInput)).statusCode).toBe(201);
+  });
+});

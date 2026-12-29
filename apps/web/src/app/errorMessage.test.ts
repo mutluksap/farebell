@@ -7,6 +7,7 @@ const fallback = errorMessage(undefined);
 it("translates Better Auth codes", () => {
   const error = { status: 401, data: { code: "INVALID_EMAIL_OR_PASSWORD", message: "Invalid" } };
   expect(errorMessage(error)).toBe("E-posta veya şifre yanlış.");
+  expect(errorMessage({ status: 503, data: { code: "DAILY_EMAILS_USED" } })).toContain("Yarın tekrar dene");
 });
 
 it("translates every error of our own endpoints", () => {
@@ -17,6 +18,7 @@ it("translates every error of our own endpoints", () => {
 
 it("tells how long to wait after too many attempts", () => {
   expect(errorMessage({ status: 429, data: { retryAfter: 30 } })).toContain("30 saniye");
+  expect(errorMessage({ status: 429, data: { retryAfter: 3541 } })).toContain("60 dakika");
   expect(errorMessage({ status: 429, data: { retryAfter: 0 } })).toContain("Biraz sonra");
 });
 

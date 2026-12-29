@@ -1,6 +1,7 @@
 import { eq } from "drizzle-orm";
 import { afterAll, afterEach, beforeAll, expect, it, vi } from "vitest";
-import { account, user } from "../db/schema.ts";
+import { account, emailUsage, user } from "../db/schema.ts";
+import { alertEmailsLeft, countEmail } from "../notifications/quota.ts";
 import { alertInput, APP_URL, describeWithDb, startTestServer, type TestServer } from "../test-server.ts";
 
 describeWithDb("auth", () => {
@@ -54,6 +55,12 @@ describeWithDb("auth", () => {
 
     expect((await browser.verify(server.emailedLink("verify@example.com"))).statusCode).toBe(200);
     expect((await browser.post("/api/alerts", alertInput)).statusCode).toBe(201);
+  });
+
+  it("has no other address where a session can try passwords", async () => {
+    const browser = server.browser();
+    await browser.signUp("session@example.com");
+    expect((await browser.post("/api/auth/verify-password", { password: "correct-horse" })).statusCode).toBe(404);
   });
 
   it("refuses a wrong password, a taken address and a short password", async () => {
@@ -203,6 +210,67 @@ describeWithDb("auth", () => {
   });
 });
 
+describeWithDb("limits on account mails", () => {
+  let server: TestServer;
+  beforeAll(async () => {
+    server = await startTestServer();
+  });
+  afterAll(() => server.stop());
+
+  const sentTo = (address: string) => server.emails.filter(({ to }) => to === address).length;
+
+  const ask = (path: string, email: unknown) => server.browser().post(`/api/auth/${path}`, { email });
+
+  it.each(["send-verification-email", "request-password-reset"])("sends an address five mails an hour at most: %s", async (path) => {
+    const email = `${path}@example.com`;
+    await server.browser().signUp(email);
+    for (let i = 0; i < 4; i++) expect((await ask(path, email)).statusCode).toBe(200);
+    expect((await ask(path, email.toUpperCase())).statusCode).toBe(200);
+
+    const refused = await ask(path, email);
+    expect(refused.statusCode).toBe(429);
+    expect(Number(refused.headers["x-retry-after"])).toBeGreaterThan(3500);
+    expect(sentTo(email)).toBe(1 + 5);
+    expect((await ask(path, "calm@example.com")).statusCode).toBe(200);
+  });
+
+  it("does not let a stranger use up someone's password mails without sending any", async () => {
+    await server.browser().signUpVerified(server, "victim@example.com");
+    for (let i = 0; i < 6; i++) {
+      await ask("send-verification-email", "victim@example.com");
+      await ask("sign-up/email", "victim@example.com");
+    }
+    expect(sentTo("victim@example.com")).toBe(1);
+    expect((await ask("request-password-reset", "victim@example.com")).statusCode).toBe(200);
+    expect(sentTo("victim@example.com")).toBe(2);
+  });
+
+  it("leaves a body without a usable address to Better Auth", async () => {
+    for (let i = 0; i < 6; i++) expect((await ask("request-password-reset", { toString: 1, valueOf: 1 })).statusCode).toBe(400);
+  });
+
+  it("does not tell whether an address has an account", async () => {
+    for (let i = 0; i < 5; i++) expect((await ask("request-password-reset", "stranger@example.com")).statusCode).toBe(200);
+    expect((await ask("request-password-reset", "stranger@example.com")).statusCode).toBe(429);
+    expect(sentTo("stranger@example.com")).toBe(0);
+  });
+
+  it("keeps half of the daily quota for the price mails", async () => {
+    await server.browser().signUp("early@example.com");
+    for (let i = 0; i < 50; i++) await countEmail(server.db, "authCount");
+    expect(await alertEmailsLeft(server.db, { EMAIL_DAILY_LIMIT: 100, EMAIL_RESERVED_FOR_AUTH: 20 })).toBe(50);
+
+    vi.spyOn(console, "error").mockReturnValue();
+    const refused = await server.browser().signUp("late@example.com");
+    expect([refused.statusCode, refused.json().code]).toEqual([503, "DAILY_EMAILS_USED"]);
+    expect(await server.db.$count(user, eq(user.email, "late@example.com"))).toBe(0);
+    expect((await server.browser().signIn("early@example.com")).statusCode).toBe(200);
+
+    await server.db.delete(emailUsage);
+    expect((await server.browser().signUp("late@example.com")).statusCode).toBe(200);
+  });
+});
+
 describeWithDb("auth in production", () => {
   let server: TestServer;
   beforeAll(async () => {
@@ -210,15 +278,26 @@ describeWithDb("auth in production", () => {
   });
   afterAll(() => server.stop());
 
+  const from = (ip: string, forwardedFor = ip) => {
+    const browser = server.browser();
+    browser.headers = { origin: "https://app.example", "x-real-ip": ip, "x-forwarded-for": forwardedFor };
+    return browser;
+  };
+
   it("limits sign-in attempts per client, not for everyone at once", async () => {
-    const attempt = async (ip: string, forwardedFor: string) => {
-      const browser = server.browser();
-      browser.headers = { origin: "https://app.example", "x-real-ip": ip, "x-forwarded-for": forwardedFor };
-      return (await browser.signIn("nobody@example.com")).statusCode;
-    };
-    expect([await attempt("203.0.113.1", "1.1.1.1"), await attempt("203.0.113.1", "2.2.2.2"), await attempt("203.0.113.1", "3.3.3.3")]).toEqual([401, 401, 401]);
-    expect(await attempt("203.0.113.1", "4.4.4.4")).toBe(429);
+    const attempt = async (ip: string, forwardedFor: string) =>
+      (await from(ip, forwardedFor).signIn("nobody@example.com")).statusCode;
+    for (let i = 1; i <= 10; i++) expect(await attempt("203.0.113.1", `1.1.1.${i}`)).toBe(401);
+    expect(await attempt("203.0.113.1", "1.1.1.11")).toBe(429);
     expect(await attempt("203.0.113.2", "1.1.1.1")).toBe(401);
+  });
+
+  it("limits sign-ups per client for an hour", async () => {
+    for (let i = 1; i <= 5; i++) expect((await from("203.0.113.3").signUp(`many${i}@example.com`)).statusCode).toBe(200);
+    const refused = await from("203.0.113.3").signUp("many6@example.com");
+    expect(refused.statusCode).toBe(429);
+    expect(Number(refused.headers["x-retry-after"])).toBeGreaterThan(3500);
+    expect((await from("203.0.113.4").signUp("many6@example.com")).statusCode).toBe(200);
   });
 
   it("marks session cookies as secure and out of reach of scripts", async () => {

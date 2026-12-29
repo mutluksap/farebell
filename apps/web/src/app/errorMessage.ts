@@ -31,6 +31,7 @@ const authMessages: Record<string, string> = {
   USER_NOT_FOUND: "Bu bağlantıya ait bir hesap bulunamadı.",
   INVALID_USER: "Bu bağlantı, açık olan hesaba ait değil.",
   EMAIL_ALREADY_VERIFIED: "E-postan zaten doğrulanmış.",
+  DAILY_EMAILS_USED: "Bugün gönderebileceğimiz mail sayısı doldu. Yarın tekrar dene.",
   PROVIDER_NOT_FOUND: "Google ile giriş şu an kullanılamıyor.",
 };
 
@@ -46,7 +47,8 @@ export function errorMessage(error: unknown): string {
   const { status, data } = (error ?? {}) as { status?: unknown; data?: { retryAfter?: number } };
 
   if (status === 429) {
-    const wait = data?.retryAfter ? `${data.retryAfter} saniye` : "Biraz";
+    const seconds = data?.retryAfter;
+    const wait = !seconds ? "Biraz" : seconds < 60 ? `${seconds} saniye` : `${Math.ceil(seconds / 60)} dakika`;
     return `Çok fazla deneme yaptın. ${wait} sonra tekrar dene.`;
   }
   if (status === "FETCH_ERROR" || status === "TIMEOUT_ERROR") {

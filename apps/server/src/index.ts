@@ -6,7 +6,8 @@ import { createDb } from "./db/client.ts";
 import { loadEnv } from "./env.ts";
 import { createProviders } from "./providers/create-providers.ts";
 import { createEmailSender, type SendEmail } from "./notifications/email.ts";
-import { countEmail, sendPending } from "./notifications/send-pending.ts";
+import { countEmail } from "./notifications/quota.ts";
+import { sendPending } from "./notifications/send-pending.ts";
 
 const env = loadEnv();
 const { pool, db } = createDb(env.DATABASE_URL);

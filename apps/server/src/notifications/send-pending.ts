@@ -4,11 +4,12 @@ import { and, asc, eq, inArray, sql } from "drizzle-orm";
 import type pg from "pg";
 import { takeLock } from "../db/advisory-lock.ts";
 import type { Db } from "../db/client.ts";
-import { alerts, emailUsage, notifications, priceQueries, priceSnapshots, user } from "../db/schema.ts";
+import { alerts, notifications, priceQueries, priceSnapshots, user } from "../db/schema.ts";
 import type { Env } from "../env.ts";
 import { describeError } from "../log.ts";
 import { EmailRefusedError, maskEmail, type SendEmail } from "./email.ts";
 import { priceEmail, type PriceNews } from "./price-email.ts";
+import { alertEmailsLeft, countEmail } from "./quota.ts";
 
 const HOUR_MS = 60 * 60 * 1000;
 const MAX_AGE_MS = 48 * HOUR_MS; // long enough for tomorrow's quota
@@ -119,21 +120,4 @@ function outdated({ notification, alert, query, emailAlertsEnabled }: Row): stri
   if (createdAt < alert.createdAt) return "search_changed";
   if (alert.targetPriceTotal !== null && priceTotal > alert.targetPriceTotal) return "target_changed";
   return Date.now() - createdAt.getTime() > (emailKey ? MAX_AGE_WITH_KEY_MS : MAX_AGE_MS) ? "too_old" : null;
-}
-
-/** The quota of Resend follows the day in UTC. */
-const today = (): string => new Date().toISOString().slice(0, 10);
-
-export async function countEmail(db: Pick<Db, "insert">, kind: "authCount" | "alertCount"): Promise<void> {
-  await db
-    .insert(emailUsage)
-    .values({ day: today(), [kind]: 1 })
-    .onConflictDoUpdate({ target: emailUsage.day, set: { [kind]: sql`${emailUsage[kind]} + 1` } });
-}
-
-/** Price mails leave a part of the daily quota to the verification and password mails. */
-async function alertEmailsLeft(db: Db, env: SendOptions["env"]): Promise<number> {
-  const [usage] = await db.select().from(emailUsage).where(eq(emailUsage.day, today()));
-  const { authCount = 0, alertCount = 0 } = usage ?? {};
-  return env.EMAIL_DAILY_LIMIT - Math.max(env.EMAIL_RESERVED_FOR_AUTH, authCount) - alertCount;
 }

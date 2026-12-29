@@ -7,6 +7,7 @@ import type { Auth } from "../auth/auth.ts";
 import { requireSession } from "../auth/session.ts";
 import type { Db } from "../db/client.ts";
 import { account, user } from "../db/schema.ts";
+import { limitPerUser, MINUTE_MS } from "../rate-limit.ts";
 
 const DELETE_ERRORS: Record<string, [status: number, error: MeError]> = {
   INVALID_PASSWORD: [400, "invalid_password"],
@@ -29,7 +30,8 @@ export async function meRoutes(app: FastifyInstance, { auth, db }: { auth: Auth;
     return input.data;
   });
 
-  app.delete("/api/me", async (request, reply) => {
+  // Asks for the password, so it must not be a way around the limit on sign-ins.
+  app.delete("/api/me", { preHandler: limitPerUser(10, 10 * MINUTE_MS) }, async (request, reply) => {
     const input = deleteAccountSchema.safeParse(request.body ?? {});
     if (!input.success) return fail(reply, 400, "invalid_input");
 

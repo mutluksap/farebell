@@ -19,11 +19,12 @@ interface AppOptions {
   authUrl: string;
   firstChecks: FirstChecks;
   secret: string; // signs the links in price mails
+  maxAlertSavesPerHour?: number;
   webRoot?: string; // built web app, served only in production
   logger?: boolean;
 }
 
-export function buildApp({ db, auth, authUrl, firstChecks, secret, webRoot, logger = false }: AppOptions) {
+export function buildApp({ db, auth, authUrl, firstChecks, secret, maxAlertSavesPerHour, webRoot, logger = false }: AppOptions) {
   const serializers = {
     req: ({ method, url, host }: FastifyRequest) => ({ method, url: loggableUrl(url), host }),
   };
@@ -39,7 +40,7 @@ export function buildApp({ db, auth, authUrl, firstChecks, secret, webRoot, logg
   app.register(authRoutes, { auth, baseUrl: authUrl });
   app.register(meRoutes, { auth, db });
   app.register(airportRoutes, { auth });
-  app.register(alertRoutes, { auth, db, firstChecks });
+  app.register(alertRoutes, { auth, db, firstChecks, maxSavesPerHour: maxAlertSavesPerHour });
   app.register(emailRoutes, { db, secret });
 
   if (webRoot) {

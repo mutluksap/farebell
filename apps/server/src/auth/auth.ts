@@ -1,18 +1,33 @@
 import { PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH } from "@flight-radar/shared";
 import { betterAuth } from "better-auth";
-import { APIError } from "better-auth/api";
+import { APIError, createAuthMiddleware } from "better-auth/api";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
 import type { Db } from "../db/client.ts";
 import * as schema from "../db/auth-schema.ts";
 import type { Env } from "../env.ts";
 import { describeError } from "../log.ts";
 import { type EmailMessage, maskEmail, type SendEmail } from "../notifications/email.ts";
+import { authEmailsLeft } from "../notifications/quota.ts";
+import { createRateLimit, HOUR_MS } from "../rate-limit.ts";
 import { passwordResetEmail, verificationEmail } from "./emails.ts";
 
 export type AuthEnv = Pick<
   Env,
-  "NODE_ENV" | "APP_URL" | "BETTER_AUTH_URL" | "BETTER_AUTH_SECRET" | "GOOGLE_CLIENT_ID" | "GOOGLE_CLIENT_SECRET"
+  | "NODE_ENV"
+  | "APP_URL"
+  | "BETTER_AUTH_URL"
+  | "BETTER_AUTH_SECRET"
+  | "GOOGLE_CLIENT_ID"
+  | "GOOGLE_CLIENT_SECRET"
+  | "EMAIL_DAILY_LIMIT"
 >;
+
+// Better Auth counts these per client address, in seconds. Anyone can call them without an account.
+const PASSWORD_ATTEMPTS = { window: 10 * 60, max: 10 };
+const EMAIL_REQUESTS = { window: 60 * 60, max: 5 };
+
+/** Requests that send a mail to the address in their body. */
+const EMAIL_PATHS = ["/sign-up/email", "/send-verification-email", "/request-password-reset"];
 
 export function createAuth({ db, env, sendEmail }: { db: Db; env: AuthEnv; sendEmail: SendEmail }) {
   // Not awaited: the response time must not reveal whether an address has an account.
@@ -21,6 +36,19 @@ export function createAuth({ db, env, sendEmail }: { db: Db; env: AuthEnv; sendE
       console.error(`Auth email to ${maskEmail(message.to)} failed: ${describeError(error)}`),
     );
   };
+
+  const countRequest = createRateLimit(5, HOUR_MS);
+  const limitEmails = createAuthMiddleware(async ({ path, body }) => {
+    if (!EMAIL_PATHS.includes(path) || typeof body?.email !== "string") return;
+    // Counted before looking for an account, so the answer does not tell whether there is one. Each path has
+    // its own count: otherwise requests that send nothing could keep someone from resetting their password.
+    const wait = countRequest(`${path} ${body.email.toLowerCase()}`);
+    if (wait) throw new APIError("TOO_MANY_REQUESTS", { message: "Too many emails" }, { "x-retry-after": String(wait) });
+    if ((await authEmailsLeft(db, env)) <= 0) {
+      console.error("Auth email refused: the daily share is used up");
+      throw new APIError("SERVICE_UNAVAILABLE", { code: "DAILY_EMAILS_USED" });
+    }
+  });
 
   const { GOOGLE_CLIENT_ID: clientId, GOOGLE_CLIENT_SECRET: clientSecret } = env;
 
@@ -60,7 +88,8 @@ export function createAuth({ db, env, sendEmail }: { db: Db; env: AuthEnv; sendE
       deleteUser: { enabled: true },
     },
     // Deletion goes through DELETE /api/me, which always asks for the password if there is one.
-    disabledPaths: ["/delete-user", "/delete-user/callback"],
+    // Checking a password is not used, and would be a way around the limits on password attempts.
+    disabledPaths: ["/delete-user", "/delete-user/callback", "/verify-password"],
     // Better Auth prints unexpected errors as they are. Pass them on to the error handler in app.ts.
     onAPIError: { throw: true },
     logger: {
@@ -70,7 +99,15 @@ export function createAuth({ db, env, sendEmail }: { db: Db; env: AuthEnv; sendE
         console[level](`Better Auth: ${parts.join(" ")}`);
       },
     },
-    rateLimit: { enabled: env.NODE_ENV === "production" },
+    rateLimit: {
+      enabled: env.NODE_ENV === "production",
+      customRules: {
+        "/sign-in/email": PASSWORD_ATTEMPTS,
+        "/change-password": PASSWORD_ATTEMPTS,
+        ...Object.fromEntries(EMAIL_PATHS.map((path) => [path, EMAIL_REQUESTS])),
+      },
+    },
+    hooks: { before: limitEmails },
     advanced: {
       // Better Auth turns this check off when NODE_ENV is "test". Keep tests as strict as production.
       disableOriginCheck: false,
