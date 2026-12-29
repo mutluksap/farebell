@@ -30,7 +30,7 @@ Bu dosya Claude Code için hazırlandı. Repo köküne konur ve projenin tek kay
 
 | Konu | Karar | Gerekçe |
 |---|---|---|
-| Frontend | React, TypeScript, Vite, Redux Toolkit (RTK Query), SCSS Modules | İstenen React yapısı |
+| Frontend | React, TypeScript, Vite, Redux Toolkit (RTK Query), react-router, SCSS Modules | İstenen React yapısı |
 | Backend | Node.js, Fastify, TypeScript | Frontend ile ortak tipler, tek dil |
 | Veritabanı | Railway PostgreSQL, Drizzle ORM | Yalnızca `DATABASE_URL` ile bağlanır, başka sunucuya taşınabilir |
 | Kimlik doğrulama | Better Auth: e-posta + şifre, Google OAuth | Kullanıcı ve oturumlar kendi veritabanımızda durur |
