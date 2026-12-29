@@ -21,9 +21,30 @@ Railway'in PostgreSQL 18 şablonu. Yeniden kurarken projede **Create → Databas
 | Variables | `BETTER_AUTH_SECRET` | En az 32 karakter rastgele değer, örneğin `openssl rand -base64 32` |
 | Variables | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Google Cloud Console'daki OAuth istemcisi |
 | Variables | `RESEND_API_KEY`, `EMAIL_FROM` | Resend anahtarı ve doğrulanmış alan adından gönderen adresi |
+| Variables | `FLIGHT_PROVIDERS` | `enuygun` (Kiwi için `docs/fiyat-kaynagi.md`, "Kiwi açılmadan önce"). Yeni alarmın ilk fiyatı için, `price-cron` ile aynı olmalı |
 | Settings → Networking | Generate Domain | Yukarıdaki adres böyle alındı |
 
 `Postgres`, veritabanı servisinin paneldeki adıdır, farklıysa değiştir. `NODE_ENV` ve `PORT` değerlerini Railway kendisi verir. Bu değişkenlerden biri eksikse sunucu açılmaz ve eski sürüm yayında kalır. Sürüm değişirken `pnpm start` içindeki `exec`, kapatma sinyalinin Node'a ulaşmasını sağlar, silme. Root Directory, Build Command ve Start Command boş kalır.
+
+## `price-cron`
+
+Saatlik fiyat kontrolü. Aynı repo ve `main` dalı, ayrı servis. `main`'e Faz 5 geçtikten sonra kurulur, alan adı verilmez.
+
+| Yer | Ayar | Değer |
+|---|---|---|
+| Settings → Deploy | Custom Start Command | `pnpm job:check-prices` |
+| Settings → Deploy | Cron Schedule | `0 * * * *` (UTC) |
+| Settings → Deploy | Restart Policy | Never |
+| Variables | `DATABASE_URL` | `${{Postgres.DATABASE_URL}}` |
+| Variables | `FLIGHT_PROVIDERS` | `web` ile aynı |
+
+Pre-deploy komutu yok, migration'ı `web` yapar. İsteğe bağlı değişkenler: `PROVIDER_MIN_INTERVAL_MS`, `MAX_QUERIES_PER_RUN`, `MIN_DROP_PERCENT` (iki serviste de aynı olmalı). Her tur sonunda tek satır özet yazar:
+
+```json
+{"message":"Prices checked","queries":5,"searches":7,"ok":4,"noFlights":0,"errors":1,"busy":0,"notifications":2,"stopped":[],"seconds":54}
+```
+
+`searches`, ikinci aramalar dahil kaynak başına arama sayısıdır, hatadan sonraki tek tekrar buna girmez. `stopped`, turda `service_busy` diyen kaynakları gösterir. Süreç en geç 58. dakikada kendini kapatır, çünkü Railway önceki tur bitmeden yenisini başlatmaz.
 
 ## Deploy sırası
 

@@ -18,7 +18,7 @@ Enuygun ana kaynak olarak kullanılacak. Yalnızca 24 saatlik link kontrolü aç
 |---|---|
 | Fiyat kişi başı mı, toplam mı? | `price` **tüm yolcuların toplamı**. 1 yolcu 3.209 TL, 2 yolcu 6.418 TL. 2+ yolcuda kişi başı ortalama ayrıca `price_per_passenger` alanında gelir. Ortalama yuvarlanmış olduğu için toplam ondan hesaplanmaz (1.481 × 2 ≠ 2.961). |
 | Gidiş-dönüş tek paket mi? | İkisi de olabilir, ama toplamı biz hesaplamıyoruz: iki örnekte de `round_trip.cheapest.formatted_price` en ucuz çiftin toplamı. `fare_type` IST-BER'de `combined` (paket), SAW-ADB'de `separate` (iki yön ayrı fiyatlanır) geldi. Paket 6.981 TL, aynı iki uçuş ayrı tek yön aranınca 3.209 + 3.818 = 7.027 TL. Dikkat: `combined` aramada `flights.departure[].price` de tek yönün değil, gidiş-dönüşün toplamıdır. |
-| Direkt uçuş filtresi var mı? | **Var:** `direct_flight: true`. IST-JFK'de 118 sonuç yerine 3 direkt uçuş döndü. Gidiş-dönüşle birlikte denenmedi. |
+| Direkt uçuş filtresi var mı? | **Var:** `direct_flight: true`. IST-JFK'de 118 sonuç yerine 3 direkt uçuş döndü. Gidiş-dönüşle birlikte de çalışıyor (29 Aralık). |
 | Para birimi hep TRY mi? | Bütün yanıtlarda `currency: "TRY"`. Para birimi seçen bir parametre yok, yanıtta yine de kontrol edilmeli. |
 | `IST` yalnızca İstanbul Havalimanı mı? | **Hayır, SAW dahil bütün İstanbul.** Sunucu `IST` değerini `ISTA`'ya çevirip `location_note` ile söylüyor. Yalnız IST için `origin: "İstanbul Havalimanı"` yazılır, yanıtta `search_params.origin: "IST"` görünür. `BER`, `AMS` ve `DUS` da aynı şekilde şehir sayılıyor. `SAW`, `ADB`, `ESB`, `AYT`, `LHR`, `JFK` tek havalimanı olarak kaldı. |
 | Link 24 saat sonra açılıyor mu? | Sunucuya göre sabit süre yok. İlk 45 dakikada aranan fiyatla açılır, sonra sayfa kendisi yeniden arar ve fiyat değişebilir. Uçuş satıştan kalktıysa arama sonuçları açılır. |
@@ -27,7 +27,7 @@ Enuygun ana kaynak olarak kullanılacak. Yalnızca 24 saatlik link kontrolü aç
 
 1. **Adres değişmiş.** `https://mcp.enuygun.com/mcp`, 308 ile kalıcı olarak `https://ai.enuygun.com/mcp` adresine yönleniyor. MCP istemcisi başka alan adına yönlendirmeyi izlemiyor, yani eski adresle bağlantı kurulamıyor.
 2. **Tek istek yetiyor.** Tek yönde ilk uçuş aramanın en ucuzudur. Sunucu mesajında yazıyor, iki rotada bütün sayfalar gezilerek doğrulandı (95 ve 25 uçuş). `limit: 1` aynı uçuşu yaklaşık 2 KB yanıtla veriyor. Listenin geri kalanı fiyat sırasında değildir.
-3. **Fiyat birkaç dakika içinde yaklaşık %3 oynayabiliyor.** 13:14–13:15 turunda dört yurt dışı aramanın en ucuz uçuşu, 13:32 ölçümünden %2,7–3,4 düşük geldi ([liste](#elle-karşılaştırma)). Aynı turda diğer uçuşlar bu yönde kaymadı, kimi daha pahalıydı. VF57 15 denemenin 14'ünde 3.209 TL, yalnız o turda 3.105 TL. Yurt içinde PC4110 9 denemenin 8'inde 1.458 TL, birinde 1.478 TL (%1,4). Nedeni bilinmiyor. Site yüksek olan fiyatları gösterdi, yani düşük fiyatla bildirim gitseydi yanlış olacaktı. Bu yüzden bildirimden önce fiyat ikinci kez aranır (plan Bölüm 5, adım 6). **Açık soru:** sapma oturuma mı, kısa bir zaman aralığına mı bağlı, bu veriden anlaşılmıyor. Zamana bağlıysa hemen yapılan ikinci arama da düşük fiyatı görebilir. Faz 5'te ölçülmeli.
+3. **Fiyat birkaç dakika içinde yaklaşık %3 oynayabiliyor.** 13:14–13:15 turunda dört yurt dışı aramanın en ucuz uçuşu, 13:32 ölçümünden %2,7–3,4 düşük geldi ([liste](#elle-karşılaştırma)). Aynı turda diğer uçuşlar bu yönde kaymadı, kimi daha pahalıydı. VF57 15 denemenin 14'ünde 3.209 TL, yalnız o turda 3.105 TL. Yurt içinde PC4110 9 denemenin 8'inde 1.458 TL, birinde 1.478 TL (%1,4). Nedeni bilinmiyor. Site yüksek olan fiyatları gösterdi, yani düşük fiyatla bildirim gitseydi yanlış olacaktı. Bu yüzden bildirimden önce fiyat ikinci kez aranır (plan Bölüm 5, adım 6). Sapma büyük olasılıkla oturuma bağlı ([Faz 5 ölçümü](#enuygun-3lük-oynama)).
 4. **Link aramayla aynı MCP oturumunda üretilmeli.** `flight_allocate` başka oturumdan eski `request_id` ile çağrılınca `no_flight_search` hatası verdi. Saatlik işte arama ve link aynı oturumda kalmalı.
 5. **Hata `isError` ile gelmiyor.** Uçuş yoksa `isError: false`, gövdede `success: false` ve `error_code: "no_results"` var. Bu `null` (uçuş yok) sayılır, diğer hata kodları `error`. Tek örnek görüldü (TJK-MQM) ve mesajı "API hatası: Uçuş araması başarısız oldu". Kod gerçek arama hatalarında da gelebilir, bu yüzden daha önce sonuç vermiş bir sorguda tek `no_results` yanıtına güvenilmemeli.
 6. **Yanıt yapısal değil.** `structuredContent` ve `outputSchema` yok, JSON metin bloğunun içinde geliyor. Fiyat `"3.209 TL"` biçiminde bir metin. Yalnız `flight_allocate` yanıtındaki `total_price.total` sayı.
@@ -68,6 +68,47 @@ Enuygun ana kaynak olarak kullanılacak. Yalnızca 24 saatlik link kontrolü aç
 - `IST` burada da SAW'ı kapsıyor. "İstanbul Havalimanı" yazmak da sonucu daraltmadı, kalkış havalimanı bizim tarafta süzülmeli.
 - Direkt filtre: `max_sector_stopovers: 0`. Uçuş yoksa `itineraries` boş dizi.
 - Satın alma linki arama yanıtında hazır (`bookingUrl`).
+
+## Faz 5 bulguları (29 Aralık 2026)
+
+### Enuygun: tek havalimanı seçmek
+
+Kod aynı zamanda şehir koduysa sunucu bütün şehri arıyor. En kötüsü `DXB`: en ucuz sonuç Şarika'dan (SHJ) geliyor. `search_params` nasıl anlaşıldığını gösterir: şehir "kod + A" (`BERA`), havalimanı yalın koddur (`BER`).
+
+- Tek havalimanına inen adlar denendi ve `providers/enuygun.ts` içindeki listeye yazıldı: IST, AMS, BCN, BER, BKK, BRU, CPH, DUS, DXB, FRA, HOU, OSL, SHA, WAW.
+- **Yeni ad denemeden eklenmez.** Ad araması benzerlikle çalışıyor: "Josep Tarradellas Barcelona-El Prat" Meksika'daki SJD'ye, "Frankfurt Main Havalimanı" ZRB'ye (tren garı) gitti ve yanlış bir `no_results` döndü.
+- `KUL` ve `MUC` için tek havalimanı veren ad bulunamadı, kodla aranıyor (en ucuz sonuçlar doğru havalimanındandı). Başka şehir kodları da olabilir.
+- Sunucunun hiç tanımadığı yerler var: `THR` (Tahran) `city_not_found` döndü. Bu alarmlar hep `error` olur.
+- Bu yüzden her yanıtta uçuşun havalimanları kontrol edilir. Tutmuyorsa fiyat yazılmaz, sorgu `error` olur ve logda `Got a flight SAW-SHJ for ISTA-DXB` görünür. Bu satır çıkarsa listeye ad eklenmeli.
+
+### Enuygun: %3'lük oynama
+
+28 dakika boyunca her 90 saniyede bir aynı arama hem açık duran bir oturumda hem yeni oturumda yapıldı (SAW-FRA, VF33):
+
+| Oturum | 3.183 TL | 3.079 TL (-%3,3) |
+|---|---|---|
+| Aynı oturum, 20 arama | 20 | 0 |
+| Her seferinde yeni oturum, 20 arama | 18 | 2 |
+
+Düşük fiyat iki kez, aynı oturumun 3 saniye önce yüksek fiyatı verdiği anda geldi. Aynı oturumda SAW-DUS (20 arama) ve SAW-ADB (10 arama) da hiç oynamadı. Yani **sapma zamana değil, büyük olasılıkla oturuma bağlı**: yeni oturumların kabaca onda biri yurt dışında %3 düşük fiyat görüyor. Örnek küçük, oran kesin değil. Faz 1'de bir turdaki dört yurt dışı aramanın birden düşük gelmesi de buna uyuyor.
+
+- Doğrulamanın yeni oturumda yapılması bu yüzden doğru: sahte düşüşün geçmesi için iki oturumun da düşük fiyat görmesi gerekir, kabaca yüzde bir.
+- Geçerse de kendini tekrarlamaz, çünkü `reference` o düşük fiyata iner.
+- Canlıda yine de sık görülürse `MIN_DROP_PERCENT` 4'e çıkarılabilir.
+
+### Kiwi
+
+- **Hata boş liste gibi geliyor:** `resultsCount: 0`, `itineraries: []` ve `error: "Something went wrong."`. Uçuş yok sayılmaz.
+- **Bu hata çok sık.** Aynı aramalar arka arkaya denendi: IST-BER 3/3 sonuç verdi, SAW-ADB gidiş-dönüş 0/3, SAW-AYT 0/3, uçuş olmayan TJK-MQM bazen hata bazen boş liste. Filtrelerle (`max_sector_stopovers`, `allow_self_transfer`) ilgisi bulunamadı.
+- `DXB` burada da SHJ'yi kapsıyor, sonuçlar bizim tarafta süzülüyor. En çok 15 sonuç geldiği için seçilen havalimanı listede hiç olmayabilir.
+
+### Kiwi açılmadan önce
+
+`KiwiProvider` hazır ve test edildi, ama `FLIGHT_PROVIDERS=enuygun,kiwi` yazmadan önce şunlar çözülmeli:
+
+1. İlk `reference` iki kaynak da yanıt verince yazılıyor (plan Bölüm 3). Kiwi'nin hep hata verdiği aramada hedefsiz alarm hiç başlamaz.
+2. Enuygun turun ortasında `service_busy` derse kalan sorgular yalnız Kiwi'ye sorulur ve sıra değişmediği için her tur aynı sorgular Enuygun'suz kalır.
+3. Enuygun `no_results` derken Kiwi fiyat verirse o fiyat ilk `reference` olur. Kiwi aynı uçuşta %4–30 pahalı olduğu için Enuygun dönünce sahte düşüş çıkabilir.
 
 ## Enuygun şeması
 
