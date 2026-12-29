@@ -1,6 +1,6 @@
 # Railway kurulumu
 
-İlk deploy 29 Aralık 2026'da yapıldı. Proje `gentle-gratitude`, adres https://web-production-3fa36e14.up.railway.app. Servisler `us-west2` bölgesinde.
+İlk deploy 29 Aralık 2026'da yapıldı. Proje `gentle-gratitude`, adres https://flight-radar.up.railway.app. Servisler `us-west2` bölgesinde.
 
 `railway.json` ve `railway.toml` kullanılmıyor: Railway bu dosyaları 1 Ocak 2027'den sonra okumayacak (Railway dokümanı, 28 Aralık 2026). Derleme (`pnpm build`) ve başlatma (`pnpm start`) komutlarını Railway kök `package.json` dosyasından, Node sürümünü `.node-version` dosyasından bulur. Geri kalan ayarlar panelden girilir.
 
@@ -17,7 +17,7 @@ Railway'in PostgreSQL 18 şablonu. Yeniden kurarken projede **Create → Databas
 | Settings → Deploy | Pre-deploy Command | `pnpm db:migrate` |
 | Settings → Deploy | Healthcheck Path | `/api/health` |
 | Variables | `DATABASE_URL` | `${{Postgres.DATABASE_URL}}` |
-| Variables | `APP_URL`, `BETTER_AUTH_URL` | Sitenin adresi, ikisi de aynı |
+| Variables | `APP_URL`, `BETTER_AUTH_URL` | Sitenin adresi, ikisi de aynı. Alan adı değişirse ikisini de değiştir, yoksa giriş ve kayıt 403 alır, maillerdeki linkler eski adrese gider |
 | Variables | `BETTER_AUTH_SECRET` | En az 32 karakter rastgele değer, örneğin `openssl rand -base64 32` |
 | Variables | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Google Cloud Console'daki OAuth istemcisi. İsteğe bağlı: ikisi de yoksa Google düğmesi görünmez, ikisi girildikten sonra yeni bir derleme gerekir (düğme derlemede açılır) |
 | Variables | `RESEND_API_KEY`, `EMAIL_FROM` | Resend anahtarı ve doğrulanmış alan adından gönderen adresi |
