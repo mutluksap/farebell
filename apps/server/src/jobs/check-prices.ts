@@ -6,8 +6,10 @@ import { type CheckOptions, checkQuery } from "../alerts/check-query.ts";
 import { takeLock } from "../db/advisory-lock.ts";
 import { createDb } from "../db/client.ts";
 import { alerts, priceQueries } from "../db/schema.ts";
-import { loadPriceEnv } from "../env.ts";
+import { loadJobEnv } from "../env.ts";
 import { describeError } from "../log.ts";
+import { createEmailSender } from "../notifications/email.ts";
+import { sendPending, type SendSummary } from "../notifications/send-pending.ts";
 import { createProviders } from "../providers/create-providers.ts";
 
 export interface RunSummary {
@@ -87,7 +89,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     process.exit(1);
   }, 58 * 60_000);
   try {
-    const env = loadPriceEnv();
+    const env = loadJobEnv();
     const { pool, db } = createDb(env.DATABASE_URL);
     const summary = await checkPrices({
       db,
@@ -96,9 +98,17 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
       maxQueries: env.MAX_QUERIES_PER_RUN,
       minDropPercent: env.MIN_DROP_PERCENT,
     });
+    let emails: SendSummary | null = null;
+    try {
+      if (summary) emails = await sendPending({ db, pool, env, sendEmail: createEmailSender(env) });
+    } catch (error) {
+      failed = true; // but still tell how the price checks went
+      console.error(`Sending emails failed: ${describeError(error)}`);
+    }
     await pool.end();
     const seconds = Math.round((Date.now() - started) / 1000);
-    console.log(JSON.stringify(summary ? { message: "Prices checked", ...summary, seconds } : { message: "Another run is still going" }));
+    const result = summary ? { message: "Prices checked", ...summary, emails, seconds } : { message: "Another run is still going" };
+    console.log(JSON.stringify(result));
   } catch (error) {
     failed = true;
     console.error(`Price run failed: ${describeError(error)}`);

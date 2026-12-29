@@ -8,11 +8,16 @@ export interface FirstChecks {
   add(queryId: string): void;
 }
 
+interface FirstCheckOptions extends CheckOptions {
+  /** Called when a first price is already at the target, so that its mail does not wait for the hourly job. */
+  sendPending: () => Promise<unknown>;
+}
+
 /**
  * Looks up the price of new searches in the background, so that the user does not wait for the next
  * hour. One after another: a check can end the session of a provider, another one may still need it.
  */
-export function createFirstChecks(options: CheckOptions): FirstChecks {
+export function createFirstChecks({ sendPending, ...options }: FirstCheckOptions): FirstChecks {
   let queue = Promise.resolve();
   let waiting = 0;
   // Busy providers are left alone for an hour, like in the hourly job.
@@ -23,7 +28,8 @@ export function createFirstChecks(options: CheckOptions): FirstChecks {
     if (Date.now() - busySince >= BUSY_MS) busy.clear();
     const busyBefore = busy.size;
     try {
-      await checkQuery(options, queryId, busy);
+      const { notifications } = await checkQuery(options, queryId, busy);
+      if (notifications > 0) await sendPending();
     } catch (error) {
       console.error(`First price check failed: ${describeError(error)}`);
     }

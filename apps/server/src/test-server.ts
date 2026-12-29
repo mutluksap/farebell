@@ -7,7 +7,8 @@ import { buildApp } from "./app.ts";
 import { createFirstChecks } from "./alerts/first-checks.ts";
 import { type AuthEnv, createAuth } from "./auth/auth.ts";
 import { createDb, migrateDb } from "./db/client.ts";
-import type { EmailMessage } from "./notifications/email.ts";
+import type { EmailMessage, SendEmail } from "./notifications/email.ts";
+import { sendPending } from "./notifications/send-pending.ts";
 import type { Fare, FareQuery, FlightPriceProvider } from "./providers/provider.ts";
 
 const serverUrl = process.env.TEST_DATABASE_URL;
@@ -82,8 +83,12 @@ export function fakeProvider(name: string, answers: (number | null | Error)[] = 
 
 /** Runs the real app against its own throwaway database. */
 export async function startTestServer(env: Partial<AuthEnv> = {}, providers: FlightPriceProvider[] = []) {
-  const { db, drop } = await createTestDatabase();
+  const { db, pool, drop } = await createTestDatabase();
   const emails: EmailMessage[] = [];
+  const sendEmail: SendEmail = async (message) => {
+    emails.push(message);
+    return null;
+  };
   const auth = createAuth({
     db,
     env: {
@@ -95,9 +100,15 @@ export async function startTestServer(env: Partial<AuthEnv> = {}, providers: Fli
       GOOGLE_CLIENT_SECRET: "google-client-secret",
       ...env,
     },
-    sendEmail: async (message) => void emails.push(message),
+    sendEmail,
   });
-  const firstChecks = createFirstChecks({ db, providers, minDropPercent: 2 });
+  const mailEnv = { APP_URL, BETTER_AUTH_SECRET: SECRET, EMAIL_DAILY_LIMIT: 100, EMAIL_RESERVED_FOR_AUTH: 20 };
+  const firstChecks = createFirstChecks({
+    db,
+    providers,
+    minDropPercent: 2,
+    sendPending: () => sendPending({ db, pool, env: mailEnv, sendEmail }),
+  });
   const app = buildApp({ db, auth, authUrl: AUTH_URL, firstChecks, secret: SECRET });
 
   return {

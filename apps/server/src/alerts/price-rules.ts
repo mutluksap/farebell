@@ -1,4 +1,4 @@
-import type { NotificationType } from "../db/schema.ts";
+import type { NotificationType } from "@flight-radar/shared";
 
 const HOUR_MS = 60 * 60 * 1000;
 export const RAISE_AFTER_MS = 72 * HOUR_MS;

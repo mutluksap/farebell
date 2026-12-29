@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { loadDatabaseUrl, loadEnv, loadPriceEnv } from "./env.ts";
+import { loadDatabaseUrl, loadEnv, loadJobEnv } from "./env.ts";
 
 const DATABASE_URL = "postgresql://user:hunter2@localhost:5432/app";
 const required = {
@@ -20,12 +20,14 @@ const production = {
   EMAIL_FROM: "Alarm <alarm@example.com>",
   FLIGHT_PROVIDERS: "enuygun, kiwi",
 };
-const priceDefaults = {
+const jobDefaults = {
   ENUYGUN_MCP_URL: "https://ai.enuygun.com/mcp",
   KIWI_MCP_URL: "https://mcp.kiwi.com",
   PROVIDER_MIN_INTERVAL_MS: 3000,
   MAX_QUERIES_PER_RUN: 300,
   MIN_DROP_PERCENT: 2,
+  EMAIL_DAILY_LIMIT: 100,
+  EMAIL_RESERVED_FOR_AUTH: 20,
 };
 
 const messageOf = (run: () => unknown) => {
@@ -45,7 +47,7 @@ describe("loadEnv", () => {
       NODE_ENV: "development",
       PORT: 3000,
       FLIGHT_PROVIDERS: ["mock"],
-      ...priceDefaults,
+      ...jobDefaults,
     });
   });
 
@@ -75,15 +77,18 @@ describe("loadEnv", () => {
     expect(() => loadEnv({ ...required, FLIGHT_PROVIDERS })).toThrow("FLIGHT_PROVIDERS");
   });
 
-  it("lets the hourly job run without the settings of the web server", () => {
-    const source = { DATABASE_URL, NODE_ENV: "production", FLIGHT_PROVIDERS: "enuygun" };
-    expect(loadPriceEnv(source)).toEqual({ ...source, FLIGHT_PROVIDERS: ["enuygun"], ...priceDefaults });
+  it("lets the hourly job run with only what prices and mails need", () => {
+    const source = { ...production, BETTER_AUTH_URL: undefined, GOOGLE_CLIENT_ID: undefined, GOOGLE_CLIENT_SECRET: undefined };
+    expect(loadJobEnv(source)).toEqual({ ...source, FLIGHT_PROVIDERS: ["enuygun", "kiwi"], ...jobDefaults });
+    for (const key of ["APP_URL", "BETTER_AUTH_SECRET", "RESEND_API_KEY", "EMAIL_FROM"]) {
+      expect(() => loadJobEnv({ ...source, [key]: "" })).toThrow(key);
+    }
   });
 
   it("refuses invented prices in production", () => {
     expect(loadEnv(production).FLIGHT_PROVIDERS).toEqual(["enuygun", "kiwi"]);
     expect(() => loadEnv({ ...production, FLIGHT_PROVIDERS: "mock" })).toThrow("FLIGHT_PROVIDERS");
-    expect(() => loadPriceEnv({ DATABASE_URL, NODE_ENV: "production", FLIGHT_PROVIDERS: "mock" })).toThrow("FLIGHT_PROVIDERS");
+    expect(() => loadJobEnv({ ...production, FLIGHT_PROVIDERS: "mock" })).toThrow("FLIGHT_PROVIDERS");
   });
 
   it.each(["APP_URL", "BETTER_AUTH_URL"])("refuses an http %s in production", (key) => {

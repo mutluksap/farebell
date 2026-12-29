@@ -87,6 +87,21 @@ export interface PricePoint {
   source: string;
 }
 
+/** The smallest drop worth a mail, in percent. MIN_DROP_PERCENT can change it. */
+export const DEFAULT_MIN_DROP_PERCENT = 2;
+
+export const NOTIFICATION_TYPES = ["PRICE_DROP", "TARGET_REACHED"] as const;
+export type NotificationType = (typeof NOTIFICATION_TYPES)[number];
+
+/** Item of `GET /api/alerts/:id/notifications`, newest first: the mails sent since `createdAt`. */
+export interface SentNotification {
+  type: NotificationType;
+  priceTotal: number; // TRY for all passengers
+  previousPrice: number | null;
+  source: string;
+  sentAt: string; // ISO 8601
+}
+
 /** `error` values of `/api/alerts` and `/api/airports` responses. */
 export const ALERT_ERRORS = [
   "unauthorized", // 401

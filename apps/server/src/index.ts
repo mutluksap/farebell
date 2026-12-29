@@ -5,17 +5,28 @@ import { createAuth } from "./auth/auth.ts";
 import { createDb } from "./db/client.ts";
 import { loadEnv } from "./env.ts";
 import { createProviders } from "./providers/create-providers.ts";
-import { createResendSender, printEmail } from "./notifications/email.ts";
+import { createEmailSender, type SendEmail } from "./notifications/email.ts";
+import { countEmail, sendPending } from "./notifications/send-pending.ts";
 
 const env = loadEnv();
 const { pool, db } = createDb(env.DATABASE_URL);
-const sendEmail = env.RESEND_API_KEY && env.EMAIL_FROM ? createResendSender(env.RESEND_API_KEY, env.EMAIL_FROM) : printEmail;
+const sendEmail = createEmailSender(env);
+const sendAuthEmail: SendEmail = async (message) => {
+  const id = await sendEmail(message);
+  await countEmail(db, "authCount");
+  return id;
+};
 
 const app = buildApp({
   db,
-  auth: createAuth({ db, env, sendEmail }),
+  auth: createAuth({ db, env, sendEmail: sendAuthEmail }),
   authUrl: env.BETTER_AUTH_URL,
-  firstChecks: createFirstChecks({ db, providers: createProviders(env, pool), minDropPercent: env.MIN_DROP_PERCENT }),
+  firstChecks: createFirstChecks({
+    db,
+    providers: createProviders(env, pool),
+    minDropPercent: env.MIN_DROP_PERCENT,
+    sendPending: () => sendPending({ db, pool, env, sendEmail }),
+  }),
   secret: env.BETTER_AUTH_SECRET,
   logger: true,
   webRoot: env.NODE_ENV === "production" ? fileURLToPath(new URL("../../web/dist", import.meta.url)) : undefined,

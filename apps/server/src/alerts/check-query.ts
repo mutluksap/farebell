@@ -130,6 +130,7 @@ export async function checkQuery(options: CheckOptions, queryId: string, busy = 
             source: confirmed.fare.source,
             bookingUrl: confirmed.bookingUrl,
             dedupeKey: `${alert.id}:${observedAt.toISOString()}`,
+            createdAt: observedAt,
           });
         }
         if (Object.keys(change).length > 0) await tx.update(alerts).set(change).where(eq(alerts.id, alert.id));

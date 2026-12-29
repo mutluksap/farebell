@@ -1,10 +1,11 @@
-import { ALERT_STATUSES, QUERY_STATUSES } from "@flight-radar/shared";
+import { ALERT_STATUSES, NOTIFICATION_TYPES, QUERY_STATUSES } from "@flight-radar/shared";
 import { sql } from "drizzle-orm";
 import {
   boolean,
   check,
   date,
   index,
+  integer,
   jsonb,
   numeric,
   pgTable,
@@ -84,10 +85,7 @@ export const priceSnapshots = pgTable(
   (table) => [index("price_snapshots_query_id_observed_at_idx").on(table.queryId, table.observedAt.desc().nullsFirst())],
 );
 
-export const NOTIFICATION_TYPES = ["PRICE_DROP", "TARGET_REACHED"] as const;
-export type NotificationType = (typeof NOTIFICATION_TYPES)[number];
-
-/** Mails to send and their history. The price check adds rows, phase 6 sends them. */
+/** Mails to send and their history. The price check adds rows, notifications/send-pending.ts sends them. */
 export const notifications = pgTable(
   "notifications",
   {
@@ -105,11 +103,21 @@ export const notifications = pgTable(
     bookingUrl: text("booking_url").notNull(),
     status: text({ enum: ["pending", "sent", "failed"] }).notNull().default("pending"),
     attempts: smallint().notNull().default(0),
+    // Shared by the rows of a mail that may have gone out. Sending it again with this key is safe.
+    emailKey: text("email_key"),
     providerMessageId: text("provider_message_id"),
     error: text(),
     dedupeKey: text("dedupe_key").notNull().unique(),
+    // Set to `observed_at` of the price, so that an alert can be compared with both in the same way.
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     sentAt: timestamp("sent_at", { withTimezone: true }),
   },
   (table) => [index("notifications_alert_id_idx").on(table.alertId), index("notifications_user_id_idx").on(table.userId)],
 );
+
+/** Mails sent on a day in UTC, to stay within the daily quota of Resend. */
+export const emailUsage = pgTable("email_usage", {
+  day: date().primaryKey(),
+  authCount: integer("auth_count").notNull().default(0),
+  alertCount: integer("alert_count").notNull().default(0),
+});

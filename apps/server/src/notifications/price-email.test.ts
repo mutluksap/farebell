@@ -1,0 +1,74 @@
+import { expect, it } from "vitest";
+import { googleFlightsUrl, priceEmail, type PriceNews } from "./price-email.ts";
+
+const APP_URL = "https://app.example";
+const alertId = "11111111-1111-4111-8111-111111111111";
+const userId = "22222222-2222-4222-8222-222222222222";
+
+interface Changes {
+  notification?: Partial<PriceNews["notification"]>;
+  alert?: Partial<PriceNews["alert"]>;
+  query?: Partial<PriceNews["query"]>;
+}
+const news = ({ notification, alert, query }: Changes = {}) =>
+  ({
+    notification: {
+      type: "PRICE_DROP",
+      priceTotal: 9550,
+      previousPrice: 10_000,
+      source: "enuygun",
+      bookingUrl: "https://enuygun.example/book?a=1&b=2",
+      createdAt: new Date("2026-12-29T10:02:00Z"),
+      ...notification,
+    },
+    alert: { id: alertId, userId, targetPriceTotal: null, ...alert },
+    query: { origin: "IST", destination: "BER", departDate: "2027-03-17", returnDate: "2027-03-24", adults: 2, directOnly: true, ...query },
+  }) as PriceNews;
+const mail = (...items: PriceNews[]) => priceEmail("ayse@example.com", items, APP_URL, "secret");
+
+it("tells the flight, both prices, where they were seen and the links", () => {
+  const { subject, text, html, headers } = mail(news());
+  expect(subject).toBe("Fiyat düştü: İstanbul (IST) → Berlin (BER), ₺9.550");
+  const lines = [
+    "17–24 Mar 2027 · 2 yolcu · Direkt",
+    "Kişi başı ₺4.775",
+    "Önceki fiyat ₺10.000, %4,5 düştü",
+    "Enuygun, 29 Ara 13:02",
+  ];
+  for (const line of lines) {
+    expect(text).toContain(line);
+    expect(html).toContain(line);
+  }
+  expect(text).toContain("Satın al: https://enuygun.example/book?a=1&b=2");
+  expect(html).toContain('href="https://enuygun.example/book?a=1&amp;b=2"');
+  expect(text).toContain(`Fiyat geçmişi: ${APP_URL}/alarm/${alertId}`);
+  expect(text).toContain(`Bu alarmı durdur: ${APP_URL}/api/email/unsubscribe?token=alert.${alertId}.`);
+
+  const stopAll = /Bütün fiyat maillerini kapat: (\S+)/.exec(text)![1]!;
+  expect(stopAll).toContain(`token=user.${userId}.`);
+  expect(headers).toEqual({ "List-Unsubscribe": `<${stopAll}>`, "List-Unsubscribe-Post": "List-Unsubscribe=One-Click" });
+});
+
+it("names the target, also without an earlier price", () => {
+  const { subject, text } = mail(news({ notification: { type: "TARGET_REACHED", previousPrice: null }, alert: { targetPriceTotal: 9600 } }));
+  expect(subject).toMatch(/^Hedef fiyata indi: /);
+  expect(text).toContain("Hedefin ₺9.600 (kişi başı ₺4.800)");
+  expect(text).not.toContain("Önceki fiyat");
+});
+
+it("does not call a higher price a drop", () => {
+  const { text } = mail(news({ notification: { type: "TARGET_REACHED", previousPrice: 9000 }, alert: { targetPriceTotal: 9600 } }));
+  expect(text).toMatch(/Önceki fiyat ₺9\.000\n/);
+});
+
+it("holds several alerts", () => {
+  const { subject, text } = mail(news(), news({ query: { destination: "AMS", returnDate: null } }));
+  expect(subject).toBe("2 alarmında uygun fiyat var");
+  expect(text).toMatch(/\(BER\)[^]*\(AMS\)\n17 Mar 2027 · Tek yön/);
+});
+
+it("asks Google Flights for the same trip", () => {
+  const params = (changes: Changes["query"]) => new URL(googleFlightsUrl(news({ query: changes }).query)).searchParams.get("q");
+  expect(params({})).toBe("Flights from IST to BER on 2027-03-17 through 2027-03-24");
+  expect(params({ origin: "ISTA", returnDate: null })).toBe("Flights from Istanbul to BER on 2027-03-17 one way");
+});

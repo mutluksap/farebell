@@ -1,3 +1,4 @@
+import { DEFAULT_MIN_DROP_PERCENT } from "@flight-radar/shared";
 import { z } from "zod";
 
 const databaseUrl = z.url({ protocol: /^postgres(ql)?$/, error: "Expected a postgresql:// URL" });
@@ -8,7 +9,7 @@ const databaseEnvSchema = z.object({ DATABASE_URL: databaseUrl });
 const PROVIDERS = ["mock", "enuygun", "kiwi"] as const;
 
 /** What the web server and the hourly job share. */
-const priceEnvSchema = databaseEnvSchema.extend({
+const jobEnvSchema = databaseEnvSchema.extend({
   NODE_ENV: z.enum(["development", "test", "production"]).default("development"),
   FLIGHT_PROVIDERS: z
     .string()
@@ -19,52 +20,58 @@ const priceEnvSchema = databaseEnvSchema.extend({
   KIWI_MCP_URL: z.url().default("https://mcp.kiwi.com"),
   PROVIDER_MIN_INTERVAL_MS: z.coerce.number().int().min(0).default(3000),
   MAX_QUERIES_PER_RUN: z.coerce.number().int().min(1).default(300),
-  MIN_DROP_PERCENT: z.coerce.number().positive().max(100).default(2),
+  MIN_DROP_PERCENT: z.coerce.number().positive().max(100).default(DEFAULT_MIN_DROP_PERCENT),
+  APP_URL: origin,
+  BETTER_AUTH_SECRET: z.string().min(32, "Use at least 32 random characters"),
+  RESEND_API_KEY: z.string().optional(),
+  EMAIL_FROM: z.string().optional(),
+  EMAIL_DAILY_LIMIT: z.coerce.number().int().min(0).default(100),
+  EMAIL_RESERVED_FOR_AUTH: z.coerce.number().int().min(0).default(20),
 });
 
-const checkPriceEnv = (env: z.infer<typeof priceEnvSchema>, ctx: z.RefinementCtx) => {
-  if (!env.FLIGHT_PROVIDERS.includes("mock")) return;
-  const refuse = (message: string) => ctx.addIssue({ code: "custom", path: ["FLIGHT_PROVIDERS"], message });
-  if (env.NODE_ENV === "production") refuse("Invented prices are only for development");
-  else if (env.FLIGHT_PROVIDERS.length > 1) refuse("Do not mix invented prices with real ones");
+const refuser = (ctx: z.RefinementCtx) => (key: string, message: string) =>
+  ctx.addIssue({ code: "custom", path: [key], message });
+
+const checkJobEnv = (env: z.infer<typeof jobEnvSchema>, ctx: z.RefinementCtx) => {
+  const refuse = refuser(ctx);
+  const production = env.NODE_ENV === "production";
+  if (env.FLIGHT_PROVIDERS.includes("mock")) {
+    if (production) refuse("FLIGHT_PROVIDERS", "Invented prices are only for development");
+    else if (env.FLIGHT_PROVIDERS.length > 1) refuse("FLIGHT_PROVIDERS", "Do not mix invented prices with real ones");
+  }
+  if (!production) return;
+  if (!env.RESEND_API_KEY) refuse("RESEND_API_KEY", "Required in production");
+  if (!env.EMAIL_FROM) refuse("EMAIL_FROM", "Required in production");
+  if (!env.APP_URL.startsWith("https://")) refuse("APP_URL", "Use https in production");
 };
 
-const envSchema = priceEnvSchema
+const envSchema = jobEnvSchema
   .extend({
     PORT: z.coerce.number().int().min(1).max(65535).default(3000),
-    APP_URL: origin,
     BETTER_AUTH_URL: origin,
-    BETTER_AUTH_SECRET: z.string().min(32, "Use at least 32 random characters"),
     GOOGLE_CLIENT_ID: z.string().optional(),
     GOOGLE_CLIENT_SECRET: z.string().optional(),
-    RESEND_API_KEY: z.string().optional(),
-    EMAIL_FROM: z.string().optional(),
   })
-  .superRefine(checkPriceEnv)
+  .superRefine(checkJobEnv)
   .superRefine((env, ctx) => {
     // Without both, the site has no Google sign-in and its button is hidden (vite.config.ts).
     if (!env.GOOGLE_CLIENT_ID !== !env.GOOGLE_CLIENT_SECRET) {
-      const missing = env.GOOGLE_CLIENT_ID ? "GOOGLE_CLIENT_SECRET" : "GOOGLE_CLIENT_ID";
-      ctx.addIssue({ code: "custom", path: [missing], message: "Set both Google values or neither" });
-    }
-    if (env.NODE_ENV !== "production") return;
-    for (const key of ["RESEND_API_KEY", "EMAIL_FROM"] as const) {
-      if (!env[key]) ctx.addIssue({ code: "custom", path: [key], message: "Required in production" });
+      refuser(ctx)(env.GOOGLE_CLIENT_ID ? "GOOGLE_CLIENT_SECRET" : "GOOGLE_CLIENT_ID", "Set both Google values or neither");
     }
     // Better Auth marks session cookies as secure only when its address is https.
-    for (const key of ["APP_URL", "BETTER_AUTH_URL"] as const) {
-      if (!env[key].startsWith("https://")) ctx.addIssue({ code: "custom", path: [key], message: "Use https in production" });
+    if (env.NODE_ENV === "production" && !env.BETTER_AUTH_URL.startsWith("https://")) {
+      refuser(ctx)("BETTER_AUTH_URL", "Use https in production");
     }
   });
 
 export type Env = z.infer<typeof envSchema>;
-export type PriceEnv = z.infer<typeof priceEnvSchema>;
+export type JobEnv = z.infer<typeof jobEnvSchema>;
 
 export const loadEnv = (source: NodeJS.ProcessEnv = process.env): Env => parse(envSchema, source);
 
-/** The hourly job has no use for the settings of the web server. */
-export const loadPriceEnv = (source: NodeJS.ProcessEnv = process.env): PriceEnv =>
-  parse(priceEnvSchema.superRefine(checkPriceEnv), source);
+/** The hourly job has no use for the address and the sign-in settings of the web server. */
+export const loadJobEnv = (source: NodeJS.ProcessEnv = process.env): JobEnv =>
+  parse(jobEnvSchema.superRefine(checkJobEnv), source);
 
 /** Migrations run before the rest of the settings are needed. */
 export const loadDatabaseUrl = (source: NodeJS.ProcessEnv = process.env): string =>
