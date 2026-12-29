@@ -12,7 +12,7 @@ const buildApp = (options: { webRoot?: string } = {}) =>
     db: { execute } as unknown as Db,
     auth: {} as Auth,
     authUrl: "http://localhost:3000",
-    firstChecks: { add: () => {} },
+    firstChecks: { add: () => {}, addNearby: () => {} },
     secret: "secret",
     ...options,
   });

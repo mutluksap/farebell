@@ -8,6 +8,7 @@ export interface AlertFormValues {
   returnDate: string;
   adults: number;
   directOnly: boolean;
+  flexibleDates: boolean;
   targetPrice: string;
 }
 
@@ -20,6 +21,7 @@ export const emptyForm: AlertFormValues = {
   returnDate: "",
   adults: 1,
   directOnly: false,
+  flexibleDates: false,
   targetPrice: "",
 };
 
@@ -30,6 +32,7 @@ export const formFromAlert = (alert: Alert): AlertFormValues => ({
   returnDate: alert.returnDate ?? "",
   adults: alert.adults,
   directOnly: alert.directOnly,
+  flexibleDates: alert.flexibleDates,
   targetPrice: alert.targetPriceTotal === null ? "" : String(alert.targetPriceTotal),
 });
 
@@ -71,6 +74,7 @@ export function parseAlertForm(
     returnDate: values.returnDate || null,
     adults: values.adults,
     directOnly: values.directOnly,
+    flexibleDates: values.flexibleDates,
     targetPriceTotal: parseTargetPrice(values.targetPrice),
   });
   if (!parsed.success) {

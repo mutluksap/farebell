@@ -1,4 +1,4 @@
-import { formatPrice, MAX_ADULTS, todayInIstanbul, type Alert } from "@flight-radar/shared";
+import { formatPrice, MAX_ADULTS, NEARBY_DAYS, todayInIstanbul, type Alert } from "@flight-radar/shared";
 import { useId, useState, type FormEvent } from "react";
 import { flushSync } from "react-dom";
 import { useNavigate, useParams } from "react-router";
@@ -59,6 +59,7 @@ function EditAlert({ id }: { id: string }) {
 
 function AlertForm({ alert: loaded }: { alert?: Alert }) {
   const adultsId = useId();
+  const flexibleHintId = useId();
   const [alert] = useState(loaded); // as it was when the form was filled
   const [values, setValues] = useState(() => (alert ? formFromAlert(alert) : emptyForm));
   const [errors, setErrors] = useState<AlertFormErrors>({});
@@ -131,6 +132,21 @@ function AlertForm({ alert: loaded }: { alert?: Alert }) {
         <input type="checkbox" checked={values.directOnly} onChange={(event) => set("directOnly", event.target.checked)} />
         Yalnızca direkt uçuşlar
       </label>
+      <div>
+        <label className={toggleStyles.toggle}>
+          <input
+            type="checkbox"
+            checked={values.flexibleDates}
+            aria-describedby={flexibleHintId}
+            onChange={(event) => set("flexibleDates", event.target.checked)}
+          />
+          Tarihlerim esnek
+        </label>
+        <p id={flexibleHintId} className={styles.muted}>
+          {NEARBY_DAYS} gün öncesine ve sonrasına kadar bakarız{values.returnDate && ", kalış süren aynı kalır"}. Daha ucuz
+          bileti alarmın içinde gösteririz, bunun için mail göndermeyiz.
+        </p>
+      </div>
       <TextField
         label="Hedef fiyat (TL, isteğe bağlı)"
         inputMode="numeric"

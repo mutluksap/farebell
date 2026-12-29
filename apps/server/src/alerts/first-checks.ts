@@ -1,11 +1,13 @@
 import { describeError } from "../log.ts";
 import { type CheckOptions, checkQuery } from "./check-query.ts";
 
-const MAX_WAITING = 20; // about two minutes, the hourly job takes the rest
+const MAX_WAITING = 20; // of each kind, about two minutes. The hourly job takes the rest.
 const BUSY_MS = 60 * 60 * 1000;
 
 export interface FirstChecks {
   add(queryId: string): void;
+  /** The dates around an alert. They wait until no new alert does. */
+  addNearby(queryIds: string[]): void;
 }
 
 interface FirstCheckOptions extends CheckOptions {
@@ -19,7 +21,8 @@ interface FirstCheckOptions extends CheckOptions {
  */
 export function createFirstChecks({ sendPending, ...options }: FirstCheckOptions): FirstChecks {
   let queue = Promise.resolve();
-  let waiting = 0;
+  const first: string[] = [];
+  const nearby: string[] = [];
   // Busy providers are left alone for an hour, like in the hourly job.
   const busy = new Set<string>();
   let busySince = 0;
@@ -37,11 +40,14 @@ export function createFirstChecks({ sendPending, ...options }: FirstCheckOptions
     await Promise.all(options.providers.map((provider) => provider.close()));
   }
 
+  function wait(list: string[], queryId: string) {
+    if (list.length >= MAX_WAITING || list.includes(queryId)) return;
+    list.push(queryId);
+    queue = queue.then(() => check((first.shift() ?? nearby.shift())!));
+  }
+
   return {
-    add(queryId) {
-      if (waiting >= MAX_WAITING) return;
-      waiting++;
-      queue = queue.then(() => check(queryId)).finally(() => waiting--);
-    },
+    add: (queryId) => wait(first, queryId),
+    addNearby: (queryIds) => queryIds.forEach((queryId) => wait(nearby, queryId)),
   };
 }

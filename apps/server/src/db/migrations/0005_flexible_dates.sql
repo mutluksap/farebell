@@ -1,0 +1,1 @@
+ALTER TABLE "alerts" ADD COLUMN "flexible_dates" boolean DEFAULT false NOT NULL;

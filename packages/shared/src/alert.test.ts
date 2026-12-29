@@ -9,6 +9,7 @@ const input: AlertInput = {
   adults: 2,
   directOnly: false,
   targetPriceTotal: null,
+  flexibleDates: false,
 };
 const today = "2027-03-15";
 

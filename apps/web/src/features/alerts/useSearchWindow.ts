@@ -2,10 +2,17 @@ import type { Alert } from "@flight-radar/shared";
 import { useEffect, useState } from "react";
 import { searchDeadline } from "./format.ts";
 
-/** Polls every 3 seconds only while a first price is expected. `now` moves when that time is over. */
+const NEARBY_WINDOW_MS = 5 * 60 * 1000;
+
+/**
+ * Polls every 3 seconds only while a price is being looked up. `now` moves when the time for the first
+ * one is over. Nearby dates get 5 minutes, what is still missing then is left to the hourly job.
+ */
 export function useSearchWindow(alerts: Alert[]) {
   const deadline = Math.max(0, ...alerts.map(searchDeadline));
   const [now, setNow] = useState(Date.now);
+  const waitsForNearby = alerts.some(({ status, nearby }) => status === "active" && nearby?.status === "searching");
+  const [nearbyIsLate, setNearbyIsLate] = useState(false);
 
   useEffect(() => {
     if (!deadline) return;
@@ -13,5 +20,14 @@ export function useSearchWindow(alerts: Alert[]) {
     return () => clearTimeout(timer);
   }, [deadline]);
 
-  return { now, pollingInterval: deadline > now ? 3000 : 0 };
+  useEffect(() => {
+    if (!waitsForNearby) return;
+    const timer = setTimeout(() => setNearbyIsLate(true), NEARBY_WINDOW_MS);
+    return () => {
+      clearTimeout(timer);
+      setNearbyIsLate(false);
+    };
+  }, [waitsForNearby]);
+
+  return { now, nearbyIsLate, pollingInterval: deadline > now || (waitsForNearby && !nearbyIsLate) ? 3000 : 0 };
 }

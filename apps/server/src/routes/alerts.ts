@@ -1,8 +1,9 @@
-import { type AlertError, alertInputSchema, alertUpdateSchema } from "@flight-radar/shared";
+import { type AlertError, alertInputSchema, alertUpdateSchema, NEARBY_DAYS } from "@flight-radar/shared";
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { z } from "zod";
 import { createAlert, deleteAlert, findAlerts, findHistory, findSentNotifications, updateAlert } from "../alerts/alerts.ts";
 import type { FirstChecks } from "../alerts/first-checks.ts";
+import { findDueNearby } from "../alerts/nearby.ts";
 import type { Auth } from "../auth/auth.ts";
 import { requireSession, requireVerifiedEmail } from "../auth/session.ts";
 import type { Db } from "../db/client.ts";
@@ -19,6 +20,15 @@ type WithId = { Params: { id: string } };
 export async function alertRoutes(app: FastifyInstance, { auth, db, firstChecks }: Options) {
   const fail = (reply: FastifyReply, status: number, error: AlertError) => reply.code(status).send({ error });
 
+  /** The alert as it was saved. Its prices are looked up in the background. */
+  async function loadAndCheck(userId: string, { id, queryId }: { id: string; queryId?: string }) {
+    const nearby = await findDueNearby(db, NEARBY_DAYS * 2, id);
+    const [alert] = await findAlerts(db, userId, id);
+    if (queryId) firstChecks.add(queryId);
+    firstChecks.addNearby(nearby);
+    return alert;
+  }
+
   app.addHook("preHandler", requireSession(auth));
   app.addHook("preHandler", async (request: FastifyRequest, reply) => {
     const { id } = request.params as { id?: string };
@@ -32,9 +42,7 @@ export async function alertRoutes(app: FastifyInstance, { auth, db, firstChecks 
     if (!input.success) return fail(reply, 400, "invalid_input");
     const saved = await createAlert(db, request.user.id, input.data);
     if ("error" in saved) return fail(reply, 400, saved.error);
-    const [alert] = await findAlerts(db, request.user.id, saved.id);
-    if (saved.queryId) firstChecks.add(saved.queryId);
-    return reply.code(201).send(alert);
+    return reply.code(201).send(await loadAndCheck(request.user.id, saved));
   });
 
   app.get<WithId>("/api/alerts/:id", async (request, reply) => {
@@ -48,9 +56,7 @@ export async function alertRoutes(app: FastifyInstance, { auth, db, firstChecks 
     const saved = await updateAlert(db, request.user.id, request.params.id, update.data);
     if (!saved) return fail(reply, 404, "not_found");
     if ("error" in saved) return fail(reply, 400, saved.error);
-    const [alert] = await findAlerts(db, request.user.id, saved.id);
-    if (saved.queryId) firstChecks.add(saved.queryId);
-    return alert;
+    return loadAndCheck(request.user.id, saved);
   });
 
   app.delete<WithId>("/api/alerts/:id", async (request, reply) => {

@@ -278,6 +278,28 @@ describeWithDb("/api/alerts", () => {
     expect((await response.waiting).json()).toMatchObject({ destination: { code: "MUC" }, targetPriceTotal: 100 });
   });
 
+  it("looks at the days around the trip when the dates are flexible", async () => {
+    const { id, nearby } = await create(ayse, { flexibleDates: true });
+    expect(nearby?.fares).toEqual([]); // all days cost the same
+    await vi.waitFor(async () => expect((await load(ayse, id)).nearby).toEqual({ status: "complete", fares: [] }));
+    expect(await server.db.$count(priceQueries)).toBe(7);
+
+    const response = await ayse.patch(`/api/alerts/${id}`, { flexibleDates: false });
+    expect(response.json()).toMatchObject({ flexibleDates: false, nearby: null, startPrice: 4800.5 });
+  });
+
+  it("begins with nearby days when an old alert becomes flexible", async () => {
+    const { id, createdAt } = await create(ayse);
+    answers.two = 3000;
+    const response = await ayse.patch(`/api/alerts/${id}`, { flexibleDates: true });
+    expect(response.json()).toMatchObject({ createdAt, startPrice: 4800.5, nearby: { status: "searching", fares: [] } });
+    await vi.waitFor(async () => {
+      const { nearby } = await load(ayse, id);
+      expect(nearby?.status).toBe("complete");
+      expect(nearby?.fares.map(({ totalPrice }) => totalPrice)).toEqual(Array(6).fill(3000));
+    });
+  });
+
   it("pauses and resumes", async () => {
     const { id } = await create(ayse);
     expect((await ayse.patch(`/api/alerts/${id}`, { status: "paused" })).json().status).toBe("paused");

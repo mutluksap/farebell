@@ -207,6 +207,10 @@ Uçuş yok:
 
 Dikkat: burada `flights` nesne değil **boş dizi**, `request_id` ve `returned_count` da yok.
 
+### `flight_price_calendar` (kullanılmıyor)
+
+29 Aralık 2026'da şemasına bakıldı, çağrılmadı. Giriş: `origin`, `destination`, `start_date`, `end_date`. Son aramalardan gelen yaklaşık **tek yön** fiyatları veriyor, en çok yaklaşık iki ay ilerisi için. Dönüş tarihi, yolcu sayısı ve direkt filtresi yok. Bu yüzden esnek tarihlerde her gün `flight_search` ile aranıyor.
+
 ### `flight_allocate`
 
 Giriş: `flight_ids` (zorunlu, `enuid` değerleri, gidiş-dönüşte iki tane) ve `request_id` (aramanın `data.request_id` değeri). `package_ids`, `seats`, `baggage`, `products` isteğe bağlı, kullanmıyoruz. Rezervasyon yapmaz, ücret almaz.

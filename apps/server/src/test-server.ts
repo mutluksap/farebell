@@ -26,6 +26,7 @@ export const alertInput: AlertInput = {
   adults: 2,
   directOnly: false,
   targetPriceTotal: null,
+  flexibleDates: false,
 };
 
 export function inDays(days: number): string {

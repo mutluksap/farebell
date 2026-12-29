@@ -42,10 +42,10 @@ Saatlik fiyat kontrolü. Aynı repo ve `main` dalı, ayrı servis. `main`'e Faz 
 Pre-deploy komutu yok, migration'ı `web` yapar. İsteğe bağlı değişkenler, iki serviste de aynı olmalı: `PROVIDER_MIN_INTERVAL_MS`, `MAX_QUERIES_PER_RUN`, `MIN_DROP_PERCENT` (alarm sayfasındaki "%2" yazısı değişmez), `EMAIL_DAILY_LIMIT`, `EMAIL_RESERVED_FOR_AUTH`. Her tur sonunda tek satır özet yazar:
 
 ```json
-{"message":"Prices checked","queries":5,"searches":7,"ok":4,"noFlights":0,"errors":1,"busy":0,"notifications":2,"stopped":[],"emails":{"sent":1,"failed":0,"stopped":null},"seconds":54}
+{"message":"Prices checked","queries":5,"nearby":0,"searches":7,"ok":4,"noFlights":0,"errors":1,"busy":0,"notifications":2,"stopped":[],"emails":{"sent":1,"failed":0,"stopped":null},"seconds":54}
 ```
 
-`searches`, ikinci aramalar dahil kaynak başına arama sayısıdır, hatadan sonraki tek tekrar buna girmez. `stopped`, turda `service_busy` diyen kaynakları gösterir. `emails.sent` mail sayısıdır, bir mailde birden çok bildirim olabilir. `emails.stopped`, kalan maillerin neden beklediğini yazar (örneğin `daily_share_used`: günlük 80 pay doldu). Resend kotası hesaba aittir: aynı hesaptaki başka projelerin mailleri de günde 100 sınırına girer. Süreç en geç 58. dakikada kendini kapatır, çünkü Railway önceki tur bitmeden yenisini başlatmaz.
+`nearby`, `queries` içinden esnek tarihler için bakılan gün sayısıdır. `searches`, ikinci aramalar dahil kaynak başına arama sayısıdır, hatadan sonraki tek tekrar buna girmez. `stopped`, turda `service_busy` diyen kaynakları gösterir. `emails.sent` mail sayısıdır, bir mailde birden çok bildirim olabilir. `emails.stopped`, kalan maillerin neden beklediğini yazar (örneğin `daily_share_used`: günlük 80 pay doldu). Resend kotası hesaba aittir: aynı hesaptaki başka projelerin mailleri de günde 100 sınırına girer. Süreç en geç 58. dakikada kendini kapatır, çünkü Railway önceki tur bitmeden yenisini başlatmaz.
 
 ## Deploy sırası
 

@@ -60,6 +60,18 @@ it("leaves the rest to the hourly job when too many wait", async () => {
   });
 });
 
+it("looks at nearby dates once, and only when no new alert waits", async () => {
+  check.mockResolvedValue({ status: "ok", searches: 1, notifications: 0 });
+  const { add, addNearby } = create();
+  add("a");
+  addNearby(["a-1", "a+1"]);
+  addNearby(["a+1", "a+2"]);
+  add("b");
+  await vi.waitFor(() => expect(checked()).toEqual(["a", "b", "a-1", "a+1", "a+2"]));
+  addNearby(["a+1"]);
+  await vi.waitFor(() => expect(checked()).toHaveLength(6));
+});
+
 it("remembers a busy provider for an hour", async () => {
   const seen: string[][] = [];
   check.mockImplementation(async (_, queryId, busy) => {

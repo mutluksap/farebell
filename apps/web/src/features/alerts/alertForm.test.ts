@@ -21,13 +21,14 @@ it("sends empty return date and target as null", () => {
       returnDate: null,
       adults: 1,
       directOnly: false,
+      flexibleDates: false,
       targetPriceTotal: null,
     },
   });
 });
 
 it("sends only what changed in an edit", () => {
-  const alert = { ...filled, returnDate: null, adults: 2, directOnly: false, targetPriceTotal: 8000 } as unknown as Alert;
+  const alert = { ...filled, returnDate: null, adults: 2, targetPriceTotal: 8000 } as unknown as Alert;
   const edited = parseAlertForm({ ...formFromAlert(alert), destination: airport("MUC"), targetPrice: "" }, "2027-01-01");
   expect("input" in edited && changedFields(alert, edited.input)).toEqual({ destination: "MUC", targetPriceTotal: null });
 });

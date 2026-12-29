@@ -32,7 +32,16 @@ import {
   useUpdateAlertMutation,
 } from "./alertsApi.ts";
 import { FlightRoute } from "./FlightRoute.tsx";
-import { checkMessage, formatTime, httpsUrl, statusNames, transferText } from "./format.ts";
+import {
+  checkMessage,
+  formatTime,
+  httpsUrl,
+  nearbyDateText,
+  nearbyMessage,
+  shiftText,
+  statusNames,
+  transferText,
+} from "./format.ts";
 import { PriceChart } from "./PriceChart.tsx";
 import { PriceChangeText } from "./PriceChangeText.tsx";
 import { useSearchWindow } from "./useSearchWindow.ts";
@@ -47,7 +56,7 @@ function Detail({ id }: { id: string }) {
     refetchOnMountOrArgChange: true,
     refetchOnFocus: true,
   });
-  const { now, pollingInterval } = useSearchWindow(alert ? [alert] : []);
+  const { now, nearbyIsLate, pollingInterval } = useSearchWindow(alert ? [alert] : []);
   alertsApi.endpoints.getAlert.useQuerySubscription(id, { pollingInterval, skipPollingIfUnfocused: true });
 
   if (error && "status" in error && error.status === 404) return <AlertNotFound />;
@@ -79,6 +88,7 @@ function Detail({ id }: { id: string }) {
         </p>
       )}
       <Fare alert={alert} />
+      {alert.nearby && alert.status !== "expired" && <Nearby alert={alert} isLate={nearbyIsLate} />}
       <History alert={alert} />
       <Mails alert={alert} />
       <Actions alert={alert} />
@@ -138,6 +148,54 @@ const Fact = ({ name, children }: { name: string; children: ReactNode }) => (
     <dd>{children}</dd>
   </div>
 );
+
+function Nearby({ alert, isLate }: { alert: Alert; isLate: boolean }) {
+  const message = nearbyMessage(alert, isLate);
+  const ownPrice = alert.lastStatus === "no_flights" ? undefined : alert.latestFare?.totalPrice;
+
+  return (
+    <Section title="Yakın tarihler">
+      {message ? (
+        <p className={styles.muted} role="status">
+          {message}
+        </p>
+      ) : (
+        <ul className={styles.nearby}>
+          {alert.nearby?.fares.map((fare) => {
+            const url = httpsUrl(fare.url);
+            const date = nearbyDateText(fare);
+            return (
+              <li key={fare.departDate}>
+                <div className={styles.row}>
+                  <strong>{date}</strong>
+                  <strong className={styles.nearbyPrice}>{formatPrice(fare.totalPrice)}</strong>
+                </div>
+                <div className={styles.row}>
+                  <p className={styles.muted}>{shiftText(alert, fare)}</p>
+                  {ownPrice !== undefined && (
+                    <p className={styles.saving}>{formatPrice(ownPrice - fare.totalPrice)} daha ucuz</p>
+                  )}
+                </div>
+                <div className={styles.row}>
+                  <p className={styles.muted}>
+                    {[fare.airline, transferText(fare.transfers)].filter(Boolean).join(" · ")}
+                    <br />
+                    {sourceName(fare.source)} · {formatTime(fare.observedAt)}
+                  </p>
+                  {url && (
+                    <a href={url} target="_blank" rel="noopener noreferrer">
+                      Satın al<span className={styles.srOnly}> {date} (yeni sekmede açılır)</span>
+                    </a>
+                  )}
+                </div>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </Section>
+  );
+}
 
 function History({ alert }: { alert: Alert }) {
   const { id, lastCheckedAt: checkedAt, targetPriceTotal } = alert;

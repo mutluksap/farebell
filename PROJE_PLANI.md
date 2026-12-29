@@ -50,6 +50,7 @@ Kullanıcı aksini söylemedikçe geçerli:
 - Hedef fiyat girilirse yalnızca hedefin altına inince, girilmezse her anlamlı düşüşte bildirim gider.
 - "Anlamlı düşüş" en az %2'dir (`MIN_DROP_PERCENT`). Birkaç liralık oynamalar bildirim üretmez.
 - Tek bildirim kanalı maildir. Telefon numarası istenmez ve saklanmaz.
+- **Esnek tarih** alarm başına açılır, varsayılan kapalıdır. Gidişin 3 gün öncesine ve sonrasına kadar her güne bakılır, dönüş aynı sayıda gün kayar (kalış süresi değişmez). En az %2 daha ucuz günler alarmın içinde gösterilir, seçilen tarihte uçuş yoksa uçuş olan her gün gösterilir. 24 saatten eski fiyat gösterilmez. Yakın günler için mail gitmez.
 - Alarm sayısına sınır yoktur. Kötüye kullanıma karşı yalnızca oluşturma hızı sınırlanır.
 - Uygulama canlı uçak takibi yapmaz, yalnızca fiyat izler.
 
@@ -82,7 +83,7 @@ Kullanıcının tıkladığı normal bir link bu sorunların hiçbirini doğurma
 |---|---|
 | `flight_search` | Canlı arama. Bilinen alanlar: `origin`, `destination`, `departure_date` (GG.AA.YYYY), `return_date`, `adults`, `airlines`, `max_price`, `page`, `limit` (yön başına en fazla 20) |
 | `flight_allocate` | Seçilen uçuş için satın alma linki. `flight_ids` değerini arama sonucundan alır |
-| `flight_price_calendar` | Yaklaşık günlük fiyatlar. Canlı değildir, alarm kararında kullanılmaz |
+| `flight_price_calendar` | Yaklaşık günlük fiyatlar. Canlı değildir, yalnızca tek yön ve yaklaşık iki ay ilerisi. Alarm kararında ve esnek tarihte kullanılmaz |
 
 Kısa sürede çok arama yapılırsa `service_busy` hatası döner. Kesin sınır yayımlanmamış.
 
@@ -204,12 +205,14 @@ Giriş noktası: `apps/server/src/jobs/check-prices.ts`. Railway cron servisi ç
    - Sorgu başına en fazla bir doğrulama yapılır. İstek aralığına uyar ve tur sınırından düşer, ama sınır dolsa bile başlamış sorgunun doğrulaması yapılır.
 7. O sorguya bağlı her alarm için `price-rules.ts` çalıştır. Bildirim gerekiyorsa satın alma linkini doğrulama aramasıyla aynı oturumda üret (`flight_allocate` başka oturumdaki aramayı tanımaz). Link üretilemezse arama yanıtındaki `search_url` kullanılır, bildirim düşmez.
 8. `price_snapshots` kaydını, `reference` güncellemelerini ve varsa `notifications` kayıtlarını **aynı transaction içinde** yaz.
+   - **Esnek tarihler en sonda:** Aktif ve esnek alarmların yakın günleri de `price_queries` satırıdır, eksik olanları iş ekler. Alarmların kendi sorguları bittikten sonra, tur sınırından ne kaldıysa onunla aranırlar. Bir yakın gün 6 saatte bir, son denemesi hata verdiyse saatte bir kontrol edilir. Kendi aktif alarmı olan gün zaten her saat arandığı için ayrıca aranmaz.
 9. Bekleyen bildirimleri gönder (Bölüm 6). Aynı kullanıcının aynı turdaki alarmlarını tek mailde topla.
-10. Özet log yaz (sorgu, uçuş yok, hata, `service_busy`, bildirim sayısı), veritabanı bağlantısını kapat, çık.
+10. Özet log yaz (sorgu, kaçı yakın gün (`nearby`), uçuş yok, hata, `service_busy`, bildirim sayısı), veritabanı bağlantısını kapat, çık.
 
 Notlar:
 - Railway cron UTC çalışır, dakikası dakikasına garanti vermez ve önceki tur bitmediyse yenisini atlar. Açık kalan bağlantı sonraki turları durdurur.
 - Alarm oluşturulunca ilk fiyat hemen sorgulanır, kullanıcı bir saat beklemez. Fiyat zaten hedefteyse maili de `web` hemen gönderir. En fazla 20 yeni sorgu sırada bekler, fazlasını saatlik iş alır. Yoğun olan kaynağı `web` de bir saat rahat bırakır.
+- Esnek alarmın yakın günlerine de hemen bakılır, ama sırada yeni alarm varsa önce o aranır.
 - Hiç fiyat bulunmayan sorguda ilk "uçuş yok" yanıtı bir kez daha sorulur (`docs/fiyat-kaynagi.md`, bulgu 5) ve tur sınırından düşer.
 - 300 sorgu, 3 saniye arayla en az 15 dakika sürer. Benzersiz sorgu sayısı 300'ü geçerse sistem bozulmaz, her sorgunun kontrol aralığı uzar.
 
@@ -238,7 +241,7 @@ Better Auth tabloları (`user`, `session`, `account`, `verification`) kendi CLI 
 Unique: `origin, destination, depart_date, return_date, direct_only, adults` birlikte, `NULLS NOT DISTINCT`
 
 **`alerts`**
-`id` · `user_id` · `query_id` · `target_price_total` null olabilir · `start_price` (arayüzdeki başlangıç fiyatı, sonradan değişmez) · `reference_price` · `reference_set_at` · `last_target_notified_at` · `status` (`active`, `paused`, `expired`) · `created_at`
+`id` · `user_id` · `query_id` · `target_price_total` null olabilir · `start_price` (arayüzdeki başlangıç fiyatı, sonradan değişmez) · `reference_price` · `reference_set_at` · `last_target_notified_at` · `status` (`active`, `paused`, `expired`) · `flexible_dates` · `created_at`
 
 **`price_snapshots`**
 `id` · `query_id` · `source` · `total_price` · `currency` · `airline` · `flight_numbers` · `transfers` · `source_ref` jsonb · `observed_at`
@@ -278,9 +281,9 @@ Her uçta: Zod ile giriş doğrulama, oturum kontrolü, kaydın o kullanıcıya 
 
 1. **Giriş / Kayıt:** e-posta + şifre, "Google ile devam et", şifremi unuttum
 2. **E-posta doğrulama:** bekleme ekranı ve tekrar gönder. Maildeki link yalnızca o hesaba giriş yapılmışken doğrular, yoksa önce giriş ister. Böylece başkasının adresiyle açılan hesap, adresin sahibi (veya mail tarayıcısı) linki açtı diye doğrulanmış sayılmaz
-3. **Alarmlarım:** kart listesi (rota, tarih, son fiyat, başlangıca göre değişim, hedef, durum), boş durum ekranı
-4. **Alarm oluştur / düzenle:** kalkış, varış, gidiş ve dönüş (tek takvimde, "Tek yön" seçeneğiyle), yolcu sayısı, yalnızca direkt, hedef fiyat (isteğe bağlı). "İstanbul (tümü)" ve "İstanbul Havalimanı" ayrı seçeneklerdir
-5. **Alarm detayı:** fiyat geçmişi grafiği, son bulunan bilet, "Satın al" linki, gönderilen bildirimler
+3. **Alarmlarım:** kart listesi (rota, tarih, son fiyat, başlangıca göre değişim, hedef, durum, esnek alarmda en ucuz yakın gün), boş durum ekranı
+4. **Alarm oluştur / düzenle:** kalkış, varış, gidiş ve dönüş (tek takvimde, "Tek yön" seçeneğiyle), yolcu sayısı, yalnızca direkt, "Tarihlerim esnek", hedef fiyat (isteğe bağlı). "İstanbul (tümü)" ve "İstanbul Havalimanı" ayrı seçeneklerdir
+5. **Alarm detayı:** fiyat geçmişi grafiği, son bulunan bilet, "Satın al" linki, esnek alarmda daha ucuz yakın tarihler, gönderilen bildirimler
 6. **Profil:** ad, e-posta ve durumu, bağlı Google hesabı, mail bildirimi açık/kapalı, şifre değiştirme, hesap silme
 
 Arayüz kuralları:
@@ -639,7 +642,7 @@ Uygulama kodundan önce Enuygun'un ihtiyacı karşıladığını kanıtla.
 
 ### Faz 7: Yayına hazırlık
 - [ ] Enuygun'dan (kullanılıyorsa Kiwi.com'dan da) yazılı kullanım izni
-- [ ] Giriş, doğrulama maili gönderme ve alarm oluşturma uçlarında hız sınırı
+- [ ] Giriş, doğrulama maili gönderme, alarm oluşturma ve düzenleme uçlarında hız sınırı (esnek alarmda bir kayıt 7 arama demektir)
 - [ ] KVKK aydınlatma metni sayfası (metni kullanıcı onaylar)
 - [ ] Hata takibi ve cron çalışmadığında uyarı maili
 - [ ] Veritabanı yedeği ve bir kez geri yükleme denemesi
@@ -647,7 +650,7 @@ Uygulama kodundan önce Enuygun'un ihtiyacı karşıladığını kanıtla.
 - [ ] README: kurulum, komutlar, Railway adımları
 
 ### Sonraki sürüm fikirleri (şimdi yapma)
-Esnek tarih (±3 gün) · çocuk ve bebek yolcu · gece sessiz saatleri · Telegram bildirimi (ücretsiz) · kabin sınıfı ve bagaj filtresi
+Esnek tarihte kalış süresini de değiştirmek · çocuk ve bebek yolcu · gece sessiz saatleri · Telegram bildirimi (ücretsiz) · kabin sınıfı ve bagaj filtresi
 
 ---
 

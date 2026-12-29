@@ -3,6 +3,8 @@ import { type Airport, ISTANBUL_ALL } from "./airport.ts";
 import type { QueryStatus } from "./query-status.ts";
 
 export const MAX_ADULTS = 9;
+/** How far flexible dates go, before and after the chosen ones. */
+export const NEARBY_DAYS = 3;
 
 /** `expired` means the departure date has passed. Users only switch between the other two. */
 export const ALERT_STATUSES = ["active", "paused", "expired"] as const;
@@ -19,6 +21,7 @@ export const alertInputSchema = z.object({
   adults: z.int().min(1).max(MAX_ADULTS),
   directOnly: z.boolean(),
   targetPriceTotal: z.int().min(1).max(100_000_000).nullable(), // TRY for all passengers, null = any drop
+  flexibleDates: z.boolean(), // also look at the days around the trip, see `NearbyDates`
 });
 export type AlertInput = z.infer<typeof alertInputSchema>;
 
@@ -26,7 +29,7 @@ export type AlertInput = z.infer<typeof alertInputSchema>;
  * Body of `PATCH /api/alerts/:id`: the fields to change. Sending a field with its stored value changes nothing.
  *
  * - The stored alert and the changes together must pass `alertInputError`, except when only pausing.
- * - A different search (any field but the target) starts the alert over: `createdAt` moves to now,
+ * - A different search (any field but the target and `flexibleDates`) starts the alert over: `createdAt` moves to now,
  *   and prices found before it no longer count.
  * - A different target keeps the prices, only the notification rules start over.
  * - An expired alert that gets a valid date becomes active, unless `status` says otherwise.
@@ -63,10 +66,23 @@ export interface LatestFare {
   url: string | null; // the provider's page for this search, if it gave one
 }
 
+export interface NearbyFare extends LatestFare {
+  departDate: string;
+  returnDate: string | null; // as many days after the departure as in the alert
+}
+
+/** Cheaper tickets up to `NEARBY_DAYS` before or after the alert's dates. They are only shown, never mailed. */
+export interface NearbyDates {
+  /** `searching`: a date has no check yet. `incomplete`: a price is missing, the next run tries again. */
+  status: "searching" | "incomplete" | "complete";
+  /** The cheapest first. When there are no flights on the alert's own dates, every date that has some. */
+  fares: NearbyFare[];
+}
+
 /**
  * Item of `GET /api/alerts`, newest first, and response of every other alert endpoint except delete,
  * which answers 204. Searches are shared between users, but an alert only shows what was found
- * after its own `createdAt`.
+ * after its own `createdAt`. Only the prices in `nearby` can be older, by up to a day.
  */
 export interface Alert extends Omit<AlertInput, "origin" | "destination"> {
   id: string;
@@ -78,6 +94,7 @@ export interface Alert extends Omit<AlertInput, "origin" | "destination"> {
   latestFare: LatestFare | null; // kept when a later check finds nothing
   lastCheckedAt: string | null; // null: the first check has not ended yet
   lastStatus: QueryStatus | null; // how the last check ended
+  nearby: NearbyDates | null; // null: `flexibleDates` is off
 }
 
 /** Item of `GET /api/alerts/:id/history`, oldest first: the cheapest fare of each check since `createdAt`. */
@@ -87,7 +104,7 @@ export interface PricePoint {
   source: string;
 }
 
-/** The smallest drop worth a mail, in percent. MIN_DROP_PERCENT can change it. */
+/** The smallest drop worth a mail or another date, in percent. MIN_DROP_PERCENT can change it for mails. */
 export const DEFAULT_MIN_DROP_PERCENT = 2;
 
 export const NOTIFICATION_TYPES = ["PRICE_DROP", "TARGET_REACHED"] as const;

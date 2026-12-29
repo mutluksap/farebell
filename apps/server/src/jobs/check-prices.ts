@@ -3,6 +3,7 @@ import { todayInIstanbul } from "@flight-radar/shared";
 import { and, asc, eq, exists, inArray, lt, ne, sql } from "drizzle-orm";
 import type pg from "pg";
 import { type CheckOptions, checkQuery } from "../alerts/check-query.ts";
+import { findDueNearby } from "../alerts/nearby.ts";
 import { takeLock } from "../db/advisory-lock.ts";
 import { createDb } from "../db/client.ts";
 import { alerts, priceQueries } from "../db/schema.ts";
@@ -14,6 +15,7 @@ import { createProviders } from "../providers/create-providers.ts";
 
 export interface RunSummary {
   queries: number;
+  nearby: number; // how many of them were for flexible dates
   searches: number; // for each provider, second looks included
   ok: number;
   noFlights: number;
@@ -53,30 +55,37 @@ async function run(options: CheckOptions, maxQueries: number, endAt: number): Pr
     .select({ one: sql`1` })
     .from(alerts)
     .where(and(eq(alerts.queryId, priceQueries.id), eq(alerts.status, "active")));
-  const queries = await db
+  const watched = await db
     .select({ id: priceQueries.id })
     .from(priceQueries)
     .where(exists(activeAlerts))
     .orderBy(sql`${priceQueries.lastCheckedAt} asc nulls first`, asc(priceQueries.id))
     .limit(maxQueries);
 
-  const summary: RunSummary = { queries: 0, searches: 0, ok: 0, noFlights: 0, errors: 0, busy: 0, notifications: 0, stopped: [] };
+  const summary: RunSummary = { queries: 0, nearby: 0, searches: 0, ok: 0, noFlights: 0, errors: 0, busy: 0, notifications: 0, stopped: [] };
   const counters = { ok: "ok", no_flights: "noFlights", error: "errors", busy: "busy" } as const;
   const busy = new Set<string>();
-  for (const { id } of queries) {
-    if (summary.searches >= maxQueries || Date.now() >= endAt || busy.size === providers.length) break;
-    summary.queries++;
-    try {
-      const result = await checkQuery(options, id, busy);
-      summary[counters[result.status]]++;
-      summary.searches += result.searches;
-      summary.notifications += result.notifications;
-    } catch (error) {
-      summary.searches++;
-      summary.errors++;
-      console.error(`Price check failed: ${describeError(error)}`);
+  const checkAll = async (ids: string[]) => {
+    for (const id of ids) {
+      if (summary.searches >= maxQueries || Date.now() >= endAt || busy.size === providers.length) break;
+      summary.queries++;
+      try {
+        const result = await checkQuery(options, id, busy);
+        summary[counters[result.status]]++;
+        summary.searches += result.searches;
+        summary.notifications += result.notifications;
+      } catch (error) {
+        summary.searches++;
+        summary.errors++;
+        console.error(`Price check failed: ${describeError(error)}`);
+      }
     }
-  }
+  };
+
+  await checkAll(watched.map(({ id }) => id));
+  const before = summary.queries;
+  await checkAll(await findDueNearby(db, maxQueries)); // with what is left of the limit
+  summary.nearby = summary.queries - before;
   return { ...summary, stopped: [...busy] };
 }
 

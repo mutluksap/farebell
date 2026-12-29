@@ -13,6 +13,8 @@ import { and, asc, desc, eq, gte, sql } from "drizzle-orm";
 import { getAirport, isKnownAirport } from "../airports/airports.ts";
 import type { Db } from "../db/client.ts";
 import { alerts, notifications, priceQueries, priceSnapshots } from "../db/schema.ts";
+import { toFare } from "./fare.ts";
+import { addNearby } from "./nearby.ts";
 
 type Tx = Parameters<Parameters<Db["transaction"]>[0]>[0];
 type InputError = AlertInputError | "unknown_airport";
@@ -39,7 +41,7 @@ export async function findAlerts(db: Db, userId: string, id?: string): Promise<A
     .leftJoinLateral(latest, sql`true`)
     .where(and(eq(alerts.userId, userId), id ? eq(alerts.id, id) : undefined))
     .orderBy(desc(alerts.createdAt));
-  return rows.map(toAlert);
+  return addNearby(db, rows.map(toAlert));
 }
 
 interface Row {
@@ -62,17 +64,11 @@ function toAlert({ alerts: alert, price_queries: query, latest }: Row): Alert {
     status: currentStatus(alert.status, query.departDate),
     createdAt: alert.createdAt.toISOString(),
     startPrice: alert.startPrice,
-    latestFare: latest && {
-      totalPrice: latest.totalPrice,
-      source: latest.source,
-      airline: latest.airline,
-      flightNumbers: latest.flightNumbers,
-      transfers: latest.transfers,
-      observedAt: latest.observedAt.toISOString(),
-      url: typeof latest.sourceRef.searchUrl === "string" ? latest.sourceRef.searchUrl : null,
-    },
+    latestFare: latest && toFare(latest),
     lastCheckedAt: checked ? query.lastCheckedAt!.toISOString() : null,
     lastStatus: checked ? query.lastStatus : null,
+    flexibleDates: alert.flexibleDates,
+    nearby: null, // see addNearby
   };
 }
 
@@ -85,10 +81,10 @@ export async function createAlert(db: Db, userId: string, input: AlertInput): Pr
   if (error) return { error };
   return db.transaction(async (tx) => {
     const queryId = await findOrCreateQuery(tx, input);
-    const { targetPriceTotal } = input;
+    const { targetPriceTotal, flexibleDates } = input;
     const [alert] = await tx
       .insert(alerts)
-      .values({ userId, queryId, targetPriceTotal, createdAt: new Date() })
+      .values({ userId, queryId, targetPriceTotal, flexibleDates, createdAt: new Date() })
       .returning({ id: alerts.id });
     return { id: alert!.id, queryId };
   });
@@ -107,9 +103,10 @@ export async function updateAlert(db: Db, userId: string, id: string, update: Al
     const [query] = await tx.select().from(priceQueries).where(eq(priceQueries.id, alert.queryId));
 
     const { status, ...changes } = update;
-    const { targetPriceTotal } = alert;
+    const { targetPriceTotal, flexibleDates } = alert;
     const { origin, destination, departDate, returnDate, adults, directOnly } = query!;
-    const current: AlertInput = { origin, destination, departDate, returnDate, adults, directOnly, targetPriceTotal };
+    const search = { origin, destination, departDate, returnDate, adults, directOnly };
+    const current: AlertInput = { ...search, targetPriceTotal, flexibleDates };
     const next: AlertInput = { ...current, ...changes };
 
     const onlyPausing = status === "paused" && Object.keys(changes).length === 0;
@@ -123,6 +120,7 @@ export async function updateAlert(db: Db, userId: string, id: string, update: Al
       .update(alerts)
       .set({
         targetPriceTotal: next.targetPriceTotal,
+        flexibleDates: next.flexibleDates,
         status: status ?? (currentStatus(alert.status, departDate) === "expired" ? "active" : alert.status),
         ...(newSearch && { queryId, createdAt: new Date(), startPrice: null }),
         ...((newSearch || newTarget) && { referencePrice: null, referenceSetAt: null, lastTargetNotifiedAt: null }),

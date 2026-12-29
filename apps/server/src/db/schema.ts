@@ -59,6 +59,7 @@ export const alerts = pgTable(
     referenceSetAt: timestamp("reference_set_at", { withTimezone: true }),
     lastTargetNotifiedAt: timestamp("last_target_notified_at", { withTimezone: true }),
     status: text({ enum: ALERT_STATUSES }).notNull().default("active"),
+    flexibleDates: boolean("flexible_dates").notNull().default(false),
     // Set by the app like `observed_at`: the first check starts within a millisecond and must not look older.
     createdAt: timestamp("created_at", { withTimezone: true }).notNull(),
   },

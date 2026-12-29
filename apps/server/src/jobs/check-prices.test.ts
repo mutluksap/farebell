@@ -50,6 +50,7 @@ describeWithDb("checkPrices", () => {
     await addSearch("FRA");
     expect(await run()).toEqual({
       queries: 3,
+      nearby: 0,
       searches: 3,
       ok: 3,
       noFlights: 0,
@@ -87,6 +88,17 @@ describeWithDb("checkPrices", () => {
     await addSearch("FRA", { lastCheckedAt: minutesAgo(7) });
     expect(await run([one], 3)).toMatchObject({ queries: 2, searches: 4, notifications: 2 });
     expect(searched()).toEqual(["BER", "BER", "AMS", "AMS"]);
+  });
+
+  it("looks at the days around flexible alerts last, with what is left of the limit", async () => {
+    await addSearch("BER", { lastCheckedAt: minutesAgo(9) }, { flexibleDates: true, targetPriceTotal: 6000 });
+    await addSearch("AMS", { lastCheckedAt: minutesAgo(8) });
+    expect(await run([one], 5)).toMatchObject({ queries: 4, nearby: 2, searches: 5, notifications: 1 });
+    expect(searched()).toEqual(["BER", "BER", "AMS", "BER", "BER"]);
+
+    one.searches = [];
+    expect(await run()).toMatchObject({ queries: 6, nearby: 4, notifications: 0 });
+    expect(await run()).toMatchObject({ queries: 2, nearby: 0 });
   });
 
   it("goes on after a failed search", async () => {
