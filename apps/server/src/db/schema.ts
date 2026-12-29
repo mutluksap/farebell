@@ -1,8 +1,24 @@
-import { QUERY_STATUSES } from "@flight-radar/shared";
+import { ALERT_STATUSES, QUERY_STATUSES } from "@flight-radar/shared";
 import { sql } from "drizzle-orm";
-import { boolean, check, date, pgTable, smallint, text, timestamp, unique, uuid } from "drizzle-orm/pg-core";
+import {
+  boolean,
+  check,
+  date,
+  index,
+  jsonb,
+  numeric,
+  pgTable,
+  smallint,
+  text,
+  timestamp,
+  unique,
+  uuid,
+} from "drizzle-orm/pg-core";
+import { user } from "./auth-schema.ts";
 
 export * from "./auth-schema.ts";
+
+const money = (name: string) => numeric(name, { precision: 12, scale: 2, mode: "number" });
 
 // One row per distinct search, shared by every alert that watches it.
 export const priceQueries = pgTable(
@@ -24,4 +40,46 @@ export const priceQueries = pgTable(
       .nullsNotDistinct(),
     check("price_queries_adults_check", sql`${table.adults} between 1 and 9`),
   ],
+);
+
+export const alerts = pgTable(
+  "alerts",
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    queryId: uuid("query_id")
+      .notNull()
+      .references(() => priceQueries.id),
+    targetPriceTotal: money("target_price_total"),
+    startPrice: money("start_price"),
+    referencePrice: money("reference_price"),
+    referenceSetAt: timestamp("reference_set_at", { withTimezone: true }),
+    lastTargetNotifiedAt: timestamp("last_target_notified_at", { withTimezone: true }),
+    status: text({ enum: ALERT_STATUSES }).notNull().default("active"),
+    // Set by the app like `observed_at`: the first check starts within a millisecond and must not look older.
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull(),
+  },
+  (table) => [index("alerts_user_id_idx").on(table.userId), index("alerts_query_id_idx").on(table.queryId)],
+);
+
+// The cheapest fare of each provider. Rows of the same check share `observed_at`.
+export const priceSnapshots = pgTable(
+  "price_snapshots",
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    queryId: uuid("query_id")
+      .notNull()
+      .references(() => priceQueries.id, { onDelete: "cascade" }),
+    source: text().notNull(),
+    totalPrice: money("total_price").notNull(),
+    currency: text().notNull(),
+    airline: text(),
+    flightNumbers: text("flight_numbers").array().notNull(),
+    transfers: smallint().notNull(),
+    sourceRef: jsonb("source_ref").$type<Record<string, unknown>>().notNull(),
+    observedAt: timestamp("observed_at", { withTimezone: true }).notNull(),
+  },
+  (table) => [index("price_snapshots_query_id_observed_at_idx").on(table.queryId, table.observedAt.desc().nullsFirst())],
 );
