@@ -89,6 +89,9 @@
   display: grid;
   gap: 0.75rem;
   padding: $space-md $space-md calc(#{$space-md} + env(safe-area-inset-bottom));
+  // Quick clicks would mark the numbers, quick taps would zoom in.
+  user-select: none;
+  touch-action: manipulation;
 }
 
 .top,

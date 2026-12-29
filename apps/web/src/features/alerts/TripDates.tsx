@@ -98,8 +98,9 @@ export function TripDates({ departDate, returnDate, min, departError, returnErro
         className={styles.dialog}
         aria-label="Tarih seç"
         onClose={() => setDraft(null)}
-        // Only a click next to the calendar has the dialog itself as its target.
-        onClick={(event) => event.target === dialog.current && finish()}
+        // Only a click next to the calendar has the dialog itself as its target. The second click of a double click
+        // on a field lands there too, right after the first one opened the calendar.
+        onClick={(event) => event.target === dialog.current && event.detail < 2 && finish()}
       >
         {draft && (
           <Calendar draft={draft} min={min} onChange={setDraft} onDone={finish} onCancel={() => dialog.current!.close()} />
