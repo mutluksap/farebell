@@ -33,6 +33,7 @@ import {
   transferText,
   tripText,
 } from "./format.ts";
+import { PriceChart } from "./PriceChart.tsx";
 import { PriceChangeText } from "./PriceChangeText.tsx";
 import { useSearchWindow } from "./useSearchWindow.ts";
 
@@ -81,7 +82,7 @@ function Detail({ id }: { id: string }) {
       )}
       <Fare alert={alert} />
       <PriceSummary alert={alert} />
-      <History id={alert.id} checkedAt={alert.lastCheckedAt} />
+      <History alert={alert} />
       <Actions alert={alert} />
     </>
   );
@@ -149,26 +150,37 @@ function PriceSummary({ alert }: { alert: Alert }) {
   );
 }
 
-function History({ id, checkedAt }: { id: string; checkedAt: string | null }) {
+function History({ alert }: { alert: Alert }) {
+  const { id, lastCheckedAt: checkedAt, targetPriceTotal } = alert;
   const { data, error, refetch } = useGetPriceHistoryQuery({ id, checkedAt }, { refetchOnMountOrArgChange: true });
 
   return (
-    <Section title="Son kontroller">
+    <Section title="Fiyat geçmişi">
       {data ? (
         data.length ? (
-          <ol className={styles.history}>
-            {data
-              .slice(-10)
-              .reverse()
-              .map((point) => (
-                <li key={point.observedAt}>
-                  <span className={styles.muted}>
-                    {formatTime(point.observedAt)} · {sourceName(point.source)}
-                  </span>
-                  <strong>{formatPrice(point.totalPrice)}</strong>
-                </li>
-              ))}
-          </ol>
+          <>
+            {data.length > 1 ? (
+              <PriceChart points={data} target={targetPriceTotal} />
+            ) : (
+              <p className={styles.muted}>Grafik için en az iki fiyat kaydı gerekiyor.</p>
+            )}
+            <details className={styles.checks}>
+              <summary>Son kontroller</summary>
+              <ol className={styles.history}>
+                {data
+                  .slice(-10)
+                  .reverse()
+                  .map((point) => (
+                    <li key={point.observedAt}>
+                      <span className={styles.muted}>
+                        {formatTime(point.observedAt)} · {sourceName(point.source)}
+                      </span>
+                      <strong>{formatPrice(point.totalPrice)}</strong>
+                    </li>
+                  ))}
+              </ol>
+            </details>
+          </>
         ) : (
           <p className={styles.muted}>Henüz fiyat kaydı yok.</p>
         )

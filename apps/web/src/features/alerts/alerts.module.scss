@@ -139,6 +139,11 @@
   }
 }
 
+.checks summary {
+  padding: $space-sm 0;
+  cursor: pointer;
+}
+
 .history {
   margin: 0;
   padding: 0;

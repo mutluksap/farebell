@@ -1,0 +1,112 @@
+@use "../../styles/variables" as *;
+
+.chart {
+  position: relative;
+  height: 224px; // HEIGHT in PriceChart.tsx, held while the width is measured
+}
+
+.drawing,
+.cursor {
+  position: absolute;
+  top: 0;
+  left: 0;
+  overflow: visible;
+  font-size: 14px; // the labels are placed for this size
+  font-variant-numeric: tabular-nums;
+}
+
+.grid,
+.crosshair {
+  stroke: $color-border;
+  stroke-width: 1;
+}
+
+.crosshair {
+  stroke: $color-muted;
+}
+
+.target {
+  stroke: $color-muted;
+  stroke-width: 1.5;
+  stroke-dasharray: 6 4;
+}
+
+.line {
+  fill: none;
+  stroke: $color-primary;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.dot {
+  fill: $color-primary;
+  stroke: $color-surface;
+  stroke-width: 2;
+}
+
+.axis,
+.label {
+  dominant-baseline: central;
+}
+
+.axis {
+  fill: $color-muted;
+}
+
+// The halo keeps a label readable where the line passes behind it.
+.label {
+  fill: $color-text;
+  stroke: $color-surface;
+  stroke-width: 4;
+  stroke-linejoin: round;
+  paint-order: stroke;
+  font-weight: 600;
+}
+
+.picker {
+  position: absolute;
+  border-radius: $radius;
+  cursor: crosshair;
+  // A sideways drag reads the chart, an up or down one still scrolls the page.
+  touch-action: pan-y pinch-zoom;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.tooltip {
+  position: absolute;
+  top: 0;
+  display: grid;
+  padding: $space-xs $space-sm;
+  border: 1px solid $color-border;
+  border-radius: $radius;
+  background: $color-surface;
+  color: $color-muted;
+  font-size: $font-size-small;
+  white-space: nowrap;
+  pointer-events: none;
+
+  strong {
+    display: flex;
+    align-items: center;
+    gap: $space-xs;
+    color: $color-text;
+    font-size: $font-size-base;
+  }
+}
+
+.key {
+  width: $space-md;
+  border-top: 2px solid $color-primary;
+}
+
+.lowest {
+  margin: $space-sm 0 0;
+  color: $color-muted;
+  font-size: $font-size-small;
+
+  strong {
+    color: $color-text;
+  }
+}
