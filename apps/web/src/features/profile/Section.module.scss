@@ -1,0 +1,15 @@
+@use "../../styles/variables" as *;
+
+.section {
+  display: grid;
+  gap: $space-md;
+  padding: $space-md;
+  border: 1px solid $color-border;
+  border-radius: $radius;
+  background: $color-surface;
+
+  form {
+    display: grid;
+    gap: $space-md;
+  }
+}

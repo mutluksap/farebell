@@ -1,0 +1,25 @@
+@use "../styles/variables" as *;
+
+.notice {
+  display: grid;
+  gap: $space-sm;
+  justify-items: start;
+  padding: $space-sm $space-md;
+  border-left: 4px solid currentcolor;
+  border-radius: $radius;
+}
+
+.error {
+  color: $color-danger;
+  background: $color-danger-background;
+}
+
+.success {
+  color: $color-success;
+  background: $color-success-background;
+}
+
+.warning {
+  color: $color-warning;
+  background: $color-warning-background;
+}

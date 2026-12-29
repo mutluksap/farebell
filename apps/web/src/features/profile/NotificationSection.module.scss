@@ -1,0 +1,17 @@
+@use "../../styles/variables" as *;
+
+.toggle {
+  display: flex;
+  gap: $space-sm;
+  align-items: center;
+  min-height: $control-height;
+  cursor: pointer;
+
+  input {
+    flex: none;
+    width: 1.25rem;
+    height: 1.25rem;
+    margin: 0;
+    accent-color: $color-primary;
+  }
+}

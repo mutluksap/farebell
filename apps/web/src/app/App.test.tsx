@@ -1,7 +1,29 @@
 import { renderToString } from "react-dom/server";
+import { Provider } from "react-redux";
+import { MemoryRouter } from "react-router";
 import { expect, it } from "vitest";
 import { App } from "./App.tsx";
+import { store } from "./store.ts";
 
-it("renders the product name", () => {
-  expect(renderToString(<App />)).toContain("Uçuş Fiyat Alarmı");
+const render = (path: string) =>
+  renderToString(
+    <Provider store={store}>
+      <MemoryRouter initialEntries={[path]}>
+        <App />
+      </MemoryRouter>
+    </Provider>,
+  );
+
+it("does not flash the login form while the session is loading", () => {
+  const html = render("/giris");
+  expect(html).toContain("Yükleniyor");
+  expect(html).not.toContain("<form");
+});
+
+it("shows a not found page for unknown addresses", () => {
+  expect(render("/yok")).toContain("Sayfa bulunamadı");
+});
+
+it("asks for a new link when the reset link is invalid", () => {
+  expect(render("/sifre-sifirla?error=INVALID_TOKEN")).toContain("Yeni bağlantı iste");
 });

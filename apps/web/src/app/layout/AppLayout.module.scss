@@ -1,0 +1,55 @@
+@use "../../styles/variables" as *;
+
+.header {
+  border-bottom: 1px solid $color-border;
+  background: $color-surface;
+}
+
+.bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  column-gap: $space-lg;
+  max-width: $width-page;
+  margin: 0 auto;
+  padding: $space-sm $space-md;
+}
+
+.brand {
+  padding: $space-sm 0;
+  color: $color-text;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.nav {
+  display: flex;
+  gap: $space-lg;
+
+  a,
+  button {
+    padding: $space-sm 0;
+    border: 0;
+    border-bottom: 2px solid transparent;
+    color: $color-muted;
+    background: none;
+    font: inherit;
+    text-decoration: none;
+    cursor: pointer;
+  }
+
+  a:global(.active) {
+    border-bottom-color: $color-primary;
+    color: $color-text;
+    font-weight: 600;
+  }
+}
+
+.page {
+  display: grid;
+  gap: $space-lg;
+  max-width: $width-page;
+  margin: 0 auto;
+  padding: $space-lg $space-md $space-xl;
+}

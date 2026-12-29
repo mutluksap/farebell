@@ -1,0 +1,13 @@
+@use "../../styles/variables" as *;
+
+.dialog {
+  width: min(#{$width-narrow}, calc(100% - 2 * #{$space-md}));
+  padding: $space-lg $space-md;
+  border: 1px solid $color-border;
+  border-radius: $radius;
+  color: $color-text;
+
+  &::backdrop {
+    background: rgb(27 36 48 / 60%);
+  }
+}

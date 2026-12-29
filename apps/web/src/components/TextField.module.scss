@@ -1,0 +1,27 @@
+@use "../styles/variables" as *;
+
+.field {
+  display: grid;
+  gap: $space-xs;
+
+  label {
+    font-weight: 600;
+  }
+
+  input {
+    width: 100%;
+    min-width: 0;
+    min-height: $control-height;
+    padding: $space-sm;
+    border: 1px solid $color-input-border;
+    border-radius: $radius;
+    color: $color-text;
+    background: $color-surface;
+    font: inherit;
+  }
+}
+
+.hint {
+  color: $color-muted;
+  font-size: $font-size-small;
+}
