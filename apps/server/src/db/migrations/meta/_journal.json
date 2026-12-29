@@ -8,6 +8,13 @@
       "when": 1798465445568,
       "tag": "0000_price_queries",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1798529640386,
+      "tag": "0001_auth_tables",
+      "breakpoints": true
     }
   ]
 }

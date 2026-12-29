@@ -2,6 +2,8 @@ import { QUERY_STATUSES } from "@flight-radar/shared";
 import { sql } from "drizzle-orm";
 import { boolean, check, date, pgTable, smallint, text, timestamp, unique, uuid } from "drizzle-orm/pg-core";
 
+export * from "./auth-schema.ts";
+
 // One row per distinct search, shared by every alert that watches it.
 export const priceQueries = pgTable(
   "price_queries",
