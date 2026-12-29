@@ -83,3 +83,33 @@ export const priceSnapshots = pgTable(
   },
   (table) => [index("price_snapshots_query_id_observed_at_idx").on(table.queryId, table.observedAt.desc().nullsFirst())],
 );
+
+export const NOTIFICATION_TYPES = ["PRICE_DROP", "TARGET_REACHED"] as const;
+export type NotificationType = (typeof NOTIFICATION_TYPES)[number];
+
+/** Mails to send and their history. The price check adds rows, phase 6 sends them. */
+export const notifications = pgTable(
+  "notifications",
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    alertId: uuid("alert_id")
+      .notNull()
+      .references(() => alerts.id, { onDelete: "cascade" }),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => user.id, { onDelete: "cascade" }),
+    type: text({ enum: NOTIFICATION_TYPES }).notNull(),
+    priceTotal: money("price_total").notNull(),
+    previousPrice: money("previous_price"),
+    source: text().notNull(),
+    bookingUrl: text("booking_url").notNull(),
+    status: text({ enum: ["pending", "sent", "failed"] }).notNull().default("pending"),
+    attempts: smallint().notNull().default(0),
+    providerMessageId: text("provider_message_id"),
+    error: text(),
+    dedupeKey: text("dedupe_key").notNull().unique(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    sentAt: timestamp("sent_at", { withTimezone: true }),
+  },
+  (table) => [index("notifications_alert_id_idx").on(table.alertId), index("notifications_user_id_idx").on(table.userId)],
+);
