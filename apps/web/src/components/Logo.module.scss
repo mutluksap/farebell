@@ -4,10 +4,9 @@
   fill: $color-action;
 }
 
-// In the blue of the top bar, as if cut out. The line rounds its corners.
+// In the blue of the top bar, as if cut out. The line makes it a little bolder.
 .plane {
   fill: $color-sky-top;
   stroke: $color-sky-top;
-  stroke-width: 1.6px;
-  stroke-linejoin: round;
+  stroke-width: 1px;
 }
