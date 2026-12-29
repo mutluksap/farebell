@@ -20,10 +20,11 @@ import buttonStyles from "../../components/Button.module.scss";
 import { ButtonLink } from "../../components/ButtonLink.tsx";
 import dialogStyles from "../../components/Dialog.module.scss";
 import { LoadError } from "../../components/LoadError.tsx";
-import { Loading } from "../../components/Loading.tsx";
+import { Bone, Loading } from "../../components/Loading.tsx";
 import { Notice } from "../../components/Notice.tsx";
 import { PageHeader } from "../../components/PageHeader.tsx";
 import { Section } from "../../components/Section.tsx";
+import { useSession } from "../auth/useSession.ts";
 import { AlertNotFound } from "./AlertNotFound.tsx";
 import styles from "./alerts.module.scss";
 import {
@@ -43,7 +44,7 @@ import {
   transferText,
 } from "./format.ts";
 import { NearbyDates } from "./NearbyDates.tsx";
-import { PriceChart } from "./PriceChart.tsx";
+import { PriceChart, PriceChartSkeleton } from "./PriceChart.tsx";
 import { PriceChangeText } from "./PriceChangeText.tsx";
 import { useSearchWindow } from "./useSearchWindow.ts";
 
@@ -53,30 +54,47 @@ export function AlertDetailPage() {
 }
 
 function Detail({ id }: { id: string }) {
-  const { data: alert, error, refetch } = useGetAlertQuery(id, {
+  const signedIn = Boolean(useSession().data);
+  // Not `data`, which keeps the previous user's alert when the session changes.
+  const { currentData, error, refetch } = useGetAlertQuery(id, {
+    skip: !signedIn,
     refetchOnMountOrArgChange: true,
     refetchOnFocus: true,
   });
+  // Coming from the list, the alert is there at once.
+  const { listed } = alertsApi.endpoints.getAlerts.useQueryState(undefined, {
+    selectFromResult: ({ currentData: alerts }) => ({ listed: alerts?.find((alert) => alert.id === id) }),
+  });
+  const alert = currentData ?? (error ? undefined : listed);
   const { now, nearbyIsLate, pollingInterval } = useSearchWindow(alert ? [alert] : []);
-  alertsApi.endpoints.getAlert.useQuerySubscription(id, { pollingInterval, skipPollingIfUnfocused: true });
+  alertsApi.endpoints.getAlert.useQuerySubscription(id, { skip: !signedIn, pollingInterval, skipPollingIfUnfocused: true });
 
   if (error && "status" in error && error.status === 404) return <AlertNotFound />;
-  if (!alert) {
-    return (
-      <>
-        <PageHeader title="Alarm" back />
-        {error ? <LoadError error={error} onRetry={refetch} /> : <Loading />}
-      </>
-    );
-  }
 
+  const title = alert ? `${airportLabel(alert.origin)} → ${airportLabel(alert.destination)}` : "Alarm";
+  return (
+    <>
+      <PageHeader title={title} back>
+        {alert || !error ? <FlightRoute origin={alert?.origin} destination={alert?.destination} large /> : title}
+      </PageHeader>
+      {alert ? (
+        <Content alert={alert} now={now} nearbyIsLate={nearbyIsLate} />
+      ) : error ? (
+        <LoadError error={error} onRetry={refetch} />
+      ) : (
+        <Loading>
+          <Skeleton />
+        </Loading>
+      )}
+    </>
+  );
+}
+
+function Content({ alert, now, nearbyIsLate }: { alert: Alert; now: number; nearbyIsLate: boolean }) {
   const message = checkMessage(alert, now);
 
   return (
     <>
-      <PageHeader title={`${airportLabel(alert.origin)} → ${airportLabel(alert.destination)}`} back>
-        <FlightRoute origin={alert.origin} destination={alert.destination} large />
-      </PageHeader>
       <div className={styles.row}>
         <p className={styles.trip}>
           {tripText(alert)} · {filterText(alert)}
@@ -96,6 +114,52 @@ function Detail({ id }: { id: string }) {
     </>
   );
 }
+
+const Skeleton = () => (
+  <>
+    <p className={styles.trip}>
+      <Bone width="65%" />
+    </p>
+    <div className={styles.fare}>
+      <div>
+        <p className={styles.mainPrice}>
+          <Bone width="10rem" />
+        </p>
+        <p className={styles.muted}>
+          <Bone width="45%" />
+        </p>
+      </div>
+      <div>
+        <div className={`${styles.facts} ${styles.legs}`}>
+          <FactSkeleton />
+          <FactSkeleton />
+        </div>
+        <p className={styles.muted}>
+          <Bone width="75%" />
+        </p>
+      </div>
+      <Bone height="3.25rem" />
+      <div className={styles.facts}>
+        <FactSkeleton />
+        <FactSkeleton />
+        <FactSkeleton />
+        <FactSkeleton />
+        <FactSkeleton />
+      </div>
+    </div>
+  </>
+);
+
+const FactSkeleton = () => (
+  <div>
+    <p className={styles.muted}>
+      <Bone width="40%" />
+    </p>
+    <p>
+      <Bone width="75%" />
+    </p>
+  </div>
+);
 
 function Fare({ alert }: { alert: Alert }) {
   const { latestFare: fare, startPrice, targetPriceTotal: target } = alert;
@@ -199,7 +263,12 @@ function History({ alert }: { alert: Alert }) {
       ) : error ? (
         <LoadError error={error} onRetry={refetch} />
       ) : (
-        <Loading />
+        <Loading>
+          <PriceChartSkeleton />
+          <p className={styles.checks}>
+            <Bone width="8rem" />
+          </p>
+        </Loading>
       )}
     </Section>
   );
@@ -242,7 +311,12 @@ function SentNews({ alert }: { alert: Alert }) {
       ) : error ? (
         <LoadError error={error} onRetry={refetch} />
       ) : (
-        <Loading />
+        <Loading>
+          <p className={styles.muted}>
+            <Bone width="100%" />
+            {target === null && <Bone width="40%" />}
+          </p>
+        </Loading>
       )}
     </Section>
   );

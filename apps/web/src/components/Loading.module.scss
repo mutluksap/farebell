@@ -1,7 +1,48 @@
 @use "../styles/variables" as *;
 
-.loading {
-  padding: $space-xl $space-md;
-  color: $color-muted;
-  text-align: center;
+// The outline has the same gaps as what it stands for.
+.loading,
+.outline {
+  display: grid;
+  gap: inherit;
+}
+
+.outline {
+  pointer-events: none;
+}
+
+.text {
+  @include sr-only;
+}
+
+.bone {
+  display: inline-block;
+  max-width: 100%;
+  height: 0.8em;
+  border-radius: $radius-round;
+  background: var(--bone, #{$color-bone})
+    linear-gradient(100deg, transparent 35%, var(--bone-shine, #{$color-bone-shine}) 50%, transparent 65%) no-repeat 100% 0 /
+    300% 100%;
+
+  @media (prefers-reduced-motion: no-preference) {
+    animation: shimmer 1.5s linear infinite;
+  }
+
+  // Forced colors take the backgrounds away.
+  @media (forced-colors: active) {
+    border: 1px solid;
+  }
+}
+
+.box {
+  flex: none; // a switch next to its label
+  display: block;
+  width: 100%;
+  border-radius: $radius;
+}
+
+@keyframes shimmer {
+  to {
+    background-position: 0 0;
+  }
 }

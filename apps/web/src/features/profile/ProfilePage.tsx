@@ -1,27 +1,50 @@
+import type { SessionUser } from "@flight-radar/shared";
 import { LoadError } from "../../components/LoadError.tsx";
-import { Loading } from "../../components/Loading.tsx";
+import { Bone, Loading } from "../../components/Loading.tsx";
 import { PageHeader } from "../../components/PageHeader.tsx";
+import { Section } from "../../components/Section.tsx";
 import { useListAccountsQuery } from "../auth/authApi.ts";
 import { SignOutButton } from "../auth/SignOutButton.tsx";
 import { useSession } from "../auth/useSession.ts";
-import { AccountSection } from "./AccountSection.tsx";
+import { AccountSection, AccountSkeleton } from "./AccountSection.tsx";
 import { DeleteAccountSection } from "./DeleteAccountSection.tsx";
 import { NameSection } from "./NameSection.tsx";
-import { NotificationSection } from "./NotificationSection.tsx";
+import { NotificationSection, NotificationSkeleton } from "./NotificationSection.tsx";
 import { PasswordSection } from "./PasswordSection.tsx";
 
 export function ProfilePage() {
   const user = useSession().data?.user;
+
+  return (
+    <>
+      <PageHeader title="Profil" back />
+      {user ? (
+        <Sections user={user} />
+      ) : (
+        <Loading>
+          <Section title="Bilgilerin">
+            <Bone height="3.75rem" />
+            <Bone height="3.25rem" />
+          </Section>
+          <Section title="Hesap">
+            <AccountSkeleton />
+          </Section>
+          <Section title="Bildirimler">
+            <NotificationSkeleton />
+          </Section>
+        </Loading>
+      )}
+    </>
+  );
+}
+
+function Sections({ user }: { user: SessionUser }) {
   const { data: accounts, error, refetch } = useListAccountsQuery();
-
-  if (!user) return <Loading />;
-
   const hasPassword = accounts?.some((account) => account.providerId === "credential");
   const hasGoogle = __GOOGLE_SIGN_IN__ ? accounts?.some((account) => account.providerId === "google") : undefined;
 
   return (
     <>
-      <PageHeader title="Profil" back />
       <NameSection name={user.name} />
       <AccountSection user={user} hasGoogle={hasGoogle} />
       <NotificationSection />
@@ -33,7 +56,19 @@ export function ProfilePage() {
       ) : error ? (
         <LoadError error={error} onRetry={refetch} />
       ) : (
-        <Loading />
+        <Loading>
+          <Section title="Şifre">
+            <Bone height="3.75rem" />
+            <Bone height="5.25rem" />
+            <Bone height="3.25rem" />
+          </Section>
+          <Section title="Hesabı sil">
+            <p>
+              <Bone width="80%" />
+            </p>
+            <Bone height="3.25rem" />
+          </Section>
+        </Loading>
       )}
       <SignOutButton />
     </>

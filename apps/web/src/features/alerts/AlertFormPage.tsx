@@ -6,7 +6,7 @@ import { errorMessage } from "../../app/errorMessage.ts";
 import { Button } from "../../components/Button.tsx";
 import { ButtonLink } from "../../components/ButtonLink.tsx";
 import { LoadError } from "../../components/LoadError.tsx";
-import { Loading } from "../../components/Loading.tsx";
+import { Bone, Loading } from "../../components/Loading.tsx";
 import { Notice } from "../../components/Notice.tsx";
 import { PageHeader } from "../../components/PageHeader.tsx";
 import { TextField } from "../../components/TextField.tsx";
@@ -28,18 +28,26 @@ export function AlertFormPage() {
 
 function NewAlert() {
   const user = useSession().data?.user;
-  if (!user) return <Loading />;
-
   return (
     <>
       <PageHeader title="Yeni alarm" />
-      {user.emailVerified ? <AlertForm /> : <VerifyEmailNotice email={user.email} />}
+      {!user ? (
+        <Loading>
+          <FormSkeleton />
+        </Loading>
+      ) : user.emailVerified ? (
+        <AlertForm />
+      ) : (
+        <VerifyEmailNotice email={user.email} />
+      )}
     </>
   );
 }
 
 function EditAlert({ id }: { id: string }) {
-  const { data: alert, error, refetch } = useGetAlertQuery(id, { refetchOnMountOrArgChange: true });
+  const signedIn = Boolean(useSession().data);
+  // Not `data`, which keeps the previous user's alert when the session changes.
+  const { currentData: alert, error, refetch } = useGetAlertQuery(id, { skip: !signedIn, refetchOnMountOrArgChange: true });
 
   if (error && "status" in error && error.status === 404) return <AlertNotFound />;
 
@@ -51,11 +59,29 @@ function EditAlert({ id }: { id: string }) {
       ) : error ? (
         <LoadError error={error} onRetry={refetch} />
       ) : (
-        <Loading />
+        <Loading>
+          <p className={styles.muted}>
+            <Bone width="100%" />
+            <Bone width="60%" />
+          </p>
+          <FormSkeleton />
+        </Loading>
       )}
     </>
   );
 }
+
+const FormSkeleton = () => (
+  <>
+    <div className={styles.route}>
+      <Bone height="3.75rem" />
+      <Bone height="3.75rem" />
+    </div>
+    <Bone height="3.75rem" />
+    <Bone height="3.75rem" />
+    <Bone height="3.25rem" />
+  </>
+);
 
 function AlertForm({ alert: loaded }: { alert?: Alert }) {
   const adultsId = useId();

@@ -1,6 +1,9 @@
 @use "../styles/variables" as *;
 
 .header {
+  --bone: rgb(255 255 255 / 26%);
+  --bone-shine: rgb(255 255 255 / 34%);
+
   position: relative;
   display: grid;
   grid-column: 1 / -1; // over the page margins

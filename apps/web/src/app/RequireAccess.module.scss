@@ -1,7 +1,0 @@
-@use "../styles/variables" as *;
-
-.screen {
-  max-width: $width-narrow;
-  margin: 0 auto;
-  padding: calc(#{$space-xl} + env(safe-area-inset-top)) $space-md $space-xl;
-}

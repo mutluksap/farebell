@@ -231,8 +231,12 @@
   font-weight: 600;
 }
 
+p.checks,
 .checks summary {
   padding: $space-sm 0;
+}
+
+.checks summary {
   cursor: pointer;
 }
 
@@ -285,10 +289,5 @@
 }
 
 .srOnly {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
+  @include sr-only;
 }

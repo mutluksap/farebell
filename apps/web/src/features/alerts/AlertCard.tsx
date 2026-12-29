@@ -1,5 +1,6 @@
 import { type Alert, filterText, formatPrice, legName, priceChange, sourceName, tripText } from "@flight-radar/shared";
 import { Link } from "react-router";
+import { Bone } from "../../components/Loading.tsx";
 import styles from "./alerts.module.scss";
 import { FlightRoute } from "./FlightRoute.tsx";
 import { cheaperDate, checkMessage, formatTime, shiftText, statusNames } from "./format.ts";
@@ -60,3 +61,28 @@ export function AlertCard({ alert, now }: { alert: Alert; now: number }) {
     </li>
   );
 }
+
+export const AlertCardSkeleton = () => (
+  <div className={styles.card}>
+    <div>
+      <FlightRoute origin={undefined} destination={undefined} />
+    </div>
+    <p className={styles.muted}>
+      <Bone width="60%" />
+    </p>
+    <div>
+      <p className={styles.price}>
+        <Bone width="6rem" />
+      </p>
+      <p className={styles.legText}>
+        <Bone width="55%" />
+      </p>
+      <p className={styles.muted}>
+        <Bone width="45%" />
+      </p>
+    </div>
+    <p className={styles.muted}>
+      <Bone width="70%" />
+    </p>
+  </div>
+);

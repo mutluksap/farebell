@@ -1,5 +1,6 @@
 import type { SessionUser } from "@flight-radar/shared";
 import { ResendVerification } from "../auth/ResendVerification.tsx";
+import { Bone } from "../../components/Loading.tsx";
 import { Section } from "../../components/Section.tsx";
 import styles from "./AccountSection.module.scss";
 
@@ -29,3 +30,16 @@ export function AccountSection({ user, hasGoogle }: { user: SessionUser; hasGoog
     </Section>
   );
 }
+
+export const AccountSkeleton = () => (
+  <dl className={styles.list}>
+    <dt>E-posta</dt>
+    <dd>
+      <Bone width="70%" />
+    </dd>
+    <dt>Durum</dt>
+    <dd>
+      <Bone width="30%" />
+    </dd>
+  </dl>
+);

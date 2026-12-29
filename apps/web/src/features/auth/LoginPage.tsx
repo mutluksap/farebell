@@ -7,9 +7,9 @@ import { Button } from "../../components/Button.tsx";
 import { Notice } from "../../components/Notice.tsx";
 import { TextField } from "../../components/TextField.tsx";
 import { useSignInMutation } from "./authApi.ts";
-import { AuthPanel } from "./AuthPanel.tsx";
 import { formValue } from "./formValue.ts";
 import { GoogleButton } from "./GoogleButton.tsx";
+import { GuestPanel } from "./GuestPanel.tsx";
 import { socialErrorMessage } from "./socialError.ts";
 
 export function LoginPage() {
@@ -27,7 +27,7 @@ export function LoginPage() {
   }
 
   return (
-    <AuthPanel title="Giriş yap">
+    <GuestPanel fields={2} title="Giriş yap">
       {notice && <Notice tone="success">{notice}</Notice>}
       {socialError && <Notice tone="error">{socialErrorMessage(socialError)}</Notice>}
       <form onSubmit={handleSubmit}>
@@ -45,6 +45,6 @@ export function LoginPage() {
       <p>
         Hesabın yok mu? <Link to="/kayit">Kayıt ol</Link>
       </p>
-    </AuthPanel>
+    </GuestPanel>
   );
 }

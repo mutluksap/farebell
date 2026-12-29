@@ -8,9 +8,9 @@ import { Button } from "../../components/Button.tsx";
 import { Notice } from "../../components/Notice.tsx";
 import { TextField } from "../../components/TextField.tsx";
 import { useSignUpMutation } from "./authApi.ts";
-import { AuthPanel } from "./AuthPanel.tsx";
 import { formValue } from "./formValue.ts";
 import { GoogleButton } from "./GoogleButton.tsx";
+import { GuestPanel } from "./GuestPanel.tsx";
 import { socialErrorMessage } from "./socialError.ts";
 
 export function RegisterPage() {
@@ -34,7 +34,7 @@ export function RegisterPage() {
   }
 
   return (
-    <AuthPanel title="Kayıt ol">
+    <GuestPanel fields={3} title="Kayıt ol">
       {socialError && <Notice tone="error">{socialErrorMessage(socialError)}</Notice>}
       <form onSubmit={handleSubmit}>
         <TextField label="Ad" name="name" autoComplete="name" required pattern=".*\S.*" />
@@ -58,6 +58,6 @@ export function RegisterPage() {
       <p>
         Hesabın var mı? <Link to="/giris">Giriş yap</Link>
       </p>
-    </AuthPanel>
+    </GuestPanel>
   );
 }

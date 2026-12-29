@@ -1,16 +1,21 @@
 import { Navigate, Outlet, useLocation } from "react-router";
 import { LoadError } from "../components/LoadError.tsx";
-import { Loading } from "../components/Loading.tsx";
+import { AuthPanel } from "../features/auth/AuthPanel.tsx";
 import { useSession } from "../features/auth/useSession.ts";
 import { redirectFor, type Access } from "./redirect.ts";
-import styles from "./RequireAccess.module.scss";
 
+/** While the session loads, the pages show their own outline. They ask for nothing before it is there. */
 export function RequireAccess({ access }: { access: Access }) {
   const { pathname, search, state } = useLocation();
   const { data: session, error, refetch } = useSession();
 
   if (session === undefined) {
-    return <main className={styles.screen}>{error ? <LoadError error={error} onRetry={refetch} /> : <Loading />}</main>;
+    if (!error) return <Outlet />;
+    return (
+      <AuthPanel title="Sayfa açılamadı">
+        <LoadError error={error} onRetry={refetch} />
+      </AuthPanel>
+    );
   }
 
   const target = redirectFor(access, session !== null, (state as { from?: string } | null)?.from);

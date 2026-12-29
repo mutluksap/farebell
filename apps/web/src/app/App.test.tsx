@@ -20,6 +20,12 @@ it("does not flash the login form while the session is loading", () => {
   expect(html).not.toContain("<form");
 });
 
+it("shows the frame of the page while the session is loading", () => {
+  const html = render("/alarm/1");
+  expect(html).toContain("Alarmlarım");
+  expect(html).toContain("Yükleniyor");
+});
+
 it("shows a not found page for unknown addresses", () => {
   expect(render("/yok")).toContain("Sayfa bulunamadı");
 });

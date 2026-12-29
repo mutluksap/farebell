@@ -1,5 +1,6 @@
 import { formatPrice, type PricePoint, sourceName } from "@flight-radar/shared";
 import { useCallback, useMemo, useState, type KeyboardEvent, type PointerEvent } from "react";
+import { Bone } from "../../components/Loading.tsx";
 import { formatTime } from "./format.ts";
 import styles from "./PriceChart.module.scss";
 import { linear, lowestIndex, nearestIndex, placeLabel, priceScale, type Box } from "./priceChartMath.ts";
@@ -42,6 +43,15 @@ export function PriceChart({ points, target }: Props) {
     </>
   );
 }
+
+export const PriceChartSkeleton = () => (
+  <>
+    <Bone height={`${HEIGHT}px`} />
+    <p className={styles.lowest}>
+      <Bone width="70%" />
+    </p>
+  </>
+);
 
 function Plot({ points, target, width }: Props & { width: number }) {
   const [selected, setSelected] = useState<number | null>(null);

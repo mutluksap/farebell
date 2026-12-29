@@ -5,6 +5,8 @@ import styles from "../../components/Toggle.module.scss";
 import { useAddPushDeviceMutation, useRemovePushDeviceMutation } from "./profileApi.ts";
 import { getSubscription, pushProblem, subscribe, toDevice } from "./push.ts";
 
+export const pushLabel = "Fiyat düşünce bu cihaza bildirim gönder";
+
 const problems = {
   add_to_home_screen:
     "iPhone'da bildirim almak için uygulamayı ana ekrana ekle: Safari'de Paylaş düğmesine, sonra Ana Ekrana Ekle'ye dokun. Uygulamayı oradan açıp bu sayfaya geri dön.",
@@ -67,7 +69,7 @@ export function PushToggle({ pushKey }: { pushKey: string }) {
       <label className={styles.toggle}>
         {/* Not `disabled`: that would take the keyboard focus away on every change. */}
         <input type="checkbox" checked={isOn} aria-disabled={isBusy} onChange={handleChange} />
-        Fiyat düşünce bu cihaza bildirim gönder
+        {pushLabel}
       </label>
       {isBusy && !isOn && <p role="status">Açılıyor…</p>}
       {error && <Notice tone="error">{error}</Notice>}
