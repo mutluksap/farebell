@@ -1,4 +1,5 @@
 import styles from "./Logo.module.scss";
+import { PLANE } from "./plane.ts";
 
 /** A ringing bell with a plane in it. The same drawing is in public/favicon.svg and public/apple-touch-icon.png. */
 export const Logo = () => (
@@ -11,7 +12,7 @@ export const Logo = () => (
     <path
       className={styles.plane}
       transform="translate(16.5 14) rotate(-45) scale(.64)"
-      d="M12 0 3-1.600-2-9h-3l2.400 7.400H-8l-2.600-3h-2L-11 0l-1.600 4.600h2l2.600-3h5.400L-5 9h3l5-7.400z"
+      d={PLANE}
     />
   </svg>
 );

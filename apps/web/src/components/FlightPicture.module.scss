@@ -1,0 +1,106 @@
+.picture {
+  position: absolute;
+  right: 0;
+  bottom: -2.5rem;
+  width: 11.875rem;
+  height: 8.125rem;
+
+  > *,
+  svg {
+    position: absolute;
+    inset: 0;
+    fill: #fff;
+  }
+}
+
+.cloud {
+  opacity: 0.24;
+
+  // Smaller and slower, so farther away. A still picture goes without it.
+  & + & {
+    opacity: 0;
+    transform-origin: 66% 31%;
+    scale: 0.6;
+  }
+}
+
+.route path {
+  fill: none;
+  stroke: rgb(255 255 255 / 75%);
+  stroke-width: 2.5px;
+  stroke-dasharray: 1 8;
+  stroke-linecap: round;
+}
+
+.plane,
+.plane svg {
+  transform-origin: 75% 17%; // its own middle
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .cloud {
+    animation: pass 16s -8s linear infinite;
+
+    & + & {
+      animation-delay: 0s;
+    }
+  }
+
+  .route {
+    transform-origin: -36.5% -135.4%; // the middle of the circle it is a part of
+    animation: fall-behind 1s linear infinite;
+  }
+
+  .plane {
+    animation: arrive 2.4s;
+
+    svg {
+      animation: float 5s ease-in-out infinite;
+    }
+  }
+}
+
+@keyframes pass {
+  from {
+    opacity: 0;
+    transform: translateX(68%);
+  }
+
+  25%,
+  75% {
+    opacity: 0.24;
+  }
+
+  to {
+    opacity: 0;
+    transform: translateX(-68%);
+  }
+}
+
+// By one dot and one gap.
+@keyframes fall-behind {
+  to {
+    transform: rotate(1.79deg);
+  }
+}
+
+// Along the route, which is less steep where it begins.
+@keyframes arrive {
+  from {
+    opacity: 0;
+    transform: translate(-66%, 55%) rotate(30deg);
+    animation-timing-function: linear;
+  }
+
+  40% {
+    opacity: 1;
+    transform: translate(-34%, 37%) rotate(12deg);
+    animation-timing-function: ease-out;
+  }
+}
+
+@keyframes float {
+  50% {
+    transform: translate(3%, -6%) rotate(-4deg);
+  }
+}

@@ -67,3 +67,42 @@
     color: inherit;
   }
 }
+
+// The plane flies from one airport to the other, over a line without a gap.
+@media (prefers-reduced-motion: no-preference) {
+  .large .path {
+    position: relative;
+    container-type: inline-size;
+
+    &::before {
+      position: absolute;
+      inset-inline: 0;
+    }
+
+    &::after {
+      display: none;
+    }
+
+    svg {
+      margin: auto;
+      animation: travel 7s ease-in-out infinite;
+    }
+  }
+}
+
+@keyframes travel {
+  from {
+    opacity: 0;
+    transform: translateX(calc(50% - 50cqw));
+  }
+
+  12%,
+  88% {
+    opacity: 1;
+  }
+
+  to {
+    opacity: 0;
+    transform: translateX(calc(50cqw - 50%));
+  }
+}

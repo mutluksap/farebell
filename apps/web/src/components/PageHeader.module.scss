@@ -1,15 +1,48 @@
 @use "../styles/variables" as *;
 
 .header {
+  position: relative;
   display: grid;
   grid-column: 1 / -1; // over the page margins
   grid-template-columns: subgrid;
   margin-bottom: -#{$space-md}; // the lower part of the clouds is already white
   padding-bottom: 4.5rem;
+  overflow-x: clip;
   color: #fff;
-  background:
-    url("../assets/clouds.svg") repeat-x 50% calc(100% + 1px) / 390px 60px,
-    linear-gradient($color-sky-top, $color-sky-middle 60%, $color-sky-bottom);
+  background: linear-gradient($color-sky-top, $color-sky-middle 60%, $color-sky-bottom);
+
+  // Two layers of the same clouds, the far one is larger and slower.
+  &::before,
+  &::after {
+    position: absolute;
+    bottom: -1px;
+    left: 0;
+    width: calc(100% + var(--cloud-width));
+    height: calc(var(--cloud-width) * 60 / 390);
+    background: url("../assets/clouds.svg") repeat-x 0 0 / var(--cloud-width) 100%;
+    content: "";
+  }
+
+  &::before {
+    --cloud-width: 560px;
+
+    opacity: 0.3;
+  }
+
+  &::after {
+    --cloud-width: 390px;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    &::before,
+    &::after {
+      animation: drift 80s linear infinite;
+    }
+
+    &::after {
+      animation-duration: 28s;
+    }
+  }
 
   :focus-visible {
     outline-color: #fff;
@@ -18,6 +51,7 @@
 
 .content {
   position: relative;
+  z-index: 1; // over the clouds, and with it the fixed button on a phone over the cards
   display: grid;
   grid-column: 2;
   gap: $space-xs;
@@ -30,16 +64,6 @@
   .content {
     align-content: center;
     min-height: 6rem; // room for the picture
-
-    &::before {
-      position: absolute;
-      right: 0;
-      bottom: -2.5rem;
-      width: 11.875rem;
-      height: 8.125rem;
-      background: url("../assets/flight.svg") no-repeat;
-      content: "";
-    }
   }
 
   h1 {
@@ -56,5 +80,12 @@
 
   &:hover {
     text-decoration: underline;
+  }
+}
+
+// By one drawing, where the next one looks the same.
+@keyframes drift {
+  to {
+    transform: translateX(calc(-1 * var(--cloud-width)));
   }
 }
