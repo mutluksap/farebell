@@ -234,7 +234,7 @@ Better Auth tabloları (`user`, `session`, `account`, `verification`) kendi CLI 
 Unique: `origin, destination, depart_date, return_date, direct_only, adults` birlikte, `NULLS NOT DISTINCT`
 
 **`alerts`**
-`id` · `user_id` · `query_id` · `target_price_total` null olabilir · `reference_price` · `reference_set_at` · `last_target_notified_at` · `status` (`active`, `paused`, `expired`) · `created_at`
+`id` · `user_id` · `query_id` · `target_price_total` null olabilir · `start_price` (arayüzdeki başlangıç fiyatı, sonradan değişmez) · `reference_price` · `reference_set_at` · `last_target_notified_at` · `status` (`active`, `paused`, `expired`) · `created_at`
 
 **`price_snapshots`**
 `id` · `query_id` · `source` · `total_price` · `currency` · `airline` · `flight_numbers` · `transfers` · `source_ref` jsonb · `observed_at`
