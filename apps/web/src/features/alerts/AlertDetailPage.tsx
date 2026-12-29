@@ -1,4 +1,13 @@
-import { airportLabel, type Alert } from "@flight-radar/shared";
+import {
+  airportLabel,
+  type Alert,
+  filterText,
+  formatPrice,
+  priceChange,
+  sourceName,
+  totalText,
+  tripText,
+} from "@flight-radar/shared";
 import { useRef, type ReactNode } from "react";
 import { useNavigate, useParams } from "react-router";
 import { errorMessage } from "../../app/errorMessage.ts";
@@ -21,19 +30,7 @@ import {
   useUpdateAlertMutation,
 } from "./alertsApi.ts";
 import { FlightRoute } from "./FlightRoute.tsx";
-import {
-  checkMessage,
-  filterText,
-  formatPrice,
-  formatTime,
-  httpsUrl,
-  priceChange,
-  sourceName,
-  statusNames,
-  totalText,
-  transferText,
-  tripText,
-} from "./format.ts";
+import { checkMessage, formatTime, httpsUrl, statusNames, transferText } from "./format.ts";
 import { PriceChart } from "./PriceChart.tsx";
 import { PriceChangeText } from "./PriceChangeText.tsx";
 import { useSearchWindow } from "./useSearchWindow.ts";

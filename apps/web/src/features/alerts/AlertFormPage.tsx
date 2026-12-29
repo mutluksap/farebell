@@ -1,4 +1,4 @@
-import { MAX_ADULTS, todayInIstanbul, type Alert } from "@flight-radar/shared";
+import { formatPrice, MAX_ADULTS, todayInIstanbul, type Alert } from "@flight-radar/shared";
 import { useId, useState, type FormEvent } from "react";
 import { flushSync } from "react-dom";
 import { useNavigate, useParams } from "react-router";
@@ -18,7 +18,6 @@ import { changedFields, emptyForm, formFromAlert, parseAlertForm, parseTargetPri
 import { AlertNotFound } from "./AlertNotFound.tsx";
 import styles from "./alerts.module.scss";
 import { useCreateAlertMutation, useGetAlertQuery, useUpdateAlertMutation } from "./alertsApi.ts";
-import { formatPrice } from "./format.ts";
 import { TripDates } from "./TripDates.tsx";
 import { VerifyEmailNotice } from "./VerifyEmailNotice.tsx";
 

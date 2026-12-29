@@ -1,8 +1,8 @@
-import type { Alert } from "@flight-radar/shared";
+import { type Alert, filterText, formatPrice, priceChange, sourceName, tripText } from "@flight-radar/shared";
 import { Link } from "react-router";
 import styles from "./alerts.module.scss";
 import { FlightRoute } from "./FlightRoute.tsx";
-import { checkMessage, filterText, formatPrice, formatTime, priceChange, sourceName, statusNames, tripText } from "./format.ts";
+import { checkMessage, formatTime, statusNames } from "./format.ts";
 import { PriceChangeText } from "./PriceChangeText.tsx";
 
 export function AlertCard({ alert, now }: { alert: Alert; now: number }) {

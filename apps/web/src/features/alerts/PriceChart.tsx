@@ -1,6 +1,6 @@
-import type { PricePoint } from "@flight-radar/shared";
+import { formatPrice, type PricePoint, sourceName } from "@flight-radar/shared";
 import { useCallback, useMemo, useState, type KeyboardEvent, type PointerEvent } from "react";
-import { formatPrice, formatTime, sourceName } from "./format.ts";
+import { formatTime } from "./format.ts";
 import styles from "./PriceChart.module.scss";
 import { linear, lowestIndex, nearestIndex, placeLabel, priceScale, type Box } from "./priceChartMath.ts";
 

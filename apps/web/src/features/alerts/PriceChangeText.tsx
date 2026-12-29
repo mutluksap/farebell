@@ -1,5 +1,5 @@
+import type { PriceChange } from "@flight-radar/shared";
 import styles from "./alerts.module.scss";
-import type { PriceChange } from "./format.ts";
 
 export function PriceChangeText({ change }: { change: PriceChange }) {
   return (
