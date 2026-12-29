@@ -9,6 +9,7 @@ import type { FirstChecks } from "./alerts/first-checks.ts";
 import { airportRoutes } from "./routes/airports.ts";
 import { alertRoutes } from "./routes/alerts.ts";
 import { authRoutes } from "./routes/auth.ts";
+import { emailRoutes } from "./routes/email.ts";
 import { healthRoutes } from "./routes/health.ts";
 import { meRoutes } from "./routes/me.ts";
 
@@ -17,11 +18,12 @@ interface AppOptions {
   auth: Auth;
   authUrl: string;
   firstChecks: FirstChecks;
+  secret: string; // signs the links in price mails
   webRoot?: string; // built web app, served only in production
   logger?: boolean;
 }
 
-export function buildApp({ db, auth, authUrl, firstChecks, webRoot, logger = false }: AppOptions) {
+export function buildApp({ db, auth, authUrl, firstChecks, secret, webRoot, logger = false }: AppOptions) {
   const serializers = {
     req: ({ method, url, host }: FastifyRequest) => ({ method, url: loggableUrl(url), host }),
   };
@@ -38,6 +40,7 @@ export function buildApp({ db, auth, authUrl, firstChecks, webRoot, logger = fal
   app.register(meRoutes, { auth, db });
   app.register(airportRoutes, { auth });
   app.register(alertRoutes, { auth, db, firstChecks });
+  app.register(emailRoutes, { db, secret });
 
   if (webRoot) {
     // Fail the deploy instead of passing the health check with a blank site.
@@ -54,6 +57,6 @@ export function buildApp({ db, auth, authUrl, firstChecks, webRoot, logger = fal
   return app;
 }
 
-/** Verification, password reset and Google sign-in links carry secrets that must not reach the logs. */
+/** Verification, password reset, unsubscribe and Google sign-in links carry secrets that must not reach the logs. */
 export const loggableUrl = (url: string): string =>
   url.replace(/\?.*$/s, "").replace(/(\/reset-password\/).+/, "$1***");

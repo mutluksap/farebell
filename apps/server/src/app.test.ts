@@ -13,6 +13,7 @@ const buildApp = (options: { webRoot?: string } = {}) =>
     auth: {} as Auth,
     authUrl: "http://localhost:3000",
     firstChecks: { add: () => {} },
+    secret: "secret",
     ...options,
   });
 

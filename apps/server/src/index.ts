@@ -16,6 +16,7 @@ const app = buildApp({
   auth: createAuth({ db, env, sendEmail }),
   authUrl: env.BETTER_AUTH_URL,
   firstChecks: createFirstChecks({ db, providers: createProviders(env, pool), minDropPercent: env.MIN_DROP_PERCENT }),
+  secret: env.BETTER_AUTH_SECRET,
   logger: true,
   webRoot: env.NODE_ENV === "production" ? fileURLToPath(new URL("../../web/dist", import.meta.url)) : undefined,
 });

@@ -33,6 +33,7 @@ export function inDays(days: number): string {
 
 export const APP_URL = "http://localhost:5173";
 const AUTH_URL = "http://localhost:3000";
+export const SECRET = "test-secret-that-is-long-enough-1234";
 
 /** A throwaway database with all migrations. */
 export async function createTestDatabase() {
@@ -89,14 +90,15 @@ export async function startTestServer(env: Partial<AuthEnv> = {}, providers: Fli
       NODE_ENV: "test",
       APP_URL,
       BETTER_AUTH_URL: AUTH_URL,
-      BETTER_AUTH_SECRET: "test-secret-that-is-long-enough-1234",
+      BETTER_AUTH_SECRET: SECRET,
       GOOGLE_CLIENT_ID: "google-client-id",
       GOOGLE_CLIENT_SECRET: "google-client-secret",
       ...env,
     },
     sendEmail: async (message) => void emails.push(message),
   });
-  const app = buildApp({ db, auth, authUrl: AUTH_URL, firstChecks: createFirstChecks({ db, providers, minDropPercent: 2 }) });
+  const firstChecks = createFirstChecks({ db, providers, minDropPercent: 2 });
+  const app = buildApp({ db, auth, authUrl: AUTH_URL, firstChecks, secret: SECRET });
 
   return {
     app,
