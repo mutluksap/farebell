@@ -20,7 +20,7 @@ Railway'in PostgreSQL 18 şablonu. Yeniden kurarken projede **Create → Databas
 | Variables | `APP_URL`, `BETTER_AUTH_URL` | Sitenin adresi, ikisi de aynı. Alan adı değişirse ikisini de değiştir, yoksa giriş ve kayıt 403 alır, maillerdeki linkler eski adrese gider |
 | Variables | `BETTER_AUTH_SECRET` | En az 32 karakter rastgele değer, örneğin `openssl rand -base64 32` |
 | Variables | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Google Cloud Console'daki OAuth istemcisi. İsteğe bağlı: ikisi de yoksa Google düğmesi görünmez, ikisi girildikten sonra yeni bir derleme gerekir (düğme derlemede açılır) |
-| Variables | `RESEND_API_KEY`, `EMAIL_FROM` | Resend anahtarı ve doğrulanmış alan adından gönderen adresi |
+| Variables | `RESEND_API_KEY`, `EMAIL_FROM` | Resend anahtarı ve gönderen adresi. Resend'de kendi alan adın doğrulanana kadar mailler yalnızca Resend hesabının sahibine gider |
 | Variables | `FLIGHT_PROVIDERS` | `enuygun` (Kiwi için `docs/fiyat-kaynagi.md`, "Kiwi açılmadan önce"). Yeni alarmın ilk fiyatı için, `price-cron` ile aynı olmalı |
 | Settings → Networking | Generate Domain | Yukarıdaki adres böyle alındı |
 
@@ -28,7 +28,7 @@ Railway'in PostgreSQL 18 şablonu. Yeniden kurarken projede **Create → Databas
 
 ## `price-cron`
 
-Saatlik fiyat kontrolü. Aynı repo ve `main` dalı, ayrı servis. `main`'e Faz 5 geçtikten sonra kurulur, alan adı verilmez.
+Saatlik fiyat kontrolü. Aynı repo ve `main` dalı, ayrı servis. Alan adı verilmez.
 
 | Yer | Ayar | Değer |
 |---|---|---|
