@@ -25,7 +25,7 @@ const sendAndCount: SendEmail = async (message, idempotencyKey) => {
   return id;
 };
 
-const warnings = createWarnings({ db, sendEmail: sendAndCount, to: env.ADMIN_EMAIL });
+const warnings = createWarnings({ db, sendEmail: sendAndCount, to: env.ADMIN_EMAIL, appUrl: env.APP_URL });
 
 const app = buildApp({
   db,

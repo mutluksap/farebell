@@ -229,6 +229,7 @@ Notlar:
 - Gönderilemeyen mail sonraki turlarda yeniden denenir. Yanıtı kaybolan mail gitmiş olabilir, bu yüzden aynı `Idempotency-Key` (`email_key`) ile ve başka haber eklenmeden tekrarlanır, ikinci kez ulaşmaz.
 - Beklerken anlamı kalmayan bildirim gönderilmez, nedeni `error` alanına yazılır: `newer_price` (aynı alarmın daha yeni fiyatı var), `alert_stopped`, `emails_off`, `search_changed`, `target_changed`, `too_old` (48 saatten eski. `email_key` varsa 23 saat, çünkü Resend anahtarı 24 saat tutar).
 - Mailde rota, tarih, uçuşun kalkış ve varış saati, yeni ve eski fiyat, düşüş yüzdesi, satın alma linki, "Google Flights'ta karşılaştır" linki, alarmı durdurma linki ve `List-Unsubscribe` başlığı bulunur.
+- Mailler ve maildeki linkin açtığı durdurma sayfası sitenin görünümündedir (`apps/server/src/notifications/html.ts`). Resimleri `apps/web/public/mail` içindedir. Gönderilmiş mailler de oradan ister, bu yüzden silinmez ve adları değişmez.
 - **Sorun uyarıları** `ADMIN_EMAIL` adresine gider, her türden günde en fazla bir tane. İki tür var: aktif alarm varken 3 saat boyunca hiçbir aramadan yanıt alınamadı (`web` 10 dakikada bir bakar, böylece `price-cron` hiç çalışmasa da fark edilir) ve sitede beklenmeyen bir hata oldu. Ayrıntılar Railway loglarındadır, ayrı bir hata takip servisi kullanılmaz.
 - Kota yetmezse alternatif Brevo'dur: günde 300 mail, ama maillere kendi ibaresini ekler.
 

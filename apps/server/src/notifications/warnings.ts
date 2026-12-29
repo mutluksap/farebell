@@ -4,7 +4,7 @@ import type { Db } from "../db/client.ts";
 import { alerts, priceQueries } from "../db/schema.ts";
 import { describeError } from "../log.ts";
 import type { SendEmail } from "./email.ts";
-import { escapeHtml, htmlPage } from "./html.ts";
+import { escapeHtml, htmlPage, styles } from "./html.ts";
 
 const HOUR_MS = 60 * 60 * 1000;
 const MAX_SILENCE_MS = 3 * HOUR_MS;
@@ -16,10 +16,11 @@ interface WarningOptions {
   sendEmail: SendEmail;
   /** The owner of the site. Without an address there are no warnings. */
   to: string | undefined;
+  appUrl: string;
 }
 
 /** Mails to the owner about problems, one a day of each kind. The logs have the details. */
-export function createWarnings({ db, sendEmail, to }: WarningOptions) {
+export function createWarnings({ db, sendEmail, to, appUrl }: WarningOptions) {
   const quietUntil = new Map<string, number>();
   let lastFine = Date.now();
 
@@ -30,7 +31,8 @@ export function createWarnings({ db, sendEmail, to }: WarningOptions) {
     const idempotencyKey = `warning-${kind}-${new Date(now).toISOString().slice(0, 10)}`;
     const paragraphs = [...lines, "Sorun sürerse 24 saat sonra bir mail daha gelir."];
     try {
-      const html = htmlPage(subject, paragraphs.map((line) => `<p>${escapeHtml(line)}</p>`).join("\n"));
+      const body = paragraphs.map((line) => `<p style="margin:12px 0 0">${escapeHtml(line)}</p>`);
+      const html = htmlPage({ title: subject, body: [`<h1 style="${styles.title}">${subject}</h1>`, ...body].join("\n"), appUrl });
       await sendEmail({ to, subject, text: paragraphs.join("\n\n"), html }, idempotencyKey);
     } catch (error) {
       quietUntil.set(kind, now + RETRY_AFTER_MS);

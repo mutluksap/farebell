@@ -71,13 +71,13 @@ export function createAuth({ db, env, sendEmail }: { db: Db; env: AuthEnv; sendE
       minPasswordLength: PASSWORD_MIN_LENGTH,
       maxPasswordLength: PASSWORD_MAX_LENGTH,
       revokeSessionsOnPasswordReset: true,
-      sendResetPassword: async ({ user, url }) => send(passwordResetEmail(user.email, url)),
+      sendResetPassword: async ({ user, url }) => send(passwordResetEmail(user.email, url, env.APP_URL)),
       onPasswordReset: async ({ user }) => void (await forgetDevices(user.id)),
     },
     emailVerification: {
       sendOnSignUp: true,
       sendVerificationEmail: async ({ user, token }) =>
-        send(verificationEmail(user.email, `${env.APP_URL}/eposta-dogrula?token=${encodeURIComponent(token)}`)),
+        send(verificationEmail(user.email, `${env.APP_URL}/eposta-dogrula?token=${encodeURIComponent(token)}`, env.APP_URL)),
       // Someone can sign up with a stranger's address. Opening the link, by the stranger or by their
       // mail scanner, must not verify that account: it takes both the inbox and the account's session.
       beforeEmailVerification: async (user, request) => {

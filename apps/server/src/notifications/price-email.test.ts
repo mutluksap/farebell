@@ -1,3 +1,4 @@
+import { existsSync } from "node:fs";
 import { expect, it } from "vitest";
 import { googleFlightsUrl, priceEmail, type PriceNews } from "./price-email.ts";
 
@@ -31,16 +32,12 @@ const mail = (...items: PriceNews[]) => priceEmail("ayse@example.com", items, AP
 it("tells the flight, both prices, where they were seen and the links", () => {
   const { subject, text, html, headers } = mail(news());
   expect(subject).toBe("Fiyat düştü: İstanbul (IST) → Berlin (BER), ₺9.550");
-  const lines = [
-    "17–24 Mar 2027 · 2 yolcu · Direkt",
-    "Kişi başı ₺4.775",
-    "Önceki fiyat ₺10.000, %4,5 düştü",
-    "Enuygun, 29 Ara 13:02",
-  ];
+  const lines = ["17–24 Mar 2027 · 2 yolcu · Direkt", "Kişi başı ₺4.775", "₺10.000", "%4,5 düştü", "Enuygun, 29 Ara 13:02"];
   for (const line of lines) {
     expect(text).toContain(line);
     expect(html).toContain(line);
   }
+  expect(text).toContain("Önceki fiyat ₺10.000, %4,5 düştü\n");
   expect(text).toContain("Satın al: https://enuygun.example/book?a=1&b=2");
   expect(html).toContain('href="https://enuygun.example/book?a=1&amp;b=2"');
   expect(text).toContain(`Fiyat geçmişi: ${APP_URL}/alarm/${alertId}`);
@@ -61,7 +58,7 @@ it("tells when the flights leave and land, if it is known", () => {
     }),
   );
   expect(text).toContain("Direkt\nGidiş IST 11:35 → BER 12:40\nDönüş BER 22:10 → SAW 03:05 (+1 gün)\n");
-  expect(html).toContain("Direkt<br>Gidiş IST 11:35 → BER 12:40<br>Dönüş BER 22:10 → SAW 03:05 (+1 gün)</p>");
+  expect(html).toMatch(/Gidiş<[^]*>IST 11:35 → BER 12:40<[^]*Dönüş<[^]*>BER 22:10 → SAW 03:05 \(\+1 gün\)</);
   expect(text).toContain("yerel saatidir");
   expect(mail(news()).text).not.toMatch(/Gidiş|yerel saat/);
 });
@@ -74,8 +71,23 @@ it("names the target, also without an earlier price", () => {
 });
 
 it("does not call a higher price a drop", () => {
-  const { text } = mail(news({ notification: { type: "TARGET_REACHED", previousPrice: 9000 }, alert: { targetPriceTotal: 9600 } }));
+  const { text, html } = mail(news({ notification: { type: "TARGET_REACHED", previousPrice: 9000 }, alert: { targetPriceTotal: 9600 } }));
   expect(text).toMatch(/Önceki fiyat ₺9\.000\n/);
+  expect(html).not.toContain("düştü");
+});
+
+it("shows airports as the site does", () => {
+  const { html } = mail(news({ query: { origin: "ISTA" } }));
+  expect(html).toMatch(/>IST<[^]*>İstanbul \(tümü\)<[^]*>BER<[^]*>Berlin</);
+});
+
+it("takes its pictures from the site", () => {
+  const pictures = [...mail(news()).html.matchAll(/src="([^"]+)"/g)].map((match) => match[1]!);
+  expect(pictures).toHaveLength(2);
+  for (const address of pictures) {
+    expect(address.startsWith(`${APP_URL}/mail/`)).toBe(true);
+    expect(existsSync(new URL(`../../../web/public${new URL(address).pathname}`, import.meta.url))).toBe(true);
+  }
 });
 
 it("holds several alerts", () => {

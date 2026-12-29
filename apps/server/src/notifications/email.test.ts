@@ -4,7 +4,7 @@ import { createResendSender, EmailRefusedError, maskEmail } from "./email.ts";
 
 afterEach(() => vi.unstubAllGlobals());
 
-const message = verificationEmail("deniz@example.com", "https://app.example/verify?token=a&callbackURL=b");
+const message = verificationEmail("deniz@example.com", "https://app.example/verify?token=a&callbackURL=b", "https://app.example");
 
 it("sends through the Resend HTTPS API", async () => {
   const fetch = vi.fn<(url: string, init: RequestInit) => Promise<Response>>(async () => Response.json({ id: "1" }));
@@ -47,7 +47,7 @@ it("reports a refusal without the address or the key", async () => {
 it("puts the link in both versions of the email, escaped in HTML", () => {
   expect(message.text).toContain("https://app.example/verify?token=a&callbackURL=b");
   expect(message.html).toContain('href="https://app.example/verify?token=a&amp;callbackURL=b"');
-  expect(passwordResetEmail("a@example.com", "https://app.example/x").subject).toBe("Şifreni yenile");
+  expect(passwordResetEmail("a@example.com", "https://app.example/x", "https://app.example").subject).toBe("Şifreni yenile");
 });
 
 it("masks addresses for the logs", () => {

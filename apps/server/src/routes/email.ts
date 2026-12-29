@@ -5,7 +5,7 @@ import { z } from "zod";
 import { getAirport } from "../airports/airports.ts";
 import type { Db } from "../db/client.ts";
 import { alerts, priceQueries, user } from "../db/schema.ts";
-import { escapeHtml, htmlPage, styles } from "../notifications/html.ts";
+import { escapeHtml, htmlPage, link, styles } from "../notifications/html.ts";
 import { readToken, type UnsubscribeTarget } from "../notifications/unsubscribe-token.ts";
 
 const querySchema = z.object({ token: z.string().max(200) });
@@ -25,26 +25,27 @@ export async function emailRoutes(app: FastifyInstance, { db, secret }: { db: Db
       .code(status)
       .headers({
         "cache-control": "no-store",
-        "content-security-policy": "default-src 'none'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'",
+        "content-security-policy": "default-src 'none'; img-src 'self'; style-src 'unsafe-inline'; form-action 'self'; frame-ancestors 'none'",
         "referrer-policy": "no-referrer", // the address holds the token
       })
       .type("text/html; charset=utf-8")
-      .send(htmlPage(`${title} | Uçuş Fiyat Alarmı`, `<h1 style="font-size:24px;line-height:1.3">${title}</h1>\n${body}`));
-  const home = `<p><a href="/" style="${styles.link}">Alarmlarıma git</a></p>`;
+      .send(htmlPage({ title: `${title} | Uçuş Fiyat Alarmı`, body: `<h1 style="${styles.title}">${title}</h1>\n${body}`, appUrl: "" }));
+  const text = "margin:12px 0 24px";
+  const home = `<p style="margin:0">${link("/", "Alarmlarıma git")}</p>`;
 
   const handle = async (request: FastifyRequest, reply: FastifyReply) => {
     const query = querySchema.safeParse(request.query);
     const target = query.success ? readToken(secret, query.data.token) : null;
     const texts = target && (await describe(db, target));
     if (!texts) {
-      return answer(reply, 404, "Bağlantı geçersiz", `<p>Alarm veya hesap silinmiş olabilir, ya da adres eksik kopyalandı.</p>\n${home}`);
+      return answer(reply, 404, "Bağlantı geçersiz", `<p style="${text}">Alarm veya hesap silinmiş olabilir, ya da adres eksik kopyalandı.</p>\n${home}`);
     }
     if (request.method === "POST") {
       await switchOff(db, target);
-      return answer(reply, 200, texts.done, `<p>${texts.undo}</p>\n${home}`);
+      return answer(reply, 200, texts.done, `<p style="${text}">${texts.undo}</p>\n${home}`);
     }
     const button = `<button style="${styles.button}">${texts.button}</button>`;
-    return answer(reply, 200, texts.question, `<p>${escapeHtml(texts.effect)}</p>\n<form method="post">${button}</form>`);
+    return answer(reply, 200, texts.question, `<p style="${text}">${escapeHtml(texts.effect)}</p>\n<form method="post">${button}</form>`);
   };
   app.get("/api/email/unsubscribe", handle);
   app.post("/api/email/unsubscribe", handle);

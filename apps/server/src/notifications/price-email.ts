@@ -1,4 +1,5 @@
 import {
+  type Airport,
   filterText,
   type FlightLeg,
   formatPrice,
@@ -10,8 +11,9 @@ import {
   totalText,
   tripText,
 } from "@flight-radar/shared";
+import { getAirport } from "../airports/airports.ts";
 import type { EmailMessage } from "./email.ts";
-import { escapeHtml, htmlPage, styles } from "./html.ts";
+import { button, escapeHtml, htmlPage, link, picture, row, styles } from "./html.ts";
 import { type News, newsTime, newsTitle, routeText } from "./news.ts";
 import { unsubscribeUrl } from "./unsubscribe-token.ts";
 
@@ -31,12 +33,14 @@ export function priceEmail(to: string, news: PriceNews[], appUrl: string, secret
     to,
     subject,
     text: [...items.map(textOf), warning, `${reason}\nBütün fiyat maillerini kapat: ${stopAll}`].join("\n\n"),
-    html: htmlPage(
-      subject,
-      `${items.map(htmlOf).join("\n")}
-      <p style="${styles.muted}">${warning}</p>
-      <p style="${styles.muted}">${reason} ${link(stopAll, "Bütün fiyat maillerini kapat")}</p>`,
-    ),
+    html: htmlPage({
+      title: subject,
+      body: `<h1 style="${styles.title}">${items.length === 1 ? items[0]!.title : subject}</h1>
+${items.map((item) => htmlOf(item, appUrl, items.length > 1)).join("\n")}
+<p style="margin:20px 0 0;${styles.muted}">${warning}</p>`,
+      footer: `${reason}<br>${link(stopAll, "Bütün fiyat maillerini kapat")}`,
+      appUrl,
+    }),
     headers: { "List-Unsubscribe": `<${stopAll}>`, "List-Unsubscribe-Post": "List-Unsubscribe=One-Click" },
   };
 }
@@ -49,14 +53,15 @@ function describe({ notification, alert, query, legs }: PriceNews, appUrl: strin
   return {
     title: newsTitle(type),
     route: routeText(query),
-    trip: [`${tripText(query)} · ${filterText(query)}`, ...(legs ?? []).map((leg, i) => `${legName(i)} ${legText(leg)}`)],
+    places: [getAirport(query.origin), getAirport(query.destination)] as const,
+    trip: `${tripText(query)} · ${filterText(query)}`,
+    legs: (legs ?? []).map((leg, i) => ({ name: legName(i), value: legText(leg) })),
     price: formatPrice(priceTotal),
-    details: [
-      query.adults > 1 && `Kişi başı ${formatPrice(priceTotal / query.adults)}`,
-      previousPrice !== null && `Önceki fiyat ${formatPrice(previousPrice)}${change?.direction === "down" ? `, ${change.text}` : ""}`,
-      alert.targetPriceTotal !== null && `Hedefin ${totalText(alert.targetPriceTotal, query.adults)}`,
-      `${sourceName(source)}, ${newsTime(createdAt)}`,
-    ].filter((line) => line !== false),
+    drop: change?.direction === "down" ? change.text : null,
+    perPerson: query.adults > 1 ? `Kişi başı ${formatPrice(priceTotal / query.adults)}` : null,
+    previous: previousPrice === null ? null : formatPrice(previousPrice),
+    target: alert.targetPriceTotal === null ? null : totalText(alert.targetPriceTotal, query.adults),
+    seen: `${sourceName(source)}, ${newsTime(createdAt)}`,
     buy: bookingUrl,
     compare: googleFlightsUrl(query),
     open: `${appUrl}/alarm/${alert.id}`,
@@ -68,30 +73,66 @@ const textOf = (item: Item): string =>
   [
     `${item.title}: ${item.price}`,
     item.route,
-    ...item.trip,
-    ...item.details,
+    item.trip,
+    ...item.legs.map(({ name, value }) => `${name} ${value}`),
+    item.perPerson,
+    item.previous && `Önceki fiyat ${item.previous}${item.drop ? `, ${item.drop}` : ""}`,
+    item.target && `Hedefin ${item.target}`,
+    item.seen,
     "",
     `Satın al: ${item.buy}`,
     `Google Flights'ta karşılaştır: ${item.compare}`,
     `Fiyat geçmişi: ${item.open}`,
     `Bu alarmı durdur: ${item.stop}`,
-  ].join("\n");
+  ]
+    .filter((line) => line !== null)
+    .join("\n");
 
-const htmlOf = (item: Item): string => `      <div style="margin:0 0 24px;padding:20px;border:1px solid #e3e9f5;border-radius:16px">
-        <p style="margin:0;font-weight:700;color:#0b7a48">${item.title}</p>
-        <h1 style="margin:4px 0 0;font-size:18px;line-height:1.4">${escapeHtml(item.route)}</h1>
-        <p style="margin:0;${styles.muted}">${item.trip.map(escapeHtml).join("<br>")}</p>
-        <p style="margin:12px 0 0;font-size:34px;line-height:1.2;font-weight:800">${escapeHtml(item.price)}</p>
-        <p style="margin:4px 0 16px;${styles.muted}">${item.details.map(escapeHtml).join("<br>")}</p>
-        <p style="margin:0 0 16px"><a href="${escapeHtml(item.buy)}" style="${styles.button}">Satın al</a></p>
-        <p style="margin:0;font-size:14px;line-height:2">
-          ${link(item.compare, "Google Flights'ta karşılaştır")}<br>
-          ${link(item.open, "Fiyat geçmişi")}<br>
-          ${link(item.stop, "Bu alarmı durdur")}
-        </p>
-      </div>`;
+const green = "color:#0b7a48";
 
-const link = (url: string, text: string): string => `<a href="${escapeHtml(url)}" style="${styles.link}">${text}</a>`;
+function htmlOf(item: Item, appUrl: string, oneOfSeveral: boolean): string {
+  const [from, to] = item.places;
+  const prices = [
+    item.previous && box("Önceki fiyat", item.previous),
+    item.target && box("Hedefin", item.target),
+  ].filter((cell) => cell !== null);
+
+  return [
+    oneOfSeveral && `<h2 style="margin:20px 0 0;padding:20px 0 0;border-top:1px solid #e3e9f5;font-size:16px;${green}">${item.title}: ${escapeHtml(`${from.city} → ${to.city}`)}</h2>`,
+    row(
+      `${place(from)}<td align="center" valign="top">${picture(appUrl, "route", 80, "→", "display:block;margin:0 auto")}</td>${place(to, "right")}`,
+      "margin:16px 0 0",
+    ),
+    `<p style="margin:8px 0 0;${styles.muted}">${escapeHtml(item.trip)}</p>`,
+    row(
+      `<td style="font-size:34px;line-height:1.2;font-weight:800;letter-spacing:-0.02em">${item.price}</td>` +
+        (item.drop
+          ? `<td align="right"><span style="display:inline-block;padding:3px 10px;border-radius:99px;background:#dcf7e8;${green};font-size:14px;font-weight:700;white-space:nowrap">${item.drop}</span></td>`
+          : ""),
+      "margin:12px 0 0",
+    ),
+    `<p style="margin:2px 0 14px;${styles.muted}">${[item.perPerson, item.seen].filter((line) => line !== null).map(escapeHtml).join("<br>")}</p>`,
+    ...item.legs.map(({ name, value }) => row(box(name, value), "margin:8px 0 0")),
+    prices.length > 0 && row(prices.join('<td width="8"></td>'), "margin:8px 0 0"),
+    `<div style="margin:16px 0 0">${button(item.buy, "Satın al")}</div>`,
+    `<p style="margin:12px 0 0;font-size:14px;line-height:2.2;text-align:center">${[
+      link(item.open, "Fiyat geçmişi"),
+      link(item.compare, "Google Flights'ta karşılaştır"),
+      link(item.stop, "Bu alarmı durdur"),
+    ].join("<br>")}</p>`,
+  ]
+    .filter((part) => part !== false)
+    .join("\n");
+}
+
+/** The code of an airport above its city, as on the cards of the site. */
+const place = ({ code, city }: Airport, align = "left"): string => {
+  const all = code === ISTANBUL_ALL;
+  return `<td align="${align}" valign="top" width="36%"><strong style="font-size:28px;line-height:1.15;font-weight:800;letter-spacing:-0.02em">${all ? "IST" : code}</strong><br><span style="${styles.muted}">${escapeHtml(city)}${all ? " (tümü)" : ""}</span></td>`;
+};
+
+const box = (name: string, value: string): string =>
+  `<td valign="top" width="48%" style="padding:10px 14px;border-radius:16px;background:#eef3fd"><span style="${styles.muted}">${name}</span><br><strong style="font-weight:600">${escapeHtml(value)}</strong></td>`;
 
 /** Only a link for the reader to open, we never ask Google Flights ourselves (plan, section 3). */
 export function googleFlightsUrl({ origin, destination, departDate, returnDate }: PriceNews["query"]): string {

@@ -27,6 +27,7 @@ describeWithDb("warnings to the owner", () => {
 
   const create = (to: string | undefined = "owner@example.com") =>
     createWarnings({
+      appUrl: "https://app.example",
       db: database.db,
       to,
       sendEmail: async (message, key) => {
@@ -123,7 +124,7 @@ describeWithDb("warnings to the owner", () => {
 
   it("sends nothing without an address", async () => {
     await addAlert();
-    const warnings = createWarnings({ db: database.db, to: undefined, sendEmail: async () => expect.unreachable() });
+    const warnings = createWarnings({ db: database.db, appUrl: "https://app.example", to: undefined, sendEmail: async () => expect.unreachable() });
     await warnings.checkPrices(at(4));
     await warnings.serverError("GET /", "Error");
   });
