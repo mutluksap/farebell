@@ -333,16 +333,20 @@ function Actions({ alert }: { alert: Alert }) {
         </Button>
       </div>
       <dialog ref={dialog} className={dialogStyles.dialog} aria-labelledby="delete-alert-title" onClose={removal.reset}>
-        <h2 id="delete-alert-title">Alarm silinsin mi?</h2>
-        <p>Bu alarm için artık haber vermeyiz. Bu işlem geri alınamaz.</p>
-        {removal.error && <Notice tone="error">{errorMessage(removal.error)}</Notice>}
-        {/* First button on purpose: the dialog focuses it when opened. */}
-        <Button variant="secondary" onClick={() => dialog.current?.close()}>
-          Vazgeç
-        </Button>
-        <Button variant="danger" disabled={removal.isLoading} onClick={handleDelete}>
-          Alarmı sil
-        </Button>
+        <div>
+          <h2 id="delete-alert-title">Alarm silinsin mi?</h2>
+          <p>Bu alarm için artık haber vermeyiz. Bu işlem geri alınamaz.</p>
+          {removal.error && <Notice tone="error">{errorMessage(removal.error)}</Notice>}
+          <div className={dialogStyles.actions}>
+            {/* First button on purpose: the dialog focuses it when opened. */}
+            <Button variant="secondary" onClick={() => dialog.current?.close()}>
+              Vazgeç
+            </Button>
+            <Button variant="danger" disabled={removal.isLoading} onClick={handleDelete}>
+              Alarmı sil
+            </Button>
+          </div>
+        </div>
       </dialog>
     </>
   );

@@ -46,13 +46,15 @@ export function DeleteAccountSection({ hasPassword }: { hasPassword: boolean }) 
             <TextField label="Şifren" name="password" type="password" autoComplete="current-password" required />
           )}
           {error && <Notice tone="error">{errorMessage(error)}</Notice>}
-          {/* First button on purpose: without a password field the dialog focuses it when opened. */}
-          <Button variant="secondary" onClick={() => dialog.current?.close()}>
-            Vazgeç
-          </Button>
-          <Button type="submit" variant="danger" disabled={isLoading}>
-            Kalıcı olarak sil
-          </Button>
+          <div className={dialogStyles.actions}>
+            {/* First button on purpose: without a password field the dialog focuses it when opened. */}
+            <Button variant="secondary" onClick={() => dialog.current?.close()}>
+              Vazgeç
+            </Button>
+            <Button type="submit" variant="danger" disabled={isLoading}>
+              Kalıcı olarak sil
+            </Button>
+          </div>
         </form>
       </dialog>
     </Section>

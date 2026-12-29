@@ -8,13 +8,25 @@
   color: $color-text;
   box-shadow: $shadow-popup;
 
-  &[open],
-  form {
+  // Not the dialog itself: as a grid it is as high as the screen in Safari.
+  > * {
     display: grid;
     gap: $space-md;
   }
 
   &::backdrop {
     background: rgb(12 26 58 / 55%);
+  }
+}
+
+// Next to each other if both texts fit.
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: $space-md;
+  margin-top: $space-sm;
+
+  > * {
+    flex: 1 1 auto;
   }
 }
