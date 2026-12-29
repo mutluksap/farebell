@@ -211,7 +211,7 @@ Dikkat: burada `flights` nesne değil **boş dizi**, `request_id` ve `returned_c
 
 ### `flight_price_calendar` (kullanılmıyor)
 
-29 Aralık 2026'da şemasına bakıldı, çağrılmadı. Giriş: `origin`, `destination`, `start_date`, `end_date`. Son aramalardan gelen yaklaşık **tek yön** fiyatları veriyor, en çok yaklaşık iki ay ilerisi için. Dönüş tarihi, yolcu sayısı ve direkt filtresi yok. Bu yüzden esnek tarihlerde her gün `flight_search` ile aranıyor.
+29 Aralık 2026'da iki kez denendi (İstanbul–Berlin). Giriş: `origin`, `destination`, `start_date`, `end_date`. Son aramalardan gelen yaklaşık **tek yön** fiyatları veriyor, bugünden itibaren 66 gün için. Daha ileri bir başlangıç `out_of_range` ile reddediliyor. Dönüş tarihi, yolcu sayısı ve direkt filtresi yok. Bu yüzden esnek tarihlerde her gün `flight_search` ile aranıyor.
 
 ### `flight_allocate`
 
