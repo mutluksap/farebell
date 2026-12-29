@@ -204,12 +204,12 @@ Giriş noktası: `apps/server/src/jobs/check-prices.ts`. Railway cron servisi ç
    - Sorgu başına en fazla bir doğrulama yapılır. İstek aralığına uyar ve tur sınırından düşer, ama sınır dolsa bile başlamış sorgunun doğrulaması yapılır.
 7. O sorguya bağlı her alarm için `price-rules.ts` çalıştır. Bildirim gerekiyorsa satın alma linkini doğrulama aramasıyla aynı oturumda üret (`flight_allocate` başka oturumdaki aramayı tanımaz). Link üretilemezse arama yanıtındaki `search_url` kullanılır, bildirim düşmez.
 8. `price_snapshots` kaydını, `reference` güncellemelerini ve varsa `notifications` kayıtlarını **aynı transaction içinde** yaz.
-9. Bekleyen bildirimleri gönder. Aynı kullanıcının aynı turdaki alarmlarını tek mailde topla.
+9. Bekleyen bildirimleri gönder (Bölüm 6). Aynı kullanıcının aynı turdaki alarmlarını tek mailde topla.
 10. Özet log yaz (sorgu, uçuş yok, hata, `service_busy`, bildirim sayısı), veritabanı bağlantısını kapat, çık.
 
 Notlar:
 - Railway cron UTC çalışır, dakikası dakikasına garanti vermez ve önceki tur bitmediyse yenisini atlar. Açık kalan bağlantı sonraki turları durdurur.
-- Alarm oluşturulunca ilk fiyat hemen sorgulanır, kullanıcı bir saat beklemez. En fazla 20 yeni sorgu sırada bekler, fazlasını saatlik iş alır. Yoğun olan kaynağı `web` de bir saat rahat bırakır.
+- Alarm oluşturulunca ilk fiyat hemen sorgulanır, kullanıcı bir saat beklemez. Fiyat zaten hedefteyse maili de `web` hemen gönderir. En fazla 20 yeni sorgu sırada bekler, fazlasını saatlik iş alır. Yoğun olan kaynağı `web` de bir saat rahat bırakır.
 - Hiç fiyat bulunmayan sorguda ilk "uçuş yok" yanıtı bir kez daha sorulur (`docs/fiyat-kaynagi.md`, bulgu 5) ve tur sınırından düşer.
 - 300 sorgu, 3 saniye arayla en az 15 dakika sürer. Benzersiz sorgu sayısı 300'ü geçerse sistem bozulmaz, her sorgunun kontrol aralığı uzar.
 
@@ -219,7 +219,9 @@ Notlar:
 
 - Ücretsiz plan: ayda 3.000, **günde 100** mail, 3 alan adı.
 - Gerçek kullanıcılara göndermek için alan adı doğrulanmalı (DNS kaydı).
-- Günlük kotanın 20'si doğrulama ve şifre sıfırlama maillerine ayrılır. Fiyat bildirimleri 80'de durur, kalanlar sonraki güne `pending` olarak bekler.
+- Günlük kotanın 20'si doğrulama ve şifre sıfırlama maillerine ayrılır. Fiyat bildirimleri 80'de durur, kalanlar sonraki güne `pending` olarak bekler. Gün, Resend'de olduğu gibi UTC'ye göre değişir.
+- Gönderilemeyen mail sonraki turlarda yeniden denenir. Yanıtı kaybolan mail gitmiş olabilir, bu yüzden aynı `Idempotency-Key` (`email_key`) ile ve başka haber eklenmeden tekrarlanır, ikinci kez ulaşmaz.
+- Beklerken anlamı kalmayan bildirim gönderilmez, nedeni `error` alanına yazılır: `newer_price` (aynı alarmın daha yeni fiyatı var), `alert_stopped`, `emails_off`, `search_changed`, `target_changed`, `too_old` (48 saatten eski. `email_key` varsa 23 saat, çünkü Resend anahtarı 24 saat tutar).
 - Mailde rota, tarih, yeni ve eski fiyat, düşüş yüzdesi, satın alma linki, "Google Flights'ta karşılaştır" linki, alarmı durdurma linki ve `List-Unsubscribe` başlığı bulunur.
 - Kota yetmezse alternatif Brevo'dur: günde 300 mail, ama maillere kendi ibaresini ekler.
 
@@ -243,7 +245,7 @@ Unique: `origin, destination, depart_date, return_date, direct_only, adults` bir
 Index: `(query_id, observed_at desc)`
 
 **`notifications`** (gönderim kuyruğu ve geçmiş)
-`id` · `alert_id` · `user_id` · `type` · `price_total` · `previous_price` · `source` · `booking_url` · `status` (`pending`, `sent`, `failed`) · `attempts` · `provider_message_id` · `error` · `dedupe_key` unique · `created_at` · `sent_at`
+`id` · `alert_id` · `user_id` · `type` · `price_total` · `previous_price` · `source` · `booking_url` · `status` (`pending`, `sent`, `failed`) · `attempts` · `email_key` (yanıtı kaybolan mailin tekrar anahtarı) · `provider_message_id` · `error` · `dedupe_key` unique · `created_at` · `sent_at`
 
 **`email_usage`** (günlük mail kotası)
 `day` PK · `auth_count` · `alert_count`
@@ -262,6 +264,7 @@ Auth uçları `/api/auth/*` altında Better Auth tarafından sağlanır. Diğerl
 | GET / POST | `/api/alerts` | Listele / oluştur |
 | GET / PATCH / DELETE | `/api/alerts/:id` | Detay / düzenle, duraklat / sil |
 | GET | `/api/alerts/:id/history` | Fiyat geçmişi |
+| GET | `/api/alerts/:id/notifications` | O alarm için gönderilen mailler |
 | GET / PATCH | `/api/me/notifications` | Mail bildirimlerini aç / kapat |
 | DELETE | `/api/me` | Hesabı ve verileri sil |
 | GET / POST | `/api/email/unsubscribe` | Maildeki linkten alarmı durdurma veya bildirimleri kapatma. İmzalı token ile, giriş gerekmez. GET yalnızca onay sayfası gösterir, işlemi POST yapar (mail tarayıcıları linkleri kendiliğinden açabilir) |

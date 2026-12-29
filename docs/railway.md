@@ -37,14 +37,15 @@ Saatlik fiyat kontrolü. Aynı repo ve `main` dalı, ayrı servis. `main`'e Faz 
 | Settings → Deploy | Restart Policy | Never |
 | Variables | `DATABASE_URL` | `${{Postgres.DATABASE_URL}}` |
 | Variables | `FLIGHT_PROVIDERS` | `web` ile aynı |
+| Variables | `APP_URL`, `BETTER_AUTH_SECRET`, `RESEND_API_KEY`, `EMAIL_FROM` | `${{web.APP_URL}}`, `${{web.BETTER_AUTH_SECRET}}`, `${{web.RESEND_API_KEY}}`, `${{web.EMAIL_FROM}}`. Mail göndermek ve maildeki durdurma linklerini imzalamak için. Biri eksikse iş hiç başlamaz, fiyatlar da kontrol edilmez |
 
-Pre-deploy komutu yok, migration'ı `web` yapar. İsteğe bağlı değişkenler: `PROVIDER_MIN_INTERVAL_MS`, `MAX_QUERIES_PER_RUN`, `MIN_DROP_PERCENT` (iki serviste de aynı olmalı). Her tur sonunda tek satır özet yazar:
+Pre-deploy komutu yok, migration'ı `web` yapar. İsteğe bağlı değişkenler, iki serviste de aynı olmalı: `PROVIDER_MIN_INTERVAL_MS`, `MAX_QUERIES_PER_RUN`, `MIN_DROP_PERCENT` (alarm sayfasındaki "%2" yazısı değişmez), `EMAIL_DAILY_LIMIT`, `EMAIL_RESERVED_FOR_AUTH`. Her tur sonunda tek satır özet yazar:
 
 ```json
-{"message":"Prices checked","queries":5,"searches":7,"ok":4,"noFlights":0,"errors":1,"busy":0,"notifications":2,"stopped":[],"seconds":54}
+{"message":"Prices checked","queries":5,"searches":7,"ok":4,"noFlights":0,"errors":1,"busy":0,"notifications":2,"stopped":[],"emails":{"sent":1,"failed":0,"stopped":null},"seconds":54}
 ```
 
-`searches`, ikinci aramalar dahil kaynak başına arama sayısıdır, hatadan sonraki tek tekrar buna girmez. `stopped`, turda `service_busy` diyen kaynakları gösterir. Süreç en geç 58. dakikada kendini kapatır, çünkü Railway önceki tur bitmeden yenisini başlatmaz.
+`searches`, ikinci aramalar dahil kaynak başına arama sayısıdır, hatadan sonraki tek tekrar buna girmez. `stopped`, turda `service_busy` diyen kaynakları gösterir. `emails.sent` mail sayısıdır, bir mailde birden çok bildirim olabilir. `emails.stopped`, kalan maillerin neden beklediğini yazar (örneğin `daily_share_used`: günlük 80 pay doldu). Resend kotası hesaba aittir: aynı hesaptaki başka projelerin mailleri de günde 100 sınırına girer. Süreç en geç 58. dakikada kendini kapatır, çünkü Railway önceki tur bitmeden yenisini başlatmaz.
 
 ## Deploy sırası
 
