@@ -1,6 +1,7 @@
 import {
   airportLabel,
   type Alert,
+  DEFAULT_MIN_DROP_PERCENT,
   filterText,
   formatPrice,
   priceChange,
@@ -26,6 +27,7 @@ import {
   alertsApi,
   useDeleteAlertMutation,
   useGetAlertQuery,
+  useGetSentNotificationsQuery,
   useGetPriceHistoryQuery,
   useUpdateAlertMutation,
 } from "./alertsApi.ts";
@@ -78,6 +80,7 @@ function Detail({ id }: { id: string }) {
       )}
       <Fare alert={alert} />
       <History alert={alert} />
+      <Mails alert={alert} />
       <Actions alert={alert} />
     </>
   );
@@ -170,6 +173,44 @@ function History({ alert }: { alert: Alert }) {
         ) : (
           <p className={styles.muted}>Henüz fiyat kaydı yok.</p>
         )
+      ) : error ? (
+        <LoadError error={error} onRetry={refetch} />
+      ) : (
+        <Loading />
+      )}
+    </Section>
+  );
+}
+
+function Mails({ alert }: { alert: Alert }) {
+  const { id, lastCheckedAt: checkedAt, targetPriceTotal: target } = alert;
+  const { data, error, refetch } = useGetSentNotificationsQuery(
+    { id, checkedAt },
+    { refetchOnMountOrArgChange: true, refetchOnFocus: true }, // back from the mail program
+  );
+
+  return (
+    <Section title="Gönderilen mailler">
+      {data ? (
+        <>
+          {data.length > 0 && (
+            <ol className={styles.history}>
+              {data.map(({ sentAt, type, priceTotal }) => (
+                <li key={sentAt}>
+                  <span className={styles.muted}>
+                    {formatTime(sentAt)} · {type === "TARGET_REACHED" ? "Hedefe indi" : "Fiyat düştü"}
+                  </span>
+                  <strong>{formatPrice(priceTotal)}</strong>
+                </li>
+              ))}
+            </ol>
+          )}
+          <p className={styles.muted}>
+            {target === null
+              ? `Fiyat en az %${DEFAULT_MIN_DROP_PERCENT} düşünce mail göndeririz, küçük oynamalarda göndermeyiz.`
+              : "Fiyat hedefine inince mail göndeririz."}
+          </p>
+        </>
       ) : error ? (
         <LoadError error={error} onRetry={refetch} />
       ) : (

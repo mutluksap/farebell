@@ -1,7 +1,7 @@
 import { type AlertError, alertInputSchema, alertUpdateSchema } from "@flight-radar/shared";
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { z } from "zod";
-import { createAlert, deleteAlert, findAlerts, findHistory, updateAlert } from "../alerts/alerts.ts";
+import { createAlert, deleteAlert, findAlerts, findHistory, findSentNotifications, updateAlert } from "../alerts/alerts.ts";
 import type { FirstChecks } from "../alerts/first-checks.ts";
 import type { Auth } from "../auth/auth.ts";
 import { requireSession, requireVerifiedEmail } from "../auth/session.ts";
@@ -61,5 +61,10 @@ export async function alertRoutes(app: FastifyInstance, { auth, db, firstChecks 
   app.get<WithId>("/api/alerts/:id/history", async (request, reply) => {
     const [alert] = await findAlerts(db, request.user.id, request.params.id);
     return alert ? findHistory(db, request.user.id, alert.id) : fail(reply, 404, "not_found");
+  });
+
+  app.get<WithId>("/api/alerts/:id/notifications", async (request, reply) => {
+    const [alert] = await findAlerts(db, request.user.id, request.params.id);
+    return alert ? findSentNotifications(db, request.user.id, alert.id) : fail(reply, 404, "not_found");
   });
 }

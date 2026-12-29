@@ -73,6 +73,7 @@ describeWithDb("/api/alerts", () => {
       await stranger.patch(`/api/alerts/${id}`, { status: "paused" }),
       await stranger.delete(`/api/alerts/${id}`),
       await stranger.get(`/api/alerts/${id}/history`),
+      await stranger.get(`/api/alerts/${id}/notifications`),
     ];
     for (const response of responses) expect([response.statusCode, response.json()]).toEqual([401, { error: "unauthorized" }]);
   });
@@ -133,6 +134,7 @@ describeWithDb("/api/alerts", () => {
       await bora.patch(url, { destination: "MUC" }),
       await bora.delete(url),
       await bora.get(`${url}/history`),
+      await bora.get(`${url}/notifications`),
     ];
     for (const response of responses) expect([response.statusCode, response.json()]).toEqual([404, { error: "not_found" }]);
     expect((await bora.get("/api/alerts")).json()).toEqual([]);
@@ -169,6 +171,18 @@ describeWithDb("/api/alerts", () => {
       { totalPrice: 4800.5, source: "two" },
       { totalPrice: 4500, source: "two" },
     ]);
+  });
+
+  it("mails a first price that is already at the target, and shows that mail until the search changes", async () => {
+    server.emails.length = 0;
+    const { id } = await create(ayse, { targetPriceTotal: 6000 });
+    const url = `/api/alerts/${id}/notifications`;
+    const sent = { type: "TARGET_REACHED", priceTotal: 4800.5, previousPrice: null, source: "two", sentAt: expect.any(String) };
+    await vi.waitFor(async () => expect((await ayse.get(url)).json()).toEqual([sent]));
+    expect(server.emails.map(({ to }) => to)).toEqual(["ayse@example.com"]);
+
+    await ayse.patch(`/api/alerts/${id}`, { departDate: inDays(61), targetPriceTotal: null });
+    expect((await ayse.get(url)).json()).toEqual([]);
   });
 
   it("keeps the last price when a later check finds nothing or fails", async () => {

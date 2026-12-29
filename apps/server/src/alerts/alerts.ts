@@ -6,12 +6,13 @@ import {
   type AlertStatus,
   type AlertUpdate,
   type PricePoint,
+  type SentNotification,
   todayInIstanbul,
 } from "@flight-radar/shared";
 import { and, asc, desc, eq, gte, sql } from "drizzle-orm";
 import { getAirport, isKnownAirport } from "../airports/airports.ts";
 import type { Db } from "../db/client.ts";
-import { alerts, priceQueries, priceSnapshots } from "../db/schema.ts";
+import { alerts, notifications, priceQueries, priceSnapshots } from "../db/schema.ts";
 
 type Tx = Parameters<Parameters<Db["transaction"]>[0]>[0];
 type InputError = AlertInputError | "unknown_airport";
@@ -154,6 +155,17 @@ export async function findHistory(db: Db, userId: string, id: string): Promise<P
     .where(and(eq(alerts.id, id), eq(alerts.userId, userId)))
     .orderBy(asc(priceSnapshots.observedAt), asc(priceSnapshots.totalPrice));
   return rows.map((row) => ({ ...row, observedAt: row.observedAt.toISOString() }));
+}
+
+export async function findSentNotifications(db: Db, userId: string, id: string): Promise<SentNotification[]> {
+  const { type, priceTotal, previousPrice, source, sentAt } = notifications;
+  const rows = await db
+    .select({ type, priceTotal, previousPrice, source, sentAt })
+    .from(alerts)
+    .innerJoin(notifications, and(eq(notifications.alertId, alerts.id), gte(notifications.createdAt, alerts.createdAt)))
+    .where(and(eq(alerts.id, id), eq(alerts.userId, userId), eq(notifications.status, "sent")))
+    .orderBy(desc(sentAt));
+  return rows.map((row) => ({ ...row, sentAt: row.sentAt!.toISOString() }));
 }
 
 function inputError(input: AlertInput): InputError | null {
