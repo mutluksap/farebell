@@ -7,7 +7,7 @@ import { TextField } from "../../components/TextField.tsx";
 import { appUrl } from "../auth/appUrl.ts";
 import { useChangePasswordMutation, useRequestPasswordResetMutation } from "../auth/authApi.ts";
 import { formValue } from "../auth/formValue.ts";
-import { Section } from "./Section.tsx";
+import { Section } from "../../components/Section.tsx";
 
 export function PasswordSection({ email, hasPassword }: { email: string; hasPassword: boolean }) {
   return (

@@ -1,6 +1,6 @@
 import type { SessionUser } from "@flight-radar/shared";
 import { ResendVerification } from "../auth/ResendVerification.tsx";
-import { Section } from "./Section.tsx";
+import { Section } from "../../components/Section.tsx";
 import styles from "./AccountSection.module.scss";
 
 export function AccountSection({ user, hasGoogle }: { user: SessionUser; hasGoogle: boolean | undefined }) {

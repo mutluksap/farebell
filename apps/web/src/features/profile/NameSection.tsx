@@ -5,7 +5,7 @@ import { Notice } from "../../components/Notice.tsx";
 import { TextField } from "../../components/TextField.tsx";
 import { useUpdateUserMutation } from "../auth/authApi.ts";
 import { formValue } from "../auth/formValue.ts";
-import { Section } from "./Section.tsx";
+import { Section } from "../../components/Section.tsx";
 
 export function NameSection({ name }: { name: string }) {
   const [updateUser, { isLoading, isSuccess, error }] = useUpdateUserMutation();

@@ -4,12 +4,12 @@ import { useNavigate } from "react-router";
 import { api } from "../../app/api.ts";
 import { errorMessage } from "../../app/errorMessage.ts";
 import { Button } from "../../components/Button.tsx";
+import dialogStyles from "../../components/Dialog.module.scss";
 import { Notice } from "../../components/Notice.tsx";
+import { Section } from "../../components/Section.tsx";
 import { TextField } from "../../components/TextField.tsx";
 import { formValue } from "../auth/formValue.ts";
 import { useDeleteAccountMutation } from "./profileApi.ts";
-import { Section } from "./Section.tsx";
-import styles from "./DeleteAccountSection.module.scss";
 
 export function DeleteAccountSection({ hasPassword }: { hasPassword: boolean }) {
   const dialog = useRef<HTMLDialogElement>(null);
@@ -38,7 +38,7 @@ export function DeleteAccountSection({ hasPassword }: { hasPassword: boolean }) 
       <Button variant="danger" onClick={() => dialog.current?.showModal()}>
         Hesabımı sil
       </Button>
-      <dialog ref={dialog} className={styles.dialog} aria-labelledby="delete-title" onClose={handleClose}>
+      <dialog ref={dialog} className={dialogStyles.dialog} aria-labelledby="delete-title" onClose={handleClose}>
         <form ref={form} onSubmit={handleSubmit}>
           <h2 id="delete-title">Hesabın silinsin mi?</h2>
           <p>Hesabın ve bütün verilerin kalıcı olarak silinir. Bu işlem geri alınamaz.</p>

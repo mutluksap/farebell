@@ -3,8 +3,8 @@ import { LoadError } from "../../components/LoadError.tsx";
 import { Loading } from "../../components/Loading.tsx";
 import { Notice } from "../../components/Notice.tsx";
 import { useGetNotificationsQuery, useUpdateNotificationsMutation } from "./profileApi.ts";
-import { Section } from "./Section.tsx";
-import styles from "./NotificationSection.module.scss";
+import { Section } from "../../components/Section.tsx";
+import styles from "../../components/Toggle.module.scss";
 
 export function NotificationSection() {
   const { data, error, refetch } = useGetNotificationsQuery();
