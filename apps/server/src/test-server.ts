@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { type AlertInput, todayInIstanbul } from "@flight-radar/shared";
 import type { LightMyRequestResponse } from "fastify";
 import pg from "pg";
 import { describe } from "vitest";
@@ -6,6 +7,7 @@ import { buildApp } from "./app.ts";
 import { type AuthEnv, createAuth } from "./auth/auth.ts";
 import { createDb, migrateDb } from "./db/client.ts";
 import type { EmailMessage } from "./notifications/email.ts";
+import type { FlightPriceProvider } from "./providers/provider.ts";
 
 const serverUrl = process.env.TEST_DATABASE_URL;
 if (!serverUrl && process.env.CI) throw new Error("TEST_DATABASE_URL is required in CI");
@@ -13,11 +15,26 @@ if (!serverUrl && process.env.CI) throw new Error("TEST_DATABASE_URL is required
 /** Skipped on machines without TEST_DATABASE_URL, never in CI. */
 export const describeWithDb = describe.skipIf(!serverUrl);
 
+/** A valid body for `POST /api/alerts`, leaving in 60 days. */
+export const alertInput: AlertInput = {
+  origin: "IST",
+  destination: "BER",
+  departDate: inDays(60),
+  returnDate: null,
+  adults: 2,
+  directOnly: false,
+  targetPriceTotal: null,
+};
+
+export function inDays(days: number): string {
+  return todayInIstanbul(new Date(Date.now() + days * 24 * 60 * 60 * 1000));
+}
+
 export const APP_URL = "http://localhost:5173";
 const AUTH_URL = "http://localhost:3000";
 
 /** Runs the real app against its own throwaway database. */
-export async function startTestServer(env: Partial<AuthEnv> = {}) {
+export async function startTestServer(env: Partial<AuthEnv> = {}, providers: FlightPriceProvider[] = []) {
   const name = `flight_radar_test_${randomUUID().replaceAll("-", "")}`;
   const admin = new pg.Client({ connectionString: serverUrl });
   await admin.connect();
@@ -42,7 +59,7 @@ export async function startTestServer(env: Partial<AuthEnv> = {}) {
     },
     sendEmail: async (message) => void emails.push(message),
   });
-  const app = buildApp({ db, auth, authUrl: AUTH_URL });
+  const app = buildApp({ db, auth, authUrl: AUTH_URL, providers });
 
   return {
     app,
@@ -87,6 +104,11 @@ class Browser {
   signIn = (email: string, password = "correct-horse") => this.post("/api/auth/sign-in/email", { email, password });
   /** What our verification page does with the emailed link. */
   verify = (link: URL) => this.get(`/api/auth/verify-email?token=${link.searchParams.get("token")}`);
+  signUpVerified = async (server: Pick<TestServer, "emailedLink">, email: string) => {
+    await this.signUp(email);
+    await this.verify(server.emailedLink(email));
+    return this;
+  };
   user = async () => (await this.get("/api/auth/get-session")).json()?.user ?? null;
 
   async #send(method: "GET" | "POST" | "PATCH" | "DELETE", url: string, body?: object): Promise<LightMyRequestResponse> {

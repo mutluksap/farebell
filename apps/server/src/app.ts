@@ -5,6 +5,9 @@ import Fastify, { type FastifyError, type FastifyRequest } from "fastify";
 import type { Auth } from "./auth/auth.ts";
 import type { Db } from "./db/client.ts";
 import { describeError } from "./log.ts";
+import type { FlightPriceProvider } from "./providers/provider.ts";
+import { airportRoutes } from "./routes/airports.ts";
+import { alertRoutes } from "./routes/alerts.ts";
 import { authRoutes } from "./routes/auth.ts";
 import { healthRoutes } from "./routes/health.ts";
 import { meRoutes } from "./routes/me.ts";
@@ -13,11 +16,12 @@ interface AppOptions {
   db: Db;
   auth: Auth;
   authUrl: string;
+  providers?: FlightPriceProvider[];
   webRoot?: string; // built web app, served only in production
   logger?: boolean;
 }
 
-export function buildApp({ db, auth, authUrl, webRoot, logger = false }: AppOptions) {
+export function buildApp({ db, auth, authUrl, providers = [], webRoot, logger = false }: AppOptions) {
   const serializers = {
     req: ({ method, url, host }: FastifyRequest) => ({ method, url: loggableUrl(url), host }),
   };
@@ -32,6 +36,8 @@ export function buildApp({ db, auth, authUrl, webRoot, logger = false }: AppOpti
   healthRoutes(app, { db });
   app.register(authRoutes, { auth, baseUrl: authUrl });
   app.register(meRoutes, { auth, db });
+  app.register(airportRoutes, { auth });
+  app.register(alertRoutes, { auth, db, providers });
 
   if (webRoot) {
     // Fail the deploy instead of passing the health check with a blank site.

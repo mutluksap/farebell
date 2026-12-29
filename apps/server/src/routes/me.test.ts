@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, expect, it, vi } from "vitest";
-import { account, session, user } from "../db/schema.ts";
-import { describeWithDb, startTestServer, type TestServer } from "../test-server.ts";
+import { account, alerts, session, user } from "../db/schema.ts";
+import { alertInput, describeWithDb, startTestServer, type TestServer } from "../test-server.ts";
 
 describeWithDb("/api/me", () => {
   let server: TestServer;
@@ -55,6 +55,8 @@ describeWithDb("/api/me", () => {
 
   it("deletes the account and everything that belongs to it, only with the right password", async () => {
     const { browser, id } = await signedUp("delete@example.com");
+    await browser.verify(server.emailedLink("delete@example.com"));
+    expect((await browser.post("/api/alerts", alertInput)).statusCode).toBe(201);
     expect((await browser.delete("/api/me")).json()).toEqual({ error: "password_required" });
     expect((await browser.delete("/api/me", { password: "wrong-password" })).json()).toEqual({ error: "invalid_password" });
     expect(await browser.user()).toMatchObject({ id });
@@ -64,6 +66,7 @@ describeWithDb("/api/me", () => {
     expect(await server.db.$count(user, eq(user.id, id))).toBe(0);
     expect(await server.db.$count(account, eq(account.userId, id))).toBe(0);
     expect(await server.db.$count(session, eq(session.userId, id))).toBe(0);
+    expect(await server.db.$count(alerts, eq(alerts.userId, id))).toBe(0);
     expect((await server.browser().signIn("delete@example.com")).statusCode).toBe(401);
   });
 

@@ -1,16 +1,13 @@
 import { eq } from "drizzle-orm";
 import { afterAll, afterEach, beforeAll, expect, it, vi } from "vitest";
 import { account, user } from "../db/schema.ts";
-import { APP_URL, describeWithDb, startTestServer, type TestServer } from "../test-server.ts";
-import { requireSession, requireVerifiedEmail } from "./session.ts";
+import { alertInput, APP_URL, describeWithDb, startTestServer, type TestServer } from "../test-server.ts";
 
 describeWithDb("auth", () => {
   let server: TestServer;
 
   beforeAll(async () => {
     server = await startTestServer();
-    // Stands in for the alert endpoints of phase 4.
-    server.app.post("/needs-verified-email", { preHandler: [requireSession(server.auth), requireVerifiedEmail] }, () => "ok");
   });
   afterAll(() => server.stop());
   afterEach(() => {
@@ -27,12 +24,7 @@ describeWithDb("auth", () => {
     return { users: new Set(rows.map((row) => row.userId)).size, providers: rows.map((row) => row.provider).sort() };
   };
 
-  const verified = async (email: string) => {
-    const browser = server.browser();
-    await browser.signUp(email);
-    await browser.verify(server.emailedLink(email));
-    return browser;
-  };
+  const verified = (email: string) => server.browser().signUpVerified(server, email);
 
   it("signs up, stays unverified and sends a verification email", async () => {
     const browser = server.browser();
@@ -53,15 +45,15 @@ describeWithDb("auth", () => {
   });
 
   it("keeps unverified users away from alerts until they verify their address", async () => {
-    expect((await server.browser().post("/needs-verified-email")).statusCode).toBe(401);
+    expect((await server.browser().post("/api/alerts", alertInput)).statusCode).toBe(401);
 
     const browser = server.browser();
     await browser.signUp("verify@example.com");
-    const refused = await browser.post("/needs-verified-email");
+    const refused = await browser.post("/api/alerts", alertInput);
     expect([refused.statusCode, refused.json()]).toEqual([403, { error: "email_not_verified" }]);
 
     expect((await browser.verify(server.emailedLink("verify@example.com"))).statusCode).toBe(200);
-    expect((await browser.post("/needs-verified-email")).statusCode).toBe(200);
+    expect((await browser.post("/api/alerts", alertInput)).statusCode).toBe(201);
   });
 
   it("refuses a wrong password, a taken address and a short password", async () => {
@@ -104,7 +96,7 @@ describeWithDb("auth", () => {
     const browser = await verified("csrf@example.com");
     browser.headers = { origin: "https://evil.example" };
     expect((await browser.post("/api/auth/sign-out")).statusCode).toBe(403);
-    expect((await browser.post("/needs-verified-email")).json()).toEqual({ error: "forbidden" });
+    expect((await browser.post("/api/alerts", alertInput)).json()).toEqual({ error: "forbidden" });
   });
 
   it("does not verify an account that a stranger opened with someone else's address", async () => {

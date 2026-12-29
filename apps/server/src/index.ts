@@ -3,6 +3,7 @@ import { buildApp } from "./app.ts";
 import { createAuth } from "./auth/auth.ts";
 import { createDb } from "./db/client.ts";
 import { loadEnv } from "./env.ts";
+import { mockProvider } from "./providers/mock.ts";
 import { createResendSender, printEmail } from "./notifications/email.ts";
 
 const env = loadEnv();
@@ -13,6 +14,7 @@ const app = buildApp({
   db,
   auth: createAuth({ db, env, sendEmail }),
   authUrl: env.BETTER_AUTH_URL,
+  providers: env.FLIGHT_PROVIDERS === "mock" ? [mockProvider] : [],
   logger: true,
   webRoot: env.NODE_ENV === "production" ? fileURLToPath(new URL("../../web/dist", import.meta.url)) : undefined,
 });
