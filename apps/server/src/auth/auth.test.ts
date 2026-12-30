@@ -208,6 +208,20 @@ describeWithDb("auth", () => {
     expect(await browser.user()).toBeNull();
     expect(await accountsOf("unproven@example.com")).toEqual({ users: 1, providers: ["credential"] });
   });
+
+  it("opens no account for an address that Google has not verified", async () => {
+    const { browser, location } = await signInWithGoogle({ email: "stranger@example.com", email_verified: false });
+    expect(new URL(location!).searchParams.get("error")).toBe("google_email_not_verified");
+    expect(location).toContain(`${APP_URL}/giris?`);
+    expect(await browser.user()).toBeNull();
+    expect(await accountsOf("stranger@example.com")).toEqual({ users: 0, providers: [] });
+    expect(server.emails.some(({ to }) => to === "stranger@example.com")).toBe(false);
+  });
+
+  it("explains a Google link that is opened again on the sign-in page", async () => {
+    const answer = await server.browser().get("/api/auth/callback/google?code=code&state=used");
+    expect(answer.headers.location).toMatch(`${APP_URL}/giris?error=`);
+  });
 });
 
 describeWithDb("limits on account mails", () => {

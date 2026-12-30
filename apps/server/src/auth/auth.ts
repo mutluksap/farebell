@@ -96,12 +96,18 @@ export function createAuth({ db, env, sendEmail }: { db: Db; env: AuthEnv; sendE
     user: {
       additionalFields: { emailAlertsEnabled: { type: "boolean", defaultValue: true, input: false } },
       deleteUser: { enabled: true },
+      // Google can report an address that it has not verified. An account made with one would stay open
+      // to that Google account even after the address's owner takes it back with a password reset.
+      validateUserInfo: ({ user, source }) => {
+        if (source.method === "oauth" && !user.emailVerified) return { error: "google_email_not_verified" };
+      },
     },
     // Deletion goes through DELETE /api/me, which always asks for the password if there is one.
     // Checking a password is not used, and would be a way around the limits on password attempts.
     disabledPaths: ["/delete-user", "/delete-user/callback", "/verify-password"],
     // Better Auth prints unexpected errors as they are. Pass them on to the error handler in app.ts.
-    onAPIError: { throw: true },
+    // `errorURL` is for a Google sign-in that no longer knows its page, such as one opened a second time.
+    onAPIError: { throw: true, errorURL: `${env.APP_URL}/giris` },
     logger: {
       log: (level, message, ...args) => {
         // Other arguments may hold user data. `message` is an Error in some places, despite its type.
