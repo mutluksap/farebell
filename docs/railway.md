@@ -17,7 +17,7 @@ Railway'in PostgreSQL 18 şablonu. Yeniden kurarken projede **Create → Databas
 | Settings → Deploy | Pre-deploy Command | `pnpm db:migrate` |
 | Settings → Deploy | Healthcheck Path | `/api/health` |
 | Variables | `DATABASE_URL` | `${{Postgres.DATABASE_URL}}` |
-| Variables | `APP_URL`, `BETTER_AUTH_URL` | Sitenin adresi, ikisi de aynı. Alan adı değişirse ikisini de değiştir, yoksa giriş ve kayıt 403 alır, maillerdeki linkler eski adrese gider. Google girişi açıksa Google Cloud Console'daki yönlendirme adresini de değiştir |
+| Variables | `APP_URL`, `BETTER_AUTH_URL` | Sitenin adresi, ikisi de aynı. Önce yeni alan adının açıldığına bak, çünkü bütün sayfalar buraya yönlenir. Alan adı değişirse ikisini de değiştir, yoksa giriş ve kayıt 403 alır, maillerdeki linkler eski adrese gider. Google girişi açıksa Google Cloud Console'daki yönlendirme adresini de değiştir |
 | Variables | `BETTER_AUTH_SECRET` | En az 32 karakter rastgele değer, örneğin `openssl rand -base64 32` |
 | Variables | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Google Cloud Console'daki OAuth istemcisi. İsteğe bağlı: ikisi de yoksa Google düğmesi görünmez, ikisi girildikten sonra yeni bir derleme gerekir (düğme derlemede açılır) |
 | Variables | `RESEND_API_KEY`, `EMAIL_FROM` | Resend anahtarı ve gönderen adresi: `Farebell <bildirim@farebell.mutlukasap.dev>`. Alan adı Resend'de doğrulanmış olmalı, yoksa mailler yalnızca Resend hesabının sahibine gider |
@@ -25,7 +25,7 @@ Railway'in PostgreSQL 18 şablonu. Yeniden kurarken projede **Create → Databas
 | Variables | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` | Telefon bildirimlerini imzalar. İsteğe bağlı: ikisi de yoksa özellik görünmez. Değiştirme, yoksa herkes bildirimi yeniden açmak zorunda kalır |
 | Variables | `FLIGHT_PROVIDERS` | `enuygun` (Kiwi için `docs/fiyat-kaynagi.md`, "Kiwi açılmadan önce"). Yeni alarmın ilk fiyatı için, `price-cron` ile aynı olmalı |
 | Settings | Replicas | 1 (varsayılan). Hız sınırlarının sayaçları, sorun uyarılarının kaydı ve ilk fiyat sırası bellekte tutulur, birden çok kopya bunları bozar |
-| Settings → Networking | Custom Domain | `farebell.mutlukasap.dev`. İlk adres `flight-radar.up.railway.app` de açık kalmalı: eski maillerdeki linkler ve resimler oraya gider. Orada giriş yapılamaz (403) |
+| Settings → Networking | Custom Domain | `farebell.mutlukasap.dev`. İlk adres `flight-radar.up.railway.app` de açık kalmalı: eski maillerdeki durdurma linkleri ve resimler oraya gider. Sayfaları yeni adrese yönlenir |
 
 `mutlukasap.dev` Namecheap'ten alındı, DNS kayıtları Vercel'de tutulur (Domains → `mutlukasap.dev` → DNS Records). `farebell` ile biten altı kayıt bu siteye ait: ikisi Railway, dördü Resend için. Orada "Upload zone file" kullanma, diğer bütün kayıtları siler.
 

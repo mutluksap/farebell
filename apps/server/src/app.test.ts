@@ -72,6 +72,27 @@ describe("web app", () => {
     expect(response.statusCode).toBe(404);
   });
 
+  describe("at its first address", () => {
+    const appUrl = "https://new.example";
+    const visit = (url: string, headers: Record<string, string>) =>
+      buildApp({ webRoot, appUrl }).inject({ url, headers: { host: "old.example", ...headers } });
+
+    it.each(["/", "/alarm/1?from=mail", "//evil.example"])("sends %s to the new one", async (url) => {
+      const response = await visit(url, page);
+      expect(response.statusCode).toBe(302);
+      expect(response.headers.location).toBe(appUrl + url);
+    });
+
+    it("still answers old mails and open pages", async () => {
+      expect((await visit("/api/health", page)).statusCode).toBe(200);
+      expect((await visit("/index.html", { accept: "image/png" })).statusCode).toBe(200);
+    });
+
+    it("leaves visitors of the new one alone", async () => {
+      expect((await visit("/", { ...page, host: "new.example" })).statusCode).toBe(200);
+    });
+  });
+
   it("refuses to start without a web build", () => {
     expect(() => buildApp({ webRoot: join(webRoot, "missing") })).toThrow(/pnpm build/);
   });

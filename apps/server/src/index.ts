@@ -42,6 +42,7 @@ const app = buildApp({
   onServerError: (where, description) => void warnings.serverError(where, description),
   logger: true,
   webRoot: env.NODE_ENV === "production" ? fileURLToPath(new URL("../../web/dist", import.meta.url)) : undefined,
+  appUrl: env.APP_URL,
 });
 const watching = setInterval(() => {
   warnings.checkPrices().catch((error: unknown) => {

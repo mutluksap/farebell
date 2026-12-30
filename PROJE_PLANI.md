@@ -318,6 +318,7 @@ Her uçta: Zod ile giriş doğrulama, oturum kontrolü, kaydın o kullanıcıya 
 
 Arayüz kuralları:
 - Mobil öncelikli, 360 px genişlikte sorunsuz.
+- Site adresi `farebell.mutlukasap.dev`. İlk adresi (`flight-radar.up.railway.app`) açan sayfa buraya yönlenir, `/api` altı yönlenmez: eski maillerdeki durdurma linkleri orada çalışır.
 - Telefona ana ekrandan uygulama gibi kurulabilir (`apps/web/public/manifest.webmanifest`). İnternetsiz çalışmaz. `apps/web/public/sw.js` yalnızca bildirimleri gösterir, hiçbir şeyi saklamaz.
 - Yükleniyor, boş, hata ve "bu tarihte uçuş bulunamadı" durumları her ekranda düşünülür. Yüklenirken sayfanın aynı ölçüde bir iskeleti parlar (`apps/web/src/components/Loading.tsx`), veri gelince sayfa kaymaz.
 - Görünüm "Gökyüzü": beyaz zemin, üstte mavi gökyüzü ve bulutlar, ana düğme sarı, yazı tipi Plus Jakarta Sans (dosyası bizde, `apps/web/src/assets`). Bulutlar ve uçak yavaşça hareket eder, cihazında "hareketi azalt" açık olan kullanıcıda durur. Yalnızca açık tema. Değerler `apps/web/src/styles/_variables.scss` içinde.
