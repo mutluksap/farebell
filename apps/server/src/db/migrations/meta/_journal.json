@@ -78,6 +78,13 @@
       "when": 1798626587456,
       "tag": "0010_search_without_bag",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1798627578498,
+      "tag": "0011_drop_with_bag",
+      "breakpoints": true
     }
   ]
 }
