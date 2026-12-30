@@ -196,7 +196,9 @@ Gidiş-dönüşte `flights.return` dolar ve `round_trip` eklenir:
 }
 ```
 
-### Bagaj
+### Bagaj (kullanılmıyor)
+
+30 Aralık 2026'da bilet yanında gösterildi ve valizli arama seçeneği eklendi, gerek görülmediği için ikisi de aynı gün kaldırıldı. Öğrenilenler:
 
 `baggage` her uçuşta tek satırlık metindir ve bir yolcu içindir. 30 Aralık 2026'da 10 aramada, 260 uçuşta hep `cabin ..., no checked bag` ya da `cabin ..., checked ...` biçimindeydi. İki parçanın içi değişiyor:
 
@@ -206,9 +208,9 @@ Gidiş-dönüşte `flights.return` dolar ve `round_trip` eklenir:
 - `1x0 kg`: 1 parça, ağırlığı bilinmiyor (kabinde de valizde de görüldü)
 - `0x0 kg`: kabin hakkı bilinmiyor
 
-Aynı uçuşun metni aramadan aramaya değişebiliyor (`1x4 kg` ya da `1 parça X 4 kg el çantası (40x30x15 cm)`). Kısa biçim türünü söylemediği için uygulama, Enuygun "el çantası" demedikçe "el bagajı" yazar. Gidiş ve dönüşün hakkı farklı olabilir. Metin okunamazsa fiyat yine geçerlidir, yalnızca bagaj gösterilmez.
+Aynı uçuşun metni aramadan aramaya değişebiliyor (`1x4 kg` ya da `1 parça X 4 kg el çantası (40x30x15 cm)`). Gidiş ve dönüşün hakkı farklı olabilir.
 
-**Valizli bilet aramak** (uygulamada yok, 30 Aralık 2026'da seçenek olarak eklendi ve karışık geldiği için aynı gün kaldırıldı): `checked_baggage_kg: 15` verilince `price` valizsiz fiyat olarak kalabilir, valizli fiyat o zaman ayrı bir alanda gelir. `baggage_fare` yoksa `price` ve `baggage` zaten istenen valizi içerir.
+**Valizli bilet aramak:** `checked_baggage_kg: 15` verilince `price` valizsiz fiyat olarak kalabilir, valizli fiyat o zaman ayrı bir alanda gelir. `baggage_fare` yoksa `price` ve `baggage` zaten istenen valizi içerir.
 
 ```json
 {

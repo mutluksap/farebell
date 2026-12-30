@@ -1,4 +1,3 @@
-import type { Bag, Baggage } from "@flight-radar/shared";
 import type { CallToolResult } from "@modelcontextprotocol/client";
 import { z } from "zod";
 import type { McpSession } from "./mcp-session.ts";
@@ -45,7 +44,6 @@ const flightSchema = z.object({
   arrival: z.string(),
   stops: z.number().int().min(0),
   price: z.string(),
-  baggage: z.string().optional().catch(undefined), // only shown, so a price also counts without it
 });
 type Flight = z.infer<typeof flightSchema>;
 
@@ -150,35 +148,19 @@ function readFare(body: unknown, query: FareQuery, source: string): Fare | null 
 }
 
 /** Refuses a flight that is not what was asked for. */
-function readLeg({ departure, arrival, stops, baggage }: Flight, origin: string, destination: string, { directOnly }: FareQuery) {
+function readLeg({ departure, arrival, stops }: Flight, origin: string, destination: string, { directOnly }: FareQuery) {
   const from = departure.slice(-3);
   const to = arrival.slice(-3);
   if (!airportsOf(origin).includes(from) || !airportsOf(destination).includes(to)) {
     throw new ProviderAnswerError(`Got a flight ${from}-${to} for ${origin}-${destination}`);
   }
   if (directOnly && stops > 0) throw new ProviderAnswerError("Got a transfer in a direct search");
-  return { from, to, departsAt: readTime(departure), arrivesAt: readTime(arrival), baggage: readBaggage(baggage) };
+  return { from, to, departsAt: readTime(departure), arrivesAt: readTime(arrival) };
 }
 
 function readTime(text: string): string | null {
   const [, day, month, year, time] = /^(\d\d)\.(\d\d)\.(\d{4}) (\d\d:\d\d) /.exec(text) ?? [];
   return time ? `${year}-${month}-${day}T${time}` : null;
-}
-
-/** "cabin 1x8 kg, no checked bag". undefined if we cannot tell whether there is a checked bag. */
-export function readBaggage(text = ""): Baggage | undefined {
-  const [, cabin = "", checkedText] = /^cabin (.+), (?:no checked bag|checked (.+))$/.exec(text) ?? [];
-  const checked = checkedText === undefined ? null : readBag(checkedText);
-  if (!cabin || checked === undefined) return undefined;
-  const isHandbag = /el çantası/i.test(cabin);
-  const bag = readBag(cabin) ?? (isHandbag ? { pieces: 1, kg: null } : undefined); // also only "El çantası"
-  return { checked, cabin: bag ? { ...bag, isHandbag } : null };
-}
-
-/** "1x15 kg", "1 parça X 15 kg bagaj" or "1 parça bagaj". "1x0 kg" is a bag whose weight Enuygun does not know, "0x0 kg" tells nothing. */
-function readBag(text: string): Bag | undefined {
-  const [, pieces, kg] = /^(\d+)(?:x| parça(?: [xX])?)(?: ?(\d+) kg)?/.exec(text) ?? [];
-  return Number(pieces) ? { pieces: Number(pieces), kg: Number(kg) || null } : undefined;
 }
 
 /** "13.962 TL" or "13.962,50 TL" */

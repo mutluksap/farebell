@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import type { CallToolResult } from "@modelcontextprotocol/client";
 import { describe, expect, it } from "vitest";
-import { createEnuygunProvider, readBaggage, readPrice } from "./enuygun.ts";
+import { createEnuygunProvider, readPrice } from "./enuygun.ts";
 import { createKiwiProvider } from "./kiwi.ts";
 import type { McpSession } from "./mcp-session.ts";
 import { type FareQuery, ProviderAnswerError } from "./provider.ts";
@@ -41,22 +41,14 @@ describe("Enuygun", () => {
 
   it("reads a round trip and asks for it in the provider's terms", async () => {
     const { session, calls } = fakeSession(sample("enuygun-return"));
-    const checked = { pieces: 1, kg: 15 };
-    const cabin = { pieces: 1, kg: null, isHandbag: false };
     expect(await createEnuygunProvider(session).findCheapest(query)).toEqual({
       totalPrice: 6764,
       currency: "TRY",
       airline: "Pegasus, AJet",
       flightNumbers: ["PC2202", "VF3071"],
       legs: [
-        { from: "SAW", to: "ADB", departsAt: "2027-02-27T00:50", arrivesAt: "2027-02-27T01:55", baggage: { checked, cabin } },
-        {
-          from: "ADB",
-          to: "SAW",
-          departsAt: "2027-03-06T23:00",
-          arrivesAt: "2027-03-07T00:20",
-          baggage: { checked, cabin: { ...cabin, kg: 8 } },
-        },
+        { from: "SAW", to: "ADB", departsAt: "2027-02-27T00:50", arrivesAt: "2027-02-27T01:55" },
+        { from: "ADB", to: "SAW", departsAt: "2027-03-06T23:00", arrivesAt: "2027-03-07T00:20" },
       ],
       transfers: 0,
       source: "enuygun",
@@ -89,7 +81,7 @@ describe("Enuygun", () => {
     const fare = await provider.findCheapest({ ...toBerlin, origin: "IST" });
     expect(fare).toMatchObject({ totalPrice: 11_791, flightNumbers: ["JU427", "JU354", "JU355", "JU422"], transfers: 2 });
     // One flight for each direction, also with a transfer on the way.
-    expect(fare!.legs[0]).toMatchObject({ from: "IST", to: "BER", departsAt: "2027-02-27T05:25", arrivesAt: "2027-02-27T08:40" });
+    expect(fare!.legs[0]).toEqual({ from: "IST", to: "BER", departsAt: "2027-02-27T05:25", arrivesAt: "2027-02-27T08:40" });
     expect(fare!.legs).toHaveLength(2);
     await provider.findCheapest({ ...toBerlin, origin: "ISTA" });
     expect(calls.map(({ args }) => args.origin)).toEqual(["İstanbul Havalimanı", "IST"]);
@@ -112,34 +104,6 @@ describe("Enuygun", () => {
     const body = sample("enuygun-return");
     body.data.flights.return[0].arrival = "07.03.2027 SAW";
     expect(await find(body)).toMatchObject({ totalPrice: 6764, legs: [] });
-  });
-
-  it("reads the baggage texts of 30 December 2026", () => {
-    const cabin = (kg: number | null, isHandbag = false) => ({ pieces: 1, kg, isHandbag });
-    const bag = (pieces: number, kg: number | null) => ({ pieces, kg });
-    const texts = {
-      "cabin 1x8 kg, no checked bag": { checked: null, cabin: cabin(8) },
-      "cabin 1 parça X 4 kg el çantası (40x30x15 cm), no checked bag": { checked: null, cabin: cabin(4, true) },
-      "cabin El çantası, no checked bag": { checked: null, cabin: cabin(null, true) },
-      "cabin 1x8 kg, checked 2x23 kg": { checked: bag(2, 23), cabin: cabin(8) },
-      "cabin 1 parça X 7 kg kabin bagajı, checked 1 parça X 30 kg bagaj": { checked: bag(1, 30), cabin: cabin(7) },
-      "cabin 1 parça kabin bagajı (55x40x23 cm), checked 1 parça bagaj": { checked: bag(1, null), cabin: cabin(null) },
-      "cabin 1x0 kg, checked 1x0 kg": { checked: bag(1, null), cabin: cabin(null) },
-      "cabin 0x0 kg, no checked bag": { checked: null, cabin: null },
-    };
-    for (const [text, baggage] of Object.entries(texts)) expect(readBaggage(text), text).toEqual(baggage);
-    for (const text of [undefined, "", "cabin 1x8 kg", "cabin 1x8 kg, checked some", "cabin 1x8 kg, checked 0x0 kg"]) {
-      expect(readBaggage(text), text).toBeUndefined();
-    }
-  });
-
-  it("keeps a price whose baggage it cannot read", async () => {
-    const body = sample("enuygun-return");
-    body.data.flights.departure[0].baggage = { cabin: 8 };
-    delete body.data.flights.return[0].baggage;
-    const fare = await find(body);
-    expect(fare).toMatchObject({ totalPrice: 6764 });
-    expect(fare!.legs.map(({ baggage }) => baggage)).toEqual([undefined, undefined]);
   });
 
   it("knows no flights from a failed or misunderstood search", async () => {

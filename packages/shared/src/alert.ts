@@ -66,17 +66,6 @@ export interface FlightLeg {
   to: string;
   departsAt: string;
   arrivesAt: string;
-  baggage?: Baggage; // missing if the provider did not tell, or for prices from before we kept it
-}
-
-/** What one passenger may bring without paying extra. */
-export interface Baggage {
-  checked: Bag | null; // null: none
-  cabin: (Bag & { isHandbag: boolean }) | null; // null: not known. `isHandbag` only if the provider calls it one
-}
-export interface Bag {
-  pieces: number;
-  kg: number | null; // of one piece, null: not known
 }
 
 /** The cheapest ticket of the latest check that found one. Read from our records, never asks a provider. */

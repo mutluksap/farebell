@@ -1,6 +1,5 @@
 import { expect, it, vi } from "vitest";
-import type { Baggage } from "./alert.ts";
-import { baggageLines, legText, priceChange, tripText } from "./format.ts";
+import { legText, priceChange, tripText } from "./format.ts";
 
 it("does not move a flight date in time zones behind UTC", async () => {
   vi.stubEnv("TZ", "America/New_York");
@@ -23,20 +22,6 @@ it("writes the local times of a flight and the day it lands on", () => {
   expect(legText({ ...leg, arrivesAt: "2027-02-28T21:20" })).toBe("IST 20:15 → BKK 21:20");
   expect(legText(leg)).toBe("IST 20:15 → BKK 09:40 (+1 gün)");
   expect(legText({ ...leg, arrivesAt: "2027-02-27T23:50" })).toMatch("(-1 gün)"); // over the date line
-});
-
-it("writes what a passenger may bring, for each direction if they differ", () => {
-  const lines = (...baggage: (Baggage | undefined)[]) =>
-    baggageLines(baggage.map((it) => ({ from: "SAW", to: "BER", departsAt: "", arrivesAt: "", baggage: it })));
-  const none: Baggage = { checked: null, cabin: { pieces: 1, kg: 8, isHandbag: false } };
-  const some: Baggage = { checked: { pieces: 1, kg: 15 }, cabin: { pieces: 1, kg: null, isHandbag: false } };
-  expect(lines(none)).toEqual(["Valiz yok, 8 kg el bagajı"]);
-  expect(lines(none, { ...none })).toEqual(["Valiz yok, 8 kg el bagajı"]);
-  expect(lines(some, none)).toEqual(["Gidiş: 15 kg valiz, 1 el bagajı", "Dönüş: Valiz yok, 8 kg el bagajı"]);
-  expect(lines({ checked: { pieces: 2, kg: 23 }, cabin: null })).toEqual(["2 × 23 kg valiz"]);
-  expect(lines({ checked: { pieces: 1, kg: null }, cabin: { pieces: 1, kg: 4, isHandbag: true } })).toEqual(["1 valiz, 4 kg el çantası"]);
-  expect(lines(undefined, some)).toEqual(["Dönüş: 15 kg valiz, 1 el bagajı"]);
-  expect([lines(undefined, undefined), lines()]).toEqual([[], []]);
 });
 
 it("says which way the price moved", () => {

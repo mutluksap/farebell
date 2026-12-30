@@ -126,7 +126,7 @@ export interface Fare {
   currency: "TRY";
   airline: string | null;
   flightNumbers: string[];
-  legs: FlightLeg[];         // her yön: havalimanları, yerel kalkış ve varış saati, bagaj hakkı. Saat okunamazsa boş, fiyat yine geçerli
+  legs: FlightLeg[];         // her yön: havalimanları, yerel kalkış ve varış saati. Saat okunamazsa boş, fiyat yine geçerli
   transfers: number;
   source: string;
   sourceRef: { searchUrl: string } & Record<string, unknown>; // arama sayfası ve link için gereken kimlikler
@@ -230,7 +230,7 @@ Notlar:
 - Doğrulama ve şifre sıfırlama mailleri de günlük kotanın yarısında (50) durur, böylece kayıt denemeleri fiyat maillerini durduramaz. O gün yeni kayıt, doğrulama ve şifre sıfırlama isteği "yarın tekrar dene" yanıtı alır.
 - Gönderilemeyen mail sonraki turlarda yeniden denenir. Yanıtı kaybolan mail gitmiş olabilir, bu yüzden aynı `Idempotency-Key` (`email_key`) ile ve başka haber eklenmeden tekrarlanır, ikinci kez ulaşmaz.
 - Beklerken anlamı kalmayan bildirim gönderilmez, nedeni `error` alanına yazılır: `newer_price` (aynı alarmın daha yeni fiyatı var), `alert_stopped`, `emails_off`, `search_changed`, `target_changed`, `too_old` (48 saatten eski. `email_key` varsa 23 saat, çünkü Resend anahtarı 24 saat tutar).
-- Mailde rota, tarih, uçuşun kalkış ve varış saati, bagaj hakkı, yeni ve eski fiyat, düşüş yüzdesi, satın alma linki, "Google Flights'ta karşılaştır" linki, alarmı durdurma linki ve `List-Unsubscribe` başlığı bulunur.
+- Mailde rota, tarih, uçuşun kalkış ve varış saati, yeni ve eski fiyat, düşüş yüzdesi, satın alma linki, "Google Flights'ta karşılaştır" linki, alarmı durdurma linki ve `List-Unsubscribe` başlığı bulunur.
 - Mailler ve maildeki linkin açtığı durdurma sayfası sitenin görünümündedir (`apps/server/src/notifications/html.ts`). Resimleri `apps/web/public/mail` içindedir. Gönderilmiş mailler de oradan ister, bu yüzden silinmez ve adları değişmez.
 - **Sorun uyarıları** `ADMIN_EMAIL` adresine gider, her türden günde en fazla bir tane. İki tür var: aktif alarm varken 3 saat boyunca hiçbir aramadan yanıt alınamadı (`web` 10 dakikada bir bakar, böylece `price-cron` hiç çalışmasa da fark edilir) ve sitede beklenmeyen bir hata oldu. Ayrıntılar Railway loglarındadır, ayrı bir hata takip servisi kullanılmaz.
 - Kota yetmezse alternatif Brevo'dur: günde 300 mail, ama maillere kendi ibaresini ekler.
@@ -263,7 +263,7 @@ Unique: `origin, destination, depart_date, return_date, direct_only, adults` bir
 `id` · `user_id` · `query_id` · `target_price_total` null olabilir · `start_price` (arayüzdeki başlangıç fiyatı, sonradan değişmez) · `reference_price` · `reference_set_at` · `last_target_notified_at` · `status` (`active`, `paused`, `expired`) · `flexible_dates` · `created_at`
 
 **`price_snapshots`**
-`id` · `query_id` · `source` · `total_price` · `currency` · `airline` · `flight_numbers` · `legs` jsonb (her yön için havalimanları, kalkış ve varış, biliniyorsa kişi başı bagaj hakkı) · `transfers` · `source_ref` jsonb · `observed_at`
+`id` · `query_id` · `source` · `total_price` · `currency` · `airline` · `flight_numbers` · `legs` jsonb (her yön için havalimanları, kalkış ve varış) · `transfers` · `source_ref` jsonb · `observed_at`
 Index: `(query_id, observed_at desc)`
 
 **`notifications`** (gönderim kuyruğu ve geçmiş)
@@ -329,7 +329,6 @@ Arayüz kuralları:
 - Görünüm "Gökyüzü": beyaz zemin, üstte mavi gökyüzü ve bulutlar, ana düğme sarı, yazı tipi Plus Jakarta Sans (dosyası bizde, `apps/web/src/assets`). Bulutlar ve uçak yavaşça hareket eder, cihazında "hareketi azalt" açık olan kullanıcıda durur. Yalnızca açık tema. Değerler `apps/web/src/styles/_variables.scss` içinde.
 - Seçim için yerel HTML öğeleri yeterliyse özel dropdown veya popover yazılmaz. İki istisna var: havalimanı araması ve gidiş-dönüş takvimi. Yerel tarih alanı tarihi tarayıcının diliyle yazar ve iki tarihi birlikte seçtirmez.
 - Fiyatın yanında hangi sitede ve ne zaman görüldüğü yazılır. Fiyat geçmişinde yalnızca zamanı yazılır, çünkü şu an tek açık kaynak Enuygun. Kiwi açılırsa site adı oraya da geri gelir.
-- Bagaj hakkı ekranlarda gösterilmez, yalnızca maildedir.
 - Fiyat yorumu yalnızca bu alarmda görülen fiyatlara dayanır, tahmin içermez ("Son 14 günde gördüğümüz en düşük fiyat."). En az 7 ayrı günün fiyatı gerekir, öncesinde bu yazar. %2'nin altındaki farklar değişim sayılmaz. "En düşük" yalnızca fiyat olağan düzeyin (ortancanın) belirgin altındaysa yeşil olur. 24 saatten eski fiyata yorum yapılmaz.
 - Profil fotoğrafı üst çubukta ve Profil'de görünür: kullanıcının yüklediği, yoksa Google hesabındaki, o da yoksa simge. Google fotoğrafı her Google girişinde yenilenir, kullanıcının adı değişmez. Yüklenen fotoğrafı tarayıcı kareye kırpıp küçültür, böylece içindeki konum bilgisi de silinir ve sunucuda resim paketi gerekmez.
 - E-postası doğrulanmamış kullanıcı alarm kuramaz, yerine "E-postanı doğrula" uyarısı ve tekrar gönder butonu görünür.
