@@ -22,7 +22,7 @@ type InputError = AlertInputError | "unknown_airport";
 /** `queryId` is set when there is a new search that has no price for this alert yet. */
 type Saved = { id: string; queryId?: string } | { error: InputError };
 
-const SEARCH_FIELDS = ["origin", "destination", "departDate", "returnDate", "adults", "directOnly"] as const;
+const SEARCH_FIELDS = ["origin", "destination", "departDate", "returnDate", "adults", "directOnly", "withBag"] as const;
 
 /** The user's alerts, newest first, or only the one with this id. */
 export async function findAlerts(db: Db, userId: string, id?: string): Promise<Alert[]> {
@@ -60,6 +60,7 @@ function toAlert({ alerts: alert, price_queries: query, latest }: Row): Alert {
     returnDate: query.returnDate,
     adults: query.adults,
     directOnly: query.directOnly,
+    withBag: query.withBag,
     targetPriceTotal: alert.targetPriceTotal,
     status: currentStatus(alert.status, query.departDate),
     createdAt: alert.createdAt.toISOString(),
@@ -104,8 +105,8 @@ export async function updateAlert(db: Db, userId: string, id: string, update: Al
 
     const { status, ...changes } = update;
     const { targetPriceTotal, flexibleDates } = alert;
-    const { origin, destination, departDate, returnDate, adults, directOnly } = query!;
-    const search = { origin, destination, departDate, returnDate, adults, directOnly };
+    const { origin, destination, departDate, returnDate, adults, directOnly, withBag } = query!;
+    const search = { origin, destination, departDate, returnDate, adults, directOnly, withBag };
     const current: AlertInput = { ...search, targetPriceTotal, flexibleDates };
     const next: AlertInput = { ...current, ...changes };
 
@@ -176,13 +177,13 @@ function inputError(input: AlertInput): InputError | null {
 }
 
 async function findOrCreateQuery(tx: Tx, input: AlertInput): Promise<string> {
-  const { origin, destination, departDate, returnDate, adults, directOnly } = input;
-  const { origin: o, destination: d, departDate: out, returnDate: back, directOnly: direct, adults: people } = priceQueries;
+  const { origin, destination, departDate, returnDate, adults, directOnly, withBag } = input;
+  const { origin: o, destination: d, departDate: out, returnDate: back, directOnly: direct, withBag: bag, adults: people } = priceQueries;
   const [query] = await tx
     .insert(priceQueries)
-    .values({ origin, destination, departDate, returnDate, adults, directOnly })
+    .values({ origin, destination, departDate, returnDate, adults, directOnly, withBag })
     // Changes nothing, but unlike "do nothing" it returns the id of the existing row.
-    .onConflictDoUpdate({ target: [o, d, out, back, direct, people], set: { origin } })
+    .onConflictDoUpdate({ target: [o, d, out, back, direct, bag, people], set: { origin } })
     .returning({ id: priceQueries.id });
   return query!.id;
 }

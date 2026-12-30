@@ -18,8 +18,8 @@ export const tripText = ({ departDate, returnDate }: Pick<AlertInput, "departDat
     ? `${formatDate(departDate)} · ${returnDate ? "Günübirlik" : "Tek yön"}`
     : day.formatRange(new Date(departDate), new Date(returnDate));
 
-export const filterText = ({ adults, directOnly }: Pick<AlertInput, "adults" | "directOnly">): string =>
-  `${adults} yolcu${directOnly ? " · Direkt" : ""}`;
+export const filterText = ({ adults, directOnly, withBag }: Pick<AlertInput, "adults" | "directOnly" | "withBag">): string =>
+  [`${adults} yolcu`, directOnly && "Direkt", withBag && "Valizli"].filter(Boolean).join(" · ");
 
 /** "SAW 11:35 → BER 12:40", and "(+1 gün)" after it when the flight lands on another day */
 export function legText({ from, to, departsAt, arrivesAt }: FlightLeg): string {

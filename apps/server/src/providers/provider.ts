@@ -6,6 +6,7 @@ export interface FareQuery {
   departDate: string; // YYYY-MM-DD
   returnDate: string | null;
   directOnly: boolean;
+  withBag: boolean; // see `MIN_BAG_KG`, the price must include it
   adults: number;
 }
 

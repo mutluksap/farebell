@@ -1,4 +1,4 @@
-import type { Bag, Baggage } from "@flight-radar/shared";
+import { type Bag, type Baggage, MIN_BAG_KG } from "@flight-radar/shared";
 import type { CallToolResult } from "@modelcontextprotocol/client";
 import { z } from "zod";
 import type { McpSession } from "./mcp-session.ts";
@@ -46,6 +46,8 @@ const flightSchema = z.object({
   stops: z.number().int().min(0),
   price: z.string(),
   baggage: z.string().optional().catch(undefined), // only shown, so a price also counts without it
+  // Only in a search with a bag, and there it can be missing if `price` already includes one.
+  baggage_fare: z.object({ package_id: z.string(), price: z.string(), checked_baggage: z.string() }).optional(),
 });
 type Flight = z.infer<typeof flightSchema>;
 
@@ -57,6 +59,7 @@ const searchSchema = z.object({
     flights: z.object({ departure: z.array(flightSchema), return: z.array(flightSchema) }),
     round_trip: z
       .object({
+        checked_baggage_kg: z.number().optional(), // the bag that `cheapest` includes
         cheapest: z.object({
           departure_flight_id: z.string(),
           return_flight_id: z.string(),
@@ -88,14 +91,19 @@ export function createEnuygunProvider(session: McpSession): FlightPriceProvider 
           ...(query.returnDate && { return_date: dayFirst(query.returnDate, ".") }),
           adults: query.adults,
           ...(query.directOnly && { direct_flight: true }),
-          limit: 1, // the first flight is the cheapest of the whole search
+          ...(query.withBag && { checked_baggage_kg: MIN_BAG_KG }),
+          limit: 1, // the first flight is the cheapest of the whole search, with the bag if there is one
         },
         (result) => readFare(readBody(result), query, name),
       ),
     getBookingUrl: ({ sourceRef }) =>
       session.call(
         "flight_allocate",
-        { flight_ids: sourceRef.flightIds, request_id: sourceRef.requestId },
+        {
+          flight_ids: sourceRef.flightIds,
+          request_id: sourceRef.requestId,
+          ...(sourceRef.packageIds ? { package_ids: sourceRef.packageIds } : undefined),
+        },
         (result) => parse(allocateSchema, readBody(result)).data.deep_link_url,
         false, // a new session does not know the search
       ),
@@ -124,6 +132,12 @@ function readFare(body: unknown, query: FareQuery, source: string): Fare | null 
   }
 
   const { data } = parse(searchSchema, body);
+  // A price without the bag would look like a big drop, and one with a bag nobody asked for like a rise.
+  if (query.withBag && query.returnDate && data.round_trip?.checked_baggage_kg !== MIN_BAG_KG) {
+    throw new ProviderAnswerError("The price of the round trip is without a bag");
+  }
+  if (!query.withBag) for (const flight of [...data.flights.departure, ...data.flights.return]) delete flight.baggage_fare;
+
   const pair = data.round_trip?.cheapest;
   const flights = query.returnDate
     ? [
@@ -137,32 +151,51 @@ function readFare(body: unknown, query: FareQuery, source: string): Fare | null 
   const legs = [readLeg(outbound!, query.origin, query.destination, query)];
   if (inbound) legs.push(readLeg(inbound, query.destination, query.origin, query));
 
+  const packageIds = flights.flatMap((flight) => flight.baggage_fare?.package_id ?? []);
+  const price = pair && query.returnDate ? pair.formatted_price : (outbound!.baggage_fare?.price ?? outbound!.price);
+
   return {
-    totalPrice: readPrice(pair && query.returnDate ? pair.formatted_price : outbound!.price),
+    totalPrice: readPrice(price),
     currency: data.currency,
     airline: joinAirlines(flights.map((flight) => flight.airline)),
     flightNumbers: flights.flatMap((flight) => flight.flight_numbers.split(" ")),
     legs: knownLegs(legs),
     transfers: flights.reduce((sum, flight) => sum + flight.stops, 0),
     source,
-    sourceRef: { searchUrl: data.search_url, requestId: data.request_id, flightIds: flights.map((flight) => flight.enuid) },
+    sourceRef: {
+      searchUrl: data.search_url,
+      requestId: data.request_id,
+      flightIds: flights.map((flight) => flight.enuid),
+      ...(packageIds.length > 0 && { packageIds }),
+    },
   };
 }
 
 /** Refuses a flight that is not what was asked for. */
-function readLeg({ departure, arrival, stops, baggage }: Flight, origin: string, destination: string, { directOnly }: FareQuery) {
+function readLeg(flight: Flight, origin: string, destination: string, { directOnly, withBag }: FareQuery) {
+  const { departure, arrival, stops } = flight;
   const from = departure.slice(-3);
   const to = arrival.slice(-3);
   if (!airportsOf(origin).includes(from) || !airportsOf(destination).includes(to)) {
     throw new ProviderAnswerError(`Got a flight ${from}-${to} for ${origin}-${destination}`);
   }
   if (directOnly && stops > 0) throw new ProviderAnswerError("Got a transfer in a direct search");
-  return { from, to, departsAt: readTime(departure), arrivesAt: readTime(arrival), baggage: readBaggage(baggage) };
+  const baggage = baggageOf(flight);
+  const checked = baggage?.checked;
+  if (withBag && (!checked || (checked.kg ?? MIN_BAG_KG) < MIN_BAG_KG)) throw new ProviderAnswerError("Got a flight without a bag");
+  return { from, to, departsAt: readTime(departure), arrivesAt: readTime(arrival), baggage };
 }
 
 function readTime(text: string): string | null {
   const [, day, month, year, time] = /^(\d\d)\.(\d\d)\.(\d{4}) (\d\d:\d\d) /.exec(text) ?? [];
   return time ? `${year}-${month}-${day}T${time}` : null;
+}
+
+/** `baggage` tells about the fare of `price`. What a dearer package allows in the cabin is not known. */
+function baggageOf({ price, baggage, baggage_fare: fare }: Flight): Baggage | undefined {
+  if (!fare || fare.price === price) return readBaggage(baggage);
+  const checked = readBag(fare.checked_baggage);
+  return checked && { checked, cabin: null };
 }
 
 /** "cabin 1x8 kg, no checked bag". undefined if we cannot tell whether there is a checked bag. */

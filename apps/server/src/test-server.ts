@@ -27,6 +27,7 @@ export const alertInput: AlertInput = {
   returnDate: null,
   adults: 2,
   directOnly: false,
+  withBag: false,
   targetPriceTotal: null,
   flexibleDates: false,
 };

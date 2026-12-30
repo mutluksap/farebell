@@ -1,0 +1,75 @@
+{
+  "success": true,
+  "data": {
+    "search_params": {
+      "origin": "SAW",
+      "destination": "BER",
+      "departure_date": "10.02.2027",
+      "return_date": "17.02.2027",
+      "passengers": {
+        "adults": 1,
+        "children": 0,
+        "infants": 0
+      },
+      "cabin_class": "ECONOMY",
+      "direct_flight": false
+    },
+    "search_url": "https://www.enuygun.com/ucak-bileti/arama/istanbul-sabiha-gokcen-havalimani-berlin-brandenburg-havalimani-saw-ber/?domain=tr&donus=17.02.2027&geotrip=international&gidis=10.02.2027&sinif=ekonomi&trip=international&yetiskin=1&ref=appsharelink&affiliate=5605&utm_source=mcp&utm_medium=app&filter-baggages=checked_baggage_15",
+    "request_id": "34f15e27af8941a09ed0273749ca7d6f",
+    "currency": "TRY",
+    "round_trip": {
+      "checked_baggage_kg": 15,
+      "cheapest": {
+        "departure_flight_id": "PC979:P:2027-02-10 13:25:00:0X1",
+        "return_flight_id": "VF58:1:2027-02-17 13:40:00:0X1",
+        "formatted_price": "9.475 TL",
+        "fare_type": "separate",
+        "listed": true
+      }
+    },
+    "flights": {
+      "departure": [
+        {
+          "enuid": "PC979:P:2027-02-10 13:25:00:0X1",
+          "airline": "Pegasus",
+          "flight_numbers": "PC979",
+          "departure": "10.02.2027 13:25 SAW",
+          "arrival": "10.02.2027 14:20 BER",
+          "stops": 0,
+          "duration": "2h55m",
+          "price": "6.408 TL",
+          "baggage": "cabin 1 parça X 3 kg el çantası (40x30x15 cm), no checked bag",
+          "baggage_fare": {
+            "package_id": "0761babff81647a0b382490473030fcc",
+            "package_name": "Süper Eko",
+            "checked_baggage": "1 parça X 25 kg bagaj",
+            "price": "9.475 TL"
+          },
+          "round_trip_with": "VF58:1:2027-02-17 13:40:00:0X1",
+          "ref": "D1"
+        }
+      ],
+      "return": [
+        {
+          "enuid": "VF58:1:2027-02-17 13:40:00:0X1",
+          "airline": "AJet",
+          "flight_numbers": "VF58",
+          "departure": "17.02.2027 13:40 BER",
+          "arrival": "17.02.2027 18:40 SAW",
+          "stops": 0,
+          "duration": "3h00m",
+          "price": "6.408 TL",
+          "baggage": "cabin 1 parça X 4 kg el çantası (40x30x15 cm), no checked bag",
+          "baggage_fare": {
+            "package_id": "32a90f437e25439790a6c10d62a48ef7",
+            "package_name": "ECOJET",
+            "checked_baggage": "1 parça X 25 kg bagaj",
+            "price": "9.475 TL"
+          },
+          "round_trip_with": "PC979:P:2027-02-10 13:25:00:0X1",
+          "ref": "R1"
+        }
+      ]
+    }
+  }
+}

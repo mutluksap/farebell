@@ -20,6 +20,7 @@ const isNearby = () =>
     eq(near.origin, own.origin),
     eq(near.destination, own.destination),
     eq(near.directOnly, own.directOnly),
+    eq(near.withBag, own.withBag),
     eq(near.adults, own.adults),
     sql`abs(${near.departDate} - ${own.departDate}) between 1 and ${NEARBY_DAYS}`,
     sql`${near.returnDate} is not distinct from ${own.returnDate} + (${near.departDate} - ${own.departDate})`,
@@ -34,13 +35,13 @@ export async function findDueNearby(db: Db, limit: number, alertId?: string): Pr
   const flexible = and(eq(alerts.status, "active"), alerts.flexibleDates, alertId ? eq(alerts.id, alertId) : undefined);
   // In a fixed order, so that two of these at the same time cannot block each other.
   await db.execute(sql`
-    insert into price_queries (origin, destination, depart_date, return_date, direct_only, adults)
-    select distinct own.origin, own.destination, own.depart_date + days, own.return_date + days, own.direct_only, own.adults
+    insert into price_queries (origin, destination, depart_date, return_date, direct_only, with_bag, adults)
+    select distinct own.origin, own.destination, own.depart_date + days, own.return_date + days, own.direct_only, own.with_bag, own.adults
     from ${alerts}
     join price_queries own on own.id = ${alerts.queryId}
     cross join generate_series(${-NEARBY_DAYS}::int, ${NEARBY_DAYS}::int) days
     where ${flexible} and days <> 0 and own.depart_date + days >= ${todayInIstanbul()}::date
-    order by 1, 2, 3, 4, 5, 6
+    order by 1, 2, 3, 4, 5, 6, 7
     on conflict do nothing`);
 
   const now = Date.now();

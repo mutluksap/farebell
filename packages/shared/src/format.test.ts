@@ -1,6 +1,6 @@
 import { expect, it, vi } from "vitest";
 import type { Baggage } from "./alert.ts";
-import { baggageLines, legText, priceChange, tripText } from "./format.ts";
+import { baggageLines, filterText, legText, priceChange, tripText } from "./format.ts";
 
 it("does not move a flight date in time zones behind UTC", async () => {
   vi.stubEnv("TZ", "America/New_York");
@@ -16,6 +16,11 @@ it("writes a trip as short as possible", () => {
   expect(tripText({ departDate: "2026-12-27", returnDate: "2027-01-06" })).toMatch(/^27 Ara 2026\s–\s6 Oca 2027$/);
   expect(tripText({ departDate: "2027-03-17", returnDate: "2027-03-17" })).toBe("17 Mar 2027 · Günübirlik");
   expect(tripText({ departDate: "2027-03-17", returnDate: null })).toBe("17 Mar 2027 · Tek yön");
+});
+
+it("writes the passengers and the filters of a search", () => {
+  expect(filterText({ adults: 1, directOnly: false, withBag: false })).toBe("1 yolcu");
+  expect(filterText({ adults: 2, directOnly: true, withBag: true })).toBe("2 yolcu · Direkt · Valizli");
 });
 
 it("writes the local times of a flight and the day it lands on", () => {

@@ -67,6 +67,7 @@ Enuygun ana kaynak olarak kullanılacak. Yalnızca 24 saatlik link kontrolü aç
 - **Gidiş-dönüş:** Yurt dışı örnekte Kiwi daha ucuz. Aynı VF57 + VF60 çifti 1 yolcu için 6.550 TL (Enuygun 6.981), 2 yolcu için 13.472 TL (Enuygun 13.962). Yurt içi örnekte Enuygun ucuz: 2.965 TL, Kiwi 3.583 TL. Her biri tek rota, genelleme yapılamaz.
 - `IST` burada da SAW'ı kapsıyor. "İstanbul Havalimanı" yazmak da sonucu daraltmadı, kalkış havalimanı bizim tarafta süzülmeli.
 - Direkt filtre: `max_sector_stopovers: 0`. Uçuş yoksa `itineraries` boş dizi.
+- Valiz: `adults_hold_bags`, yetişkin başına bir sayı (`[1, 1]`). Ağırlık seçilemiyor, yanıtta da yok. `baggage.checkedBag` bütün yolcuların toplam valiz sayısı, `price` valiz dahil (30 Aralık 2026, tek deneme).
 - Satın alma linki arama yanıtında hazır (`bookingUrl`).
 
 ## Faz 5 bulguları (29 Aralık 2026)
@@ -109,6 +110,7 @@ Düşük fiyat iki kez, aynı oturumun 3 saniye önce yüksek fiyatı verdiği a
 1. İlk `reference` iki kaynak da yanıt verince yazılıyor (plan Bölüm 3). Kiwi'nin hep hata verdiği aramada hedefsiz alarm hiç başlamaz.
 2. Enuygun turun ortasında `service_busy` derse kalan sorgular yalnız Kiwi'ye sorulur ve sıra değişmediği için her tur aynı sorgular Enuygun'suz kalır.
 3. Enuygun `no_results` derken Kiwi fiyat verirse o fiyat ilk `reference` olur. Kiwi aynı uçuşta %4–30 pahalı olduğu için Enuygun dönünce sahte düşüş çıkabilir.
+4. Kiwi valizin ağırlığını söylemiyor. "Valizli bilet ara" en az 15 kg vaat ettiği için 10 kg valizli ucuz bir bilet de düşüş sayılabilir.
 
 ## Enuygun şeması
 
@@ -128,7 +130,7 @@ Zorunlu: `origin`, `destination`, `departure_date`.
 | `airlines` | string[] | IATA kodları |
 | `departure_after/before`, `arrival_after/before` | string | `HH:MM`, dönüş için `return_*` ve `return_arrival_*` |
 | `max_price` | number | **Kişi başı** ve yön başına, paket gidiş-dönüşte paketin kişi başı fiyatı |
-| `checked_baggage_kg` | integer | Yanıta valizli fiyatı ekler, aşağıda "Bagaj" |
+| `checked_baggage_kg` | integer | Kişi başı valiz ağırlığı, aşağıda "Bagaj" |
 | `page`, `limit` | integer | `limit` yön başına, varsayılan 15, en fazla 20 |
 
 ### `flight_search` yanıtı (kısaltılmış)
@@ -208,17 +210,23 @@ Gidiş-dönüşte `flights.return` dolar ve `round_trip` eklenir:
 
 Aynı uçuşun metni aramadan aramaya değişebiliyor (`1x4 kg` ya da `1 parça X 4 kg el çantası (40x30x15 cm)`). Kısa biçim türünü söylemediği için uygulama, Enuygun "el çantası" demedikçe "el bagajı" yazar. Gidiş ve dönüşün hakkı farklı olabilir. Metin okunamazsa fiyat yine geçerlidir, yalnızca bagaj gösterilmez.
 
-**Valizli bilet aramak** (denendi, uygulamada yok): `checked_baggage_kg: 15` verilince `price` valizsiz fiyat olarak kalabilir, valizli fiyat o zaman ayrı bir alanda gelir. `baggage_fare` yoksa `price` ve `baggage` zaten istenen valizi içerir.
+**Valizli bilet aramak:** Alarmda "Valizli bilet ara" seçiliyse `checked_baggage_kg: 15` gönderilir. `price` valizsiz fiyat olarak kalabilir, valizli fiyat o zaman ayrı bir alanda gelir ve o da tüm yolcuların toplamıdır. `baggage_fare` yoksa `price` ve `baggage` zaten istenen valizi içerir.
 
 ```json
 {
-  "price": "3.217 TL",
-  "baggage": "cabin 1x4 kg, no checked bag",
-  "baggage_fare": { "package_id": "97f0...", "package_name": "ECOJET", "checked_baggage": "1 parça x 25 kg bagaj", "price": "4.754 TL" }
+  "price": "6.434 TL",
+  "baggage": "cabin 1 parça X 4 kg el çantası (40x30x15 cm), no checked bag",
+  "baggage_fare": { "package_id": "ccd1...", "package_name": "ECOJET", "checked_baggage": "1 parça X 25 kg bagaj", "price": "9.508 TL" }
 }
 ```
 
-Valizli fiyat, `baggage_fare` varsa onun, yoksa uçuşun `price` değeridir. Denenen üç aramada sıralama buna göreydi, yani ilk uçuş en ucuz valizli biletti. Gidiş-dönüşte `round_trip.cheapest` iki yönde de istenen valizi içeren en ucuz fiyattır. Satın alma linki için `package_id`, `flight_allocate` aracının `package_ids` alanına verilir (denenmedi).
+30 Aralık 2026'daki denemeler:
+
+- İlk uçuş hep en ucuz valizli biletti, yani `limit: 1` yeterli. Gidiş-dönüşte `round_trip.cheapest` iki yönde de valizi içerir ve `round_trip.checked_baggage_kg` istenen ağırlığı tekrarlar.
+- 1 kg ile 15 kg aynı bileti getirdi. İç hatta 20 kg istemek 1.463 TL'lik bileti (15 kg dahil) 2.430 TL yaptı, bu yüzden sınır 15 kg.
+- Satın alma linki için `package_id` değerleri `flight_allocate` aracına `package_ids` olarak verilir. Yalnız bir yönün paketi verilse de `total_price` aramadaki valizli fiyatla aynı çıktı (4 deneme).
+- `search_url` valiz filtresiyle gelir (`filter-baggages=checked_baggage_15`). Sayfanın hangi fiyatı gösterdiğine bakılmadı.
+- Paketin kabin hakkı yanıtta yok, bu yüzden paketli bilette yalnız valiz gösterilir.
 
 Uçuş yok:
 

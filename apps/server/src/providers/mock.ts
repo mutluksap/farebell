@@ -10,10 +10,10 @@ export const mockProvider: FlightPriceProvider = {
 
     const seed = seedOf(query);
     const hour = Math.floor(Date.now() / 3_600_000);
-    const perAdult = (1500 + (seed % 6000)) * (query.returnDate ? 1.8 : 1) * (1 + 0.08 * Math.sin(seed + hour));
+    const perAdult = (1500 + (seed % 6000) + (query.withBag ? 1200 : 0)) * (query.returnDate ? 1.8 : 1) * (1 + 0.08 * Math.sin(seed + hour));
     const [from, to] = [airportsOf(query.origin)[0]!, airportsOf(query.destination)[0]!];
     const { departDate, returnDate } = query;
-    const baggage = { checked: null, cabin: { pieces: 1, kg: 8, isHandbag: false } };
+    const baggage = { checked: query.withBag ? { pieces: 1, kg: 20 } : null, cabin: { pieces: 1, kg: 8, isHandbag: false } };
     return {
       totalPrice: Math.round(perAdult) * query.adults,
       currency: "TRY",

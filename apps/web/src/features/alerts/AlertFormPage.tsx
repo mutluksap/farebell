@@ -1,4 +1,4 @@
-import { formatPrice, MAX_ADULTS, NEARBY_DAYS, todayInIstanbul, type Alert } from "@flight-radar/shared";
+import { formatPrice, MAX_ADULTS, MIN_BAG_KG, NEARBY_DAYS, todayInIstanbul, type Alert } from "@flight-radar/shared";
 import { useId, useState, type FormEvent } from "react";
 import { flushSync } from "react-dom";
 import { useNavigate, useParams } from "react-router";
@@ -85,6 +85,7 @@ const FormSkeleton = () => (
 
 function AlertForm({ alert: loaded }: { alert?: Alert }) {
   const adultsId = useId();
+  const bagHintId = useId();
   const flexibleHintId = useId();
   const [alert] = useState(loaded); // as it was when the form was filled
   const [values, setValues] = useState(() => (alert ? formFromAlert(alert) : emptyForm));
@@ -123,7 +124,7 @@ function AlertForm({ alert: loaded }: { alert?: Alert }) {
 
   return (
     <form className={styles.form} onSubmit={handleSubmit} noValidate>
-      {alert && <p className={styles.muted}>Rota, tarih, yolcu veya direkt seçimini değiştirirsen fiyat geçmişi baştan başlar.</p>}
+      {alert && <p className={styles.muted}>Rota, tarih, yolcu, direkt veya valiz seçimini değiştirirsen fiyat geçmişi baştan başlar.</p>}
       <div className={styles.route}>
         <AirportCombobox label="Nereden" value={values.origin} error={errors.origin} onChange={(v) => set("origin", v)} />
         <AirportCombobox
@@ -158,6 +159,20 @@ function AlertForm({ alert: loaded }: { alert?: Alert }) {
         <input type="checkbox" checked={values.directOnly} onChange={(event) => set("directOnly", event.target.checked)} />
         Yalnızca direkt uçuşlar
       </label>
+      <div>
+        <label className={toggleStyles.toggle}>
+          <input
+            type="checkbox"
+            checked={values.withBag}
+            aria-describedby={bagHintId}
+            onChange={(event) => set("withBag", event.target.checked)}
+          />
+          Valizli bilet ara
+        </label>
+        <p id={bagHintId} className={styles.muted}>
+          Kişi başı en az {MIN_BAG_KG} kg valiz içeren en ucuz bilete bakarız. Hedef fiyata da valiz dahildir.
+        </p>
+      </div>
       <div>
         <label className={toggleStyles.toggle}>
           <input

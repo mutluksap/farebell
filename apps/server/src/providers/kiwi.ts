@@ -29,6 +29,7 @@ const searchSchema = z.object({
       bookingUrl: z.url({ protocol: /^https$/ }),
       outbound: legSchema,
       inbound: legSchema.nullable(),
+      baggage: z.object({ checkedBag: z.number() }).optional().catch(undefined), // of all passengers together
     }),
   ),
 });
@@ -49,6 +50,7 @@ export function createKiwiProvider(session: McpSession): FlightPriceProvider {
           currency: "TRY", // the default is EUR
           allow_self_transfer: false, // separate tickets leave the risk of a missed connection to the traveller
           ...(query.directOnly && { max_sector_stopovers: 0 }),
+          ...(query.withBag && { adults_hold_bags: Array.from({ length: query.adults }, () => 1) }), // it knows no weight
         },
         (result) => readFare(result, query, name),
       ),
@@ -69,6 +71,7 @@ function readFare({ structuredContent }: CallToolResult, query: FareQuery, sourc
   const from = airportsOf(query.origin);
   const to = airportsOf(query.destination);
   const [cheapest] = parsed.data.itineraries
+    .filter(({ baggage }) => !query.withBag || (baggage?.checkedBag ?? 0) >= query.adults)
     .filter(({ outbound, inbound }) => {
       const goes = from.includes(outbound.from) && to.includes(outbound.to);
       return goes && (query.returnDate ? inbound && to.includes(inbound.from) && from.includes(inbound.to) : !inbound);
