@@ -2,7 +2,7 @@
   <img src="apps/web/public/icon-192.png" width="96" height="96" alt="">
   <h1>Farebell</h1>
   <p>Uçuş fiyat alarmı. Uçak bileti fiyatını saat başı kontrol eder, ucuzlayınca mail ve telefon bildirimiyle haber verir.</p>
-  <p><a href="https://flight-radar.up.railway.app"><strong>flight-radar.up.railway.app</strong></a></p>
+  <p><a href="https://farebell.mutlukasap.dev"><strong>farebell.mutlukasap.dev</strong></a></p>
   <p>
     <a href="https://github.com/mutluksap/flight-radar/actions/workflows/ci.yml"><img src="https://github.com/mutluksap/flight-radar/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI durumu"></a>
   </p>
@@ -20,7 +20,7 @@
 - Telefonun ana ekranına eklenip uygulama gibi açılabilir.
 
 > [!NOTE]
-> Proje şimdilik kişisel kullanım için. Canlı siteye kaydolanlara doğrulama maili gitmez, bu yüzden yeni hesaplar alarm kuramaz. Denemek için projeyi kendi bilgisayarında çalıştırabilirsin.
+> Proje şimdilik kişisel kullanım için. Denemek için kendi bilgisayarında da çalıştırabilirsin.
 
 ## Nasıl çalışır
 
