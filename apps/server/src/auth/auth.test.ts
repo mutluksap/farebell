@@ -148,8 +148,13 @@ describeWithDb("auth", () => {
     expect((await browser.post("/api/auth/delete-user")).statusCode).toBe(404);
   });
 
+  it("only links a Google account by signing in with it", async () => {
+    const browser = await verified("no-link@example.com");
+    expect((await browser.post("/api/auth/link-social", { provider: "google" })).statusCode).toBe(404);
+  });
+
   /** Runs the whole redirect flow, with only Google's token endpoint faked. */
-  async function signInWithGoogle(profile: { email: string; email_verified?: boolean; sub?: string }) {
+  async function signInWithGoogle(profile: { email: string; email_verified?: boolean; sub?: string; picture?: string }) {
     const browser = server.browser();
     const start = await browser.post("/api/auth/sign-in/social", {
       provider: "google",
@@ -180,6 +185,20 @@ describeWithDb("auth", () => {
     const { browser } = await signInWithGoogle({ email: "both@example.com" });
     expect(await browser.user()).toMatchObject({ email: "both@example.com" });
     expect(await accountsOf("both@example.com")).toEqual({ users: 1, providers: ["credential", "google"] });
+  });
+
+  it("shows the current picture of the Google account, and keeps the name chosen here", async () => {
+    const picture = (name: string) => `https://lh3.googleusercontent.com/a/${name}=s96-c`;
+    const email = "picture@example.com";
+    await (await verified(email)).post("/api/auth/update-user", { name: "My own name" });
+
+    const linked = await signInWithGoogle({ email, picture: picture("first") });
+    expect(await linked.browser.user()).toMatchObject({ name: "My own name", image: picture("first") });
+    const again = await signInWithGoogle({ email, picture: picture("second") });
+    expect(await again.browser.user()).toMatchObject({ name: "My own name", image: picture("second") });
+
+    const created = await signInWithGoogle({ email: "new-picture@example.com", picture: picture("new") });
+    expect(await created.browser.user()).toMatchObject({ name: "Deniz", image: picture("new") });
   });
 
   it("does not let an unverified sign-up capture the real owner's Google sign-in", async () => {

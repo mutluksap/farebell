@@ -186,6 +186,7 @@ class Browser {
   get = (url: string | URL) => this.#send("GET", url instanceof URL ? url.pathname + url.search : url);
   post = (url: string, body: object = {}) => this.#send("POST", url, body);
   patch = (url: string, body: object) => this.#send("PATCH", url, body);
+  put = (url: string, body: Buffer, type: string) => this.#send("PUT", url, body, { "content-type": type });
   delete = (url: string, body: object = {}) => this.#send("DELETE", url, body);
 
   signUp = (email: string, password = "correct-horse") =>
@@ -200,11 +201,16 @@ class Browser {
   };
   user = async () => (await this.get("/api/auth/get-session")).json()?.user ?? null;
 
-  async #send(method: "GET" | "POST" | "PATCH" | "DELETE", url: string, body?: object): Promise<LightMyRequestResponse> {
+  async #send(
+    method: "GET" | "POST" | "PUT" | "PATCH" | "DELETE",
+    url: string,
+    body?: object,
+    headers?: Record<string, string>,
+  ): Promise<LightMyRequestResponse> {
     const response = await this.#app.inject({
       method,
       url,
-      headers: this.headers,
+      headers: { ...this.headers, ...headers },
       cookies: Object.fromEntries(this.#cookies),
       ...(body && { payload: body }),
     });

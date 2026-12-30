@@ -1,0 +1,11 @@
+.figure {
+  width: 45%;
+}
+
+.photo {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1; // also while it loads
+  border-radius: 50%;
+  object-fit: cover;
+}

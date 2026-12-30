@@ -14,4 +14,8 @@
     color: $color-primary;
     background: #fff;
   }
+
+  &:has(img) {
+    padding: 2px; // the background as a ring around the photo
+  }
 }

@@ -3,6 +3,7 @@ import { sql } from "drizzle-orm";
 import {
   boolean,
   check,
+  customType,
   date,
   index,
   integer,
@@ -19,6 +20,7 @@ import { user } from "./auth-schema.ts";
 
 export * from "./auth-schema.ts";
 
+const bytea = customType<{ data: Buffer }>({ dataType: () => "bytea" });
 const money = (name: string) => numeric(name, { precision: 12, scale: 2, mode: "number" });
 
 // One row per distinct search, shared by every alert that watches it.
@@ -136,6 +138,14 @@ export const pushDevices = pgTable(
   },
   (table) => [index("push_devices_user_id_idx").on(table.userId)],
 );
+
+/** Photos that users have uploaded. Not in `user`, because that row is read with every request. */
+export const userPhotos = pgTable("user_photos", {
+  userId: uuid("user_id")
+    .primaryKey()
+    .references(() => user.id, { onDelete: "cascade" }),
+  jpeg: bytea().notNull(),
+});
 
 /** Mails sent on a day in UTC, to stay within the daily quota of Resend. */
 export const emailUsage = pgTable("email_usage", {

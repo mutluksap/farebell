@@ -28,6 +28,17 @@ test("from signing up to the mail about a lower price", async ({ page }) => {
     await page.getByRole("link", { name: "Devam et" }).click();
   });
 
+  await test.step("add a photo", async () => {
+    const profile = page.getByRole("link", { name: "Profil" });
+    await profile.click();
+    const chooser = page.waitForEvent("filechooser");
+    await button("Fotoğraf ekle").click();
+    await (await chooser).setFiles("apps/web/public/apple-touch-icon.png");
+    await expect(button("Fotoğrafı kaldır")).toBeVisible();
+    await expect(profile.getByRole("presentation")).toHaveJSProperty("naturalWidth", 256);
+    await page.getByRole("link", { name: "Alarmlarım" }).click();
+  });
+
   await test.step("create an alert", async () => {
     await page.getByRole("link", { name: "Yeni alarm kur" }).click();
     await page.getByRole("combobox", { name: "Nereden" }).fill("istanbul");

@@ -8,9 +8,10 @@ import { SignOutButton } from "../auth/SignOutButton.tsx";
 import { useSession } from "../auth/useSession.ts";
 import { AccountSection, AccountSkeleton } from "./AccountSection.tsx";
 import { DeleteAccountSection } from "./DeleteAccountSection.tsx";
-import { NameSection } from "./NameSection.tsx";
+import { DetailsSection } from "./DetailsSection.tsx";
 import { NotificationSection, NotificationSkeleton } from "./NotificationSection.tsx";
 import { PasswordSection } from "./PasswordSection.tsx";
+import { PhotoSkeleton } from "./PhotoField.tsx";
 
 export function ProfilePage() {
   const user = useSession().data?.user;
@@ -23,6 +24,7 @@ export function ProfilePage() {
       ) : (
         <Loading>
           <Section title="Bilgilerin">
+            <PhotoSkeleton />
             <Bone height="3.75rem" />
             <Bone height="3.25rem" />
           </Section>
@@ -45,7 +47,7 @@ function Sections({ user }: { user: SessionUser }) {
 
   return (
     <>
-      <NameSection name={user.name} />
+      <DetailsSection user={user} />
       <AccountSection user={user} hasGoogle={hasGoogle} />
       <NotificationSection />
       {accounts ? (

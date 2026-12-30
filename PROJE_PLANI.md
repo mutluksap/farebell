@@ -250,7 +250,10 @@ Notlar:
 
 Better Auth tabloları (`user`, `session`, `account`, `verification`) kendi CLI aracıyla üretilir. Ek tablolar:
 
-**`user`** tablosuna ek alan: `email_alerts_enabled` (varsayılan açık)
+**`user`** tablosuna ek alanlar: `email_alerts_enabled` (varsayılan açık) · `photo_updated_at` (kendi fotoğrafını yüklediği an, yoksa null). Better Auth'un `image` alanında Google fotoğrafının adresi durur.
+
+**`user_photos`** (kullanıcının yüklediği fotoğraf)
+`user_id` PK · `jpeg` bytea
 
 **`price_queries`** (benzersiz sorgu)
 `id` · `origin` · `destination` · `depart_date` · `return_date` null olabilir · `direct_only` · `adults` 1–9 · `last_checked_at` · `last_status` (`ok`, `no_flights`, `error`, `busy`)
@@ -289,6 +292,7 @@ Auth uçları `/api/auth/*` altında Better Auth tarafından sağlanır. Diğerl
 | GET | `/api/alerts/:id/notifications` | O alarm için gönderilen mail ve telefon bildirimleri |
 | GET / PATCH | `/api/me/notifications` | Mail bildirimlerini aç / kapat, telefon bildiriminin açık anahtarı |
 | POST / DELETE | `/api/me/push` | Bu cihazı bildirimlere ekle / çıkar |
+| GET / PUT / DELETE | `/api/me/photo` | Kendi profil fotoğrafı: göster / yükle (en fazla 100 KB JPEG) / kaldır |
 | DELETE | `/api/me` | Hesabı ve verileri sil |
 | GET / POST | `/api/email/unsubscribe` | Maildeki linkten alarmı durdurma veya bildirimleri kapatma. İmzalı token ile, giriş gerekmez. GET yalnızca onay sayfası gösterir, işlemi POST yapar (mail tarayıcıları linkleri kendiliğinden açabilir) |
 | GET | `/api/health` | Railway sağlık kontrolü |
@@ -304,6 +308,7 @@ Her uçta: Zod ile giriş doğrulama, oturum kontrolü, kaydın o kullanıcıya 
 | Kayıt, doğrulama maili, şifre sıfırlama maili | Her biri saatte 5 | IP, ayrıca mail adresi |
 | Alarm oluşturma ve düzenleme toplam | Saatte 30 | Kullanıcı |
 | Bildirim için cihaz ekleme | Saatte 30 | Kullanıcı |
+| Fotoğraf yükleme | Saatte 20 | Kullanıcı |
 
 ---
 
@@ -314,7 +319,7 @@ Her uçta: Zod ile giriş doğrulama, oturum kontrolü, kaydın o kullanıcıya 
 3. **Alarmlarım:** kart listesi (rota, tarih, son fiyat, o uçuşun kalkış saati, başlangıca göre değişim, hedef, durum, esnek alarmda belirgin şekilde daha ucuz yakın gün), boş durum ekranı
 4. **Alarm oluştur / düzenle:** kalkış, varış, gidiş ve dönüş (tek takvimde, "Tek yön" seçeneğiyle), yolcu sayısı, yalnızca direkt, "Tarihlerim esnek", hedef fiyat (isteğe bağlı). "İstanbul (tümü)" ve "İstanbul Havalimanı" ayrı seçeneklerdir
 5. **Alarm detayı:** fiyat geçmişi grafiği, son bulunan bilet (kalkış ve varış saatiyle), "Satın al" linki, esnek alarmda yakın tarihlerin fiyat şeridi, gönderilen bildirimler
-6. **Profil:** ad, e-posta ve durumu, bağlı Google hesabı, mail bildirimi ve bu cihazda telefon bildirimi açık/kapalı, şifre değiştirme, hesap silme
+6. **Profil:** fotoğraf, ad, e-posta ve durumu, bağlı Google hesabı, mail bildirimi ve bu cihazda telefon bildirimi açık/kapalı, şifre değiştirme, hesap silme
 
 Arayüz kuralları:
 - Mobil öncelikli, 360 px genişlikte sorunsuz.
@@ -324,6 +329,7 @@ Arayüz kuralları:
 - Görünüm "Gökyüzü": beyaz zemin, üstte mavi gökyüzü ve bulutlar, ana düğme sarı, yazı tipi Plus Jakarta Sans (dosyası bizde, `apps/web/src/assets`). Bulutlar ve uçak yavaşça hareket eder, cihazında "hareketi azalt" açık olan kullanıcıda durur. Yalnızca açık tema. Değerler `apps/web/src/styles/_variables.scss` içinde.
 - Seçim için yerel HTML öğeleri yeterliyse özel dropdown veya popover yazılmaz. İki istisna var: havalimanı araması ve gidiş-dönüş takvimi. Yerel tarih alanı tarihi tarayıcının diliyle yazar ve iki tarihi birlikte seçtirmez.
 - Fiyatın yanında hangi sitede ve ne zaman görüldüğü yazılır. Fiyat geçmişinde yalnızca zamanı yazılır, çünkü şu an tek açık kaynak Enuygun. Kiwi açılırsa site adı oraya da geri gelir.
+- Profil fotoğrafı üst çubukta ve Profil'de görünür: kullanıcının yüklediği, yoksa Google hesabındaki, o da yoksa simge. Google fotoğrafı her Google girişinde yenilenir, kullanıcının adı değişmez. Yüklenen fotoğrafı tarayıcı kareye kırpıp küçültür, böylece içindeki konum bilgisi de silinir ve sunucuda resim paketi gerekmez.
 - E-postası doğrulanmamış kullanıcı alarm kuramaz, yerine "E-postanı doğrula" uyarısı ve tekrar gönder butonu görünür.
 
 ---

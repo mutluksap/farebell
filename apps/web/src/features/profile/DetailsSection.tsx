@@ -1,3 +1,4 @@
+import type { SessionUser } from "@flight-radar/shared";
 import type { FormEvent } from "react";
 import { errorMessage } from "../../app/errorMessage.ts";
 import { Button } from "../../components/Button.tsx";
@@ -6,8 +7,9 @@ import { TextField } from "../../components/TextField.tsx";
 import { useUpdateUserMutation } from "../auth/authApi.ts";
 import { formValue } from "../auth/formValue.ts";
 import { Section } from "../../components/Section.tsx";
+import { PhotoField } from "./PhotoField.tsx";
 
-export function NameSection({ name }: { name: string }) {
+export function DetailsSection({ user }: { user: SessionUser }) {
   const [updateUser, { isLoading, isSuccess, error }] = useUpdateUserMutation();
 
   function handleSubmit(event: FormEvent<HTMLFormElement>) {
@@ -17,8 +19,9 @@ export function NameSection({ name }: { name: string }) {
 
   return (
     <Section title="Bilgilerin">
+      <PhotoField user={user} />
       <form onSubmit={handleSubmit}>
-        <TextField label="Ad" name="name" autoComplete="name" defaultValue={name} required pattern=".*\S.*" />
+        <TextField label="Ad" name="name" autoComplete="name" defaultValue={user.name} required pattern=".*\S.*" />
         {error && <Notice tone="error">{errorMessage(error)}</Notice>}
         {isSuccess && <Notice tone="success">Adın kaydedildi.</Notice>}
         <Button type="submit" disabled={isLoading}>

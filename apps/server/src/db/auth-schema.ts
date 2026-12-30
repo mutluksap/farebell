@@ -17,6 +17,7 @@ export const user = pgTable("user", {
     .$onUpdate(() => new Date())
     .notNull(),
   emailAlertsEnabled: boolean("email_alerts_enabled").default(true).notNull(),
+  photoUpdatedAt: timestamp("photo_updated_at", { withTimezone: true }),
 });
 
 export const session = pgTable(

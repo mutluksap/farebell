@@ -10,6 +10,8 @@ export interface SessionUser {
   email: string;
   emailVerified: boolean;
   emailAlertsEnabled: boolean;
+  image?: string | null; // the picture of their Google account
+  photoUpdatedAt?: string | null; // when they uploaded a photo of their own, see `/api/me/photo`
 }
 
 /** Body and response of `PATCH /api/me/notifications`. */

@@ -29,6 +29,14 @@ export const profileApi = api.injectEndpoints({
     removePushDevice: build.mutation<null, PushEndpoint>({
       query: (body) => ({ url: "/me/push", method: "DELETE", body }),
     }),
+    savePhoto: build.mutation<null, Blob>({
+      query: (body) => ({ url: "/me/photo", method: "PUT", body, headers: { "content-type": "image/jpeg" } }),
+      invalidatesTags: ["Session"],
+    }),
+    removePhoto: build.mutation<null, void>({
+      query: () => ({ url: "/me/photo", method: "DELETE" }),
+      invalidatesTags: ["Session"],
+    }),
     deleteAccount: build.mutation<null, DeleteAccountInput>({
       query: (body) => ({ url: "/me", method: "DELETE", body }),
     }),
@@ -40,5 +48,7 @@ export const {
   useUpdateNotificationsMutation,
   useAddPushDeviceMutation,
   useRemovePushDeviceMutation,
+  useSavePhotoMutation,
+  useRemovePhotoMutation,
   useDeleteAccountMutation,
 } = profileApi;

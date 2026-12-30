@@ -14,7 +14,8 @@
   text-decoration: none;
   cursor: pointer;
 
-  &:disabled {
+  &:disabled,
+  &[aria-disabled="true"] {
     opacity: 0.55;
     cursor: default;
   }
@@ -24,7 +25,7 @@
   color: $color-text;
   background: $color-action;
 
-  &:hover:not(:disabled) {
+  &:hover:not(:disabled, [aria-disabled="true"]) {
     background: $color-action-hover;
   }
 }
@@ -33,7 +34,7 @@
   color: $color-text;
   background: $color-soft;
 
-  &:hover:not(:disabled) {
+  &:hover:not(:disabled, [aria-disabled="true"]) {
     background: $color-range;
   }
 }

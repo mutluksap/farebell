@@ -94,17 +94,27 @@ export function createAuth({ db, env, sendEmail }: { db: Db; env: AuthEnv; sendE
       },
     },
     user: {
-      additionalFields: { emailAlertsEnabled: { type: "boolean", defaultValue: true, input: false } },
+      additionalFields: {
+        emailAlertsEnabled: { type: "boolean", defaultValue: true, input: false },
+        photoUpdatedAt: { type: "date", required: false, input: false },
+      },
       deleteUser: { enabled: true },
-      // Google can report an address that it has not verified. An account made with one would stay open
-      // to that Google account even after the address's owner takes it back with a password reset.
-      validateUserInfo: ({ user, source }) => {
-        if (source.method === "oauth" && !user.emailVerified) return { error: "google_email_not_verified" };
+      validateUserInfo: async ({ user, source }) => {
+        if (source.method !== "oauth") return;
+        // Google can report an address that it has not verified. An account made with one would stay open
+        // to that Google account even after the address's owner takes it back with a password reset.
+        if (!user.emailVerified) return { error: "google_email_not_verified" };
+        // Better Auth only stores the picture of new users. Its own setting for the others also replaces
+        // their name, which they may have changed here.
+        if (source.action !== "create-user" && user.id) {
+          await db.update(schema.user).set({ image: user.image ?? null }).where(eq(schema.user.id, user.id));
+        }
       },
     },
     // Deletion goes through DELETE /api/me, which always asks for the password if there is one.
     // Checking a password is not used, and would be a way around the limits on password attempts.
-    disabledPaths: ["/delete-user", "/delete-user/callback", "/verify-password"],
+    // Google accounts are linked by signing in with them, never from inside an account.
+    disabledPaths: ["/delete-user", "/delete-user/callback", "/verify-password", "/link-social"],
     // Better Auth prints unexpected errors as they are. Pass them on to the error handler in app.ts.
     // `errorURL` is for a Google sign-in that no longer knows its page, such as one opened a second time.
     onAPIError: { throw: true, errorURL: `${env.APP_URL}/giris` },

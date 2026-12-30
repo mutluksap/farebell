@@ -1,20 +1,20 @@
 import { NavLink, Outlet } from "react-router";
 import { Shell } from "../../components/Shell.tsx";
+import { useSession } from "../../features/auth/useSession.ts";
+import { Avatar } from "../../features/profile/Avatar.tsx";
 import { usePushSync } from "../../features/profile/usePushSync.ts";
 import styles from "./AppLayout.module.scss";
 
 export function AppLayout() {
   usePushSync();
+  const user = useSession().data?.user;
 
   return (
     <Shell
       nav={
         <nav aria-label="Ana menü">
           <NavLink to="/profil" className={styles.profile} aria-label="Profil">
-            <svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
-              <circle cx="10" cy="6" r="4" />
-              <path d="M2 19q0-7 8-7t8 7z" />
-            </svg>
+            <Avatar user={user} />
           </NavLink>
         </nav>
       }

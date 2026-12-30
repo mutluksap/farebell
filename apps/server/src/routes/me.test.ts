@@ -1,6 +1,6 @@
 import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, expect, it, vi } from "vitest";
-import { account, alerts, pushDevices, session, user } from "../db/schema.ts";
+import { account, alerts, pushDevices, session, user, userPhotos } from "../db/schema.ts";
 import { alertInput, describeWithDb, startTestServer, type TestServer } from "../test-server.ts";
 
 describeWithDb("/api/me", () => {
@@ -27,6 +27,8 @@ describeWithDb("/api/me", () => {
     return rows.map(({ endpoint }) => endpoint.split("/").at(-1)).sort();
   };
 
+  const jpeg = (content: string) => Buffer.concat([Buffer.from([0xff, 0xd8, 0xff]), Buffer.from(content)]);
+
   it("needs a session", async () => {
     const browser = server.browser();
     const responses = [
@@ -35,6 +37,9 @@ describeWithDb("/api/me", () => {
       await browser.delete("/api/me"),
       await browser.post("/api/me/push", device("nobody")),
       await browser.delete("/api/me/push", { endpoint: device("nobody").endpoint }),
+      await browser.put("/api/me/photo", jpeg("nobody"), "image/jpeg"),
+      await browser.get("/api/me/photo"),
+      await browser.delete("/api/me/photo"),
     ];
     for (const response of responses) expect([response.statusCode, response.json()]).toEqual([401, { error: "unauthorized" }]);
   });
@@ -66,6 +71,41 @@ describeWithDb("/api/me", () => {
     expect(await devicesOf(id)).toEqual(["phone"]);
     expect((await browser.delete("/api/me/push", { endpoint: device("phone").endpoint })).statusCode).toBe(204);
     expect(await devicesOf(id)).toEqual([]);
+  });
+
+  it("keeps the newest photo of a user, and shows it to nobody else", async () => {
+    const { browser, id } = await signedUp("photo@example.com");
+    const { browser: other } = await signedUp("other-photo@example.com");
+    expect((await browser.get("/api/me/photo")).statusCode).toBe(404);
+    expect((await browser.user()).photoUpdatedAt).toBeNull();
+
+    expect((await browser.put("/api/me/photo", jpeg("first"), "image/jpeg")).statusCode).toBe(204);
+    const firstAt = (await browser.user()).photoUpdatedAt;
+    expect((await browser.put("/api/me/photo", jpeg("second"), "image/jpeg")).statusCode).toBe(204);
+    expect(Date.parse((await browser.user()).photoUpdatedAt)).toBeGreaterThan(Date.parse(firstAt));
+
+    const shown = await browser.get("/api/me/photo");
+    expect(shown.rawPayload).toEqual(jpeg("second"));
+    expect(shown.headers).toMatchObject({ "content-type": "image/jpeg", "x-content-type-options": "nosniff" });
+    expect(shown.headers["cache-control"]).toContain("private");
+    expect((await other.get("/api/me/photo")).statusCode).toBe(404);
+
+    expect((await other.delete("/api/me/photo")).statusCode).toBe(204);
+    expect((await browser.get("/api/me/photo")).statusCode).toBe(200);
+    expect((await browser.delete("/api/me/photo")).statusCode).toBe(204);
+    expect((await browser.get("/api/me/photo")).statusCode).toBe(404);
+    expect((await browser.user()).photoUpdatedAt).toBeNull();
+    expect(await server.db.$count(userPhotos, eq(userPhotos.userId, id))).toBe(0);
+  });
+
+  it("takes only small JPEG files as a photo", async () => {
+    const { browser } = await signedUp("wrong-photo@example.com");
+    const page = Buffer.from("<script>alert(1)</script>");
+    expect((await browser.put("/api/me/photo", page, "image/jpeg")).json()).toEqual({ error: "invalid_input" });
+    expect((await browser.put("/api/me/photo", Buffer.from("{}"), "application/json")).json()).toEqual({ error: "invalid_input" });
+    expect((await browser.put("/api/me/photo", page, "image/svg+xml")).statusCode).toBe(415);
+    expect((await browser.put("/api/me/photo", jpeg("x".repeat(100 * 1024)), "image/jpeg")).statusCode).toBe(413);
+    expect((await browser.get("/api/me/photo")).statusCode).toBe(404);
   });
 
   it("does not keep a device that the first notification does not reach", async () => {
@@ -179,6 +219,7 @@ describeWithDb("/api/me", () => {
   it("deletes the account and everything that belongs to it, only with the right password", async () => {
     const { browser, id } = await signedUp("delete@example.com");
     await browser.verify(server.emailedLink("delete@example.com"));
+    await browser.put("/api/me/photo", jpeg("gone"), "image/jpeg");
     expect((await browser.post("/api/alerts", alertInput)).statusCode).toBe(201);
     expect((await browser.delete("/api/me")).json()).toEqual({ error: "password_required" });
     expect((await browser.delete("/api/me", { password: "wrong-password" })).json()).toEqual({ error: "invalid_password" });
@@ -190,6 +231,7 @@ describeWithDb("/api/me", () => {
     expect(await server.db.$count(account, eq(account.userId, id))).toBe(0);
     expect(await server.db.$count(session, eq(session.userId, id))).toBe(0);
     expect(await server.db.$count(alerts, eq(alerts.userId, id))).toBe(0);
+    expect(await server.db.$count(userPhotos, eq(userPhotos.userId, id))).toBe(0);
     expect((await server.browser().signIn("delete@example.com")).statusCode).toBe(401);
   });
 
