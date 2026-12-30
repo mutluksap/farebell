@@ -19,7 +19,7 @@ Railway'in PostgreSQL 18 şablonu. Yeniden kurarken projede **Create → Databas
 | Variables | `DATABASE_URL` | `${{Postgres.DATABASE_URL}}` |
 | Variables | `APP_URL`, `BETTER_AUTH_URL` | Sitenin adresi, ikisi de aynı. Önce yeni alan adının açıldığına bak, çünkü bütün sayfalar buraya yönlenir. Alan adı değişirse ikisini de değiştir, yoksa giriş ve kayıt 403 alır, maillerdeki linkler eski adrese gider. Google girişi açıksa Google Cloud Console'daki yönlendirme adresini de değiştir |
 | Variables | `BETTER_AUTH_SECRET` | En az 32 karakter rastgele değer, örneğin `openssl rand -base64 32` |
-| Variables | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Google Cloud Console'daki OAuth istemcisi. İsteğe bağlı: ikisi de yoksa Google düğmesi görünmez, ikisi girildikten sonra yeni bir derleme gerekir (düğme derlemede açılır) |
+| Variables | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Google Cloud Console'daki OAuth istemcisi. İsteğe bağlı: ikisi de yoksa Google düğmesi görünmez, ikisi girildikten sonra yeni bir derleme gerekir (düğme derlemede açılır). İstemcinin yönlendirme adresi `https://farebell.mutlukasap.dev/api/auth/callback/google`, uygulamanın durumu "In production" olmalı |
 | Variables | `RESEND_API_KEY`, `EMAIL_FROM` | Resend anahtarı ve gönderen adresi: `Farebell <bildirim@farebell.mutlukasap.dev>`. Alan adı Resend'de doğrulanmış olmalı, yoksa mailler yalnızca Resend hesabının sahibine gider |
 | Variables | `ADMIN_EMAIL` | Sorun uyarılarının gideceği adres. İsteğe bağlı, boşsa uyarı gitmez |
 | Variables | `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` | Telefon bildirimlerini imzalar. İsteğe bağlı: ikisi de yoksa özellik görünmez. Değiştirme, yoksa herkes bildirimi yeniden açmak zorunda kalır |

@@ -1,0 +1,13 @@
+@use "../../styles/variables" as *;
+
+// Google allows its logo in full color only on a plain background.
+.google {
+  gap: $space-sm;
+  background: $color-surface;
+  border: 1px solid $color-input-border;
+
+  &:hover:not(:disabled) {
+    background: $color-surface;
+    border-color: $color-text;
+  }
+}
