@@ -1,6 +1,6 @@
 # Railway kurulumu
 
-İlk deploy 29 Aralık 2026'da yapıldı. Proje `gentle-gratitude`, adres 30 Aralık 2026'dan beri https://farebell.mutlukasap.dev. Servisler `us-west2` bölgesinde.
+İlk deploy 29 Aralık 2026'da yapıldı. Proje `farebell`, adres 30 Aralık 2026'dan beri https://farebell.mutlukasap.dev. Servisler `us-west2` bölgesinde.
 
 `railway.json` ve `railway.toml` kullanılmıyor: Railway bu dosyaları 1 Ocak 2027'den sonra okumayacak (Railway dokümanı, 28 Aralık 2026). Derleme (`pnpm build`) ve başlatma (`pnpm start`) komutlarını Railway kök `package.json` dosyasından, Node sürümünü `.node-version` dosyasından bulur. Geri kalan ayarlar panelden girilir.
 

@@ -4,7 +4,7 @@
   <p>Uçuş fiyat alarmı. Uçak bileti fiyatını saat başı kontrol eder, ucuzlayınca mail ve telefon bildirimiyle haber verir.</p>
   <p><a href="https://farebell.mutlukasap.dev"><strong>farebell.mutlukasap.dev</strong></a></p>
   <p>
-    <a href="https://github.com/mutluksap/flight-radar/actions/workflows/ci.yml"><img src="https://github.com/mutluksap/flight-radar/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI durumu"></a>
+    <a href="https://github.com/mutluksap/farebell/actions/workflows/ci.yml"><img src="https://github.com/mutluksap/farebell/actions/workflows/ci.yml/badge.svg?branch=main" alt="CI durumu"></a>
   </p>
   <img src="docs/images/ekranlar.png" alt="Alarm listesi, alarmın içi ve tarih seçimi">
   <p><sub>Ekranlardaki uçuşlar ve fiyatlar örnektir.</sub></p>
@@ -58,8 +58,8 @@ Gerekenler: Node.js 24 ve PostgreSQL 15 veya üstü.
 1. Projeyi indir ve paketleri kur:
 
    ```bash
-   git clone https://github.com/mutluksap/flight-radar.git
-   cd flight-radar
+   git clone https://github.com/mutluksap/farebell.git
+   cd farebell
    corepack enable
    pnpm install
    ```

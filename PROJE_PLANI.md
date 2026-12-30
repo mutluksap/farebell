@@ -2,7 +2,7 @@
 
 Bu dosya Claude Code için hazırlandı. Repo köküne konur ve projenin tek kaynak belgesidir. Kodla bu belge çelişirse önce kullanıcıya sor, sonra ikisini birlikte güncelle.
 
-**Ad:** Farebell ("fare" bilet fiyatı, "bell" zil). Arayüzün dili Türkçedir. Repo ve paketlerin adı `flight-radar` olarak kalır.
+**Ad:** Farebell ("fare" bilet fiyatı, "bell" zil). Arayüzün dili Türkçedir. Repo ve Railway projesi de bu adı taşır, koddaki paketlerin adı `flight-radar` olarak kalır.
 
 **Ürün tek cümleyle:** Kullanıcı giriş yapar, istediği kadar uçuş alarmı kurar, sistem fiyatları her saat kontrol eder, fiyat düşünce mail ve telefon bildirimi ile haber verir, maildeki link satın alma sayfasını açar.
 
