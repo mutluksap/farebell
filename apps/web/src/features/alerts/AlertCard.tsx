@@ -2,6 +2,7 @@ import { type Alert, filterText, formatPrice, legName, priceChange, sourceName, 
 import { Link } from "react-router";
 import { Bone } from "../../components/Loading.tsx";
 import styles from "./alerts.module.scss";
+import { BaggageText } from "./BaggageText.tsx";
 import { FlightRoute } from "./FlightRoute.tsx";
 import { cheaperDate, checkMessage, formatTime, shiftText, statusNames } from "./format.ts";
 import { PriceChangeText } from "./PriceChangeText.tsx";
@@ -41,6 +42,7 @@ export function AlertCard({ alert, now }: { alert: Alert; now: number }) {
               {fare.legs.map((leg, i) => `${legName(i)} ${leg.departsAt.slice(11)}`).join(" · ")}
             </p>
           )}
+          <BaggageText fare={fare} adults={alert.adults} />
           <p className={styles.muted}>
             {sourceName(fare.source)} · {formatTime(fare.observedAt)}
           </p>
@@ -76,6 +78,9 @@ export const AlertCardSkeleton = () => (
       </p>
       <p className={styles.legText}>
         <Bone width="55%" />
+      </p>
+      <p className={styles.legText}>
+        <Bone width="65%" />
       </p>
       <p className={styles.muted}>
         <Bone width="45%" />

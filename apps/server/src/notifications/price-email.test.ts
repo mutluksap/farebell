@@ -63,6 +63,17 @@ it("tells when the flights leave and land, if it is known", () => {
   expect(mail(news()).text).not.toMatch(/Gidiş|yerel saat/);
 });
 
+it("tells what each passenger may bring, if it is known", () => {
+  const leg = { from: "IST", to: "BER", departsAt: "2027-03-17T11:35", arrivesAt: "2027-03-17T12:40" };
+  const baggage = { checked: null, cabin: { pieces: 1, kg: 8, isHandbag: false } };
+  const { text, html } = mail(news({ legs: [{ ...leg, baggage }] }));
+  expect(text).toContain("12:40\nBagaj (kişi başı): Valiz yok, 8 kg el bagajı\n");
+  expect(html).toMatch(/Bagaj \(kişi başı\)<[^]*>Valiz yok, 8 kg el bagajı</);
+  const back = { ...leg, baggage: { ...baggage, checked: { pieces: 1, kg: 15 } } };
+  expect(mail(news({ legs: [{ ...leg, baggage }, back] })).html).toMatch(/Gidiş: Valiz yok, [^<]*<br>Dönüş: 15 kg valiz, /);
+  expect(mail(news({ legs: [leg] })).text).not.toContain("Bagaj");
+});
+
 it("names the target, also without an earlier price", () => {
   const { subject, text } = mail(news({ notification: { type: "TARGET_REACHED", previousPrice: null }, alert: { targetPriceTotal: 9600 } }));
   expect(subject).toMatch(/^Hedef fiyata indi: /);

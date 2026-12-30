@@ -128,7 +128,7 @@ Zorunlu: `origin`, `destination`, `departure_date`.
 | `airlines` | string[] | IATA kodları |
 | `departure_after/before`, `arrival_after/before` | string | `HH:MM`, dönüş için `return_*` ve `return_arrival_*` |
 | `max_price` | number | **Kişi başı** ve yön başına, paket gidiş-dönüşte paketin kişi başı fiyatı |
-| `checked_baggage_kg` | integer | |
+| `checked_baggage_kg` | integer | Yanıta valizli fiyatı ekler, aşağıda "Bagaj" |
 | `page`, `limit` | integer | `limit` yön başına, varsayılan 15, en fazla 20 |
 
 ### `flight_search` yanıtı (kısaltılmış)
@@ -195,6 +195,30 @@ Gidiş-dönüşte `flights.return` dolar ve `round_trip` eklenir:
   }
 }
 ```
+
+### Bagaj
+
+`baggage` her uçuşta tek satırlık metindir ve bir yolcu içindir. 30 Aralık 2026'da 10 aramada, 260 uçuşta hep `cabin ..., no checked bag` ya da `cabin ..., checked ...` biçimindeydi. İki parçanın içi değişiyor:
+
+- `1x8 kg`, `2x23 kg`, `1 parça X 23 kg bagaj`, `1 parça bagaj`
+- `1 parça X 8 kg kabin bagajı (55x40x23 cm)`, `1 parça kabin bagajı`
+- `1 parça X 4 kg el çantası (40x30x15 cm)`, `El çantası`
+- `1x0 kg`: 1 parça, ağırlığı bilinmiyor (kabinde de valizde de görüldü)
+- `0x0 kg`: kabin hakkı bilinmiyor
+
+Aynı uçuşun metni aramadan aramaya değişebiliyor (`1x4 kg` ya da `1 parça X 4 kg el çantası (40x30x15 cm)`). Kısa biçim türünü söylemediği için uygulama, Enuygun "el çantası" demedikçe "el bagajı" yazar. Gidiş ve dönüşün hakkı farklı olabilir. Metin okunamazsa fiyat yine geçerlidir, yalnızca bagaj gösterilmez.
+
+**Valizli bilet aramak** (denendi, uygulamada yok): `checked_baggage_kg: 15` verilince `price` valizsiz fiyat olarak kalabilir, valizli fiyat o zaman ayrı bir alanda gelir. `baggage_fare` yoksa `price` ve `baggage` zaten istenen valizi içerir.
+
+```json
+{
+  "price": "3.217 TL",
+  "baggage": "cabin 1x4 kg, no checked bag",
+  "baggage_fare": { "package_id": "97f0...", "package_name": "ECOJET", "checked_baggage": "1 parça x 25 kg bagaj", "price": "4.754 TL" }
+}
+```
+
+Valizli fiyat, `baggage_fare` varsa onun, yoksa uçuşun `price` değeridir. Denenen üç aramada sıralama buna göreydi, yani ilk uçuş en ucuz valizli biletti. Gidiş-dönüşte `round_trip.cheapest` iki yönde de istenen valizi içeren en ucuz fiyattır. Satın alma linki için `package_id`, `flight_allocate` aracının `package_ids` alanına verilir (denenmedi).
 
 Uçuş yok:
 

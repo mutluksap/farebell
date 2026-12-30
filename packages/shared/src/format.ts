@@ -1,4 +1,4 @@
-import type { AlertInput, FlightLeg } from "./alert.ts";
+import type { AlertInput, Bag, Baggage, FlightLeg } from "./alert.ts";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const price = new Intl.NumberFormat("tr-TR", { style: "currency", currency: "TRY", trailingZeroDisplay: "stripIfInteger" });
@@ -29,6 +29,24 @@ export function legText({ from, to, departsAt, arrivesAt }: FlightLeg): string {
 }
 /** Of a flight by its place in `legs`. */
 export const legName = (index: number): string => (index === 0 ? "Gidiş" : "Dönüş");
+
+/** "Valiz yok, 8 kg el bagajı", or a line for each direction if they differ. Without the ones that are not known. */
+export function baggageLines(legs: FlightLeg[]): string[] {
+  const texts = legs.map(({ baggage }) => baggage && baggageText(baggage));
+  const isSame = new Set(texts).size === 1;
+  return texts.flatMap((text, i) => (!text || (isSame && i > 0) ? [] : isSame ? text : `${legName(i)}: ${text}`));
+}
+
+function baggageText({ checked, cabin }: Baggage): string {
+  const checkedText = checked ? bagText(checked, "valiz") : "Valiz yok";
+  return cabin ? `${checkedText}, ${bagText(cabin, cabin.isHandbag ? "el çantası" : "el bagajı")}` : checkedText;
+}
+
+/** "15 kg valiz", "2 × 23 kg valiz" or "1 valiz" */
+const bagText = ({ pieces, kg }: Bag, name: string): string =>
+  kg === null ? `${pieces} ${name}` : `${pieces > 1 ? `${pieces} × ` : ""}${kg} kg ${name}`;
+/** The amounts in `baggageLines` are for each passenger. */
+export const baggageTitle = (adults: number): string => (adults > 1 ? "Bagaj (kişi başı)" : "Bagaj");
 
 const sources: Record<string, string> = { enuygun: "Enuygun", kiwi: "Kiwi.com", mock: "Deneme verisi" };
 export const sourceName = (source: string): string => sources[source] ?? source;
