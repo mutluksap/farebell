@@ -12,7 +12,10 @@ export function Shell({ narrow = false, nav, children }: Props) {
       <header className={styles.bar}>
         <Link to="/" className={styles.brand}>
           <Logo />
-          Uçuş Fiyat Alarmı
+          <span>
+            Farebell
+            {narrow && <small>Uçuş fiyat alarmı</small>}
+          </span>
         </Link>
         {nav}
       </header>

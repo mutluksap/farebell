@@ -1,6 +1,8 @@
-# Uçuş Fiyat Alarmı: Proje Planı
+# Farebell: Proje Planı
 
 Bu dosya Claude Code için hazırlandı. Repo köküne konur ve projenin tek kaynak belgesidir. Kodla bu belge çelişirse önce kullanıcıya sor, sonra ikisini birlikte güncelle.
+
+**Ad:** Farebell ("fare" bilet fiyatı, "bell" zil). Arayüzün dili Türkçedir. Repo ve paketlerin adı `flight-radar` olarak kalır.
 
 **Ürün tek cümleyle:** Kullanıcı giriş yapar, istediği kadar uçuş alarmı kurar, sistem fiyatları her saat kontrol eder, fiyat düşünce mail ve telefon bildirimi ile haber verir, maildeki link satın alma sayfasını açar.
 
@@ -519,7 +521,7 @@ Sırayla kontrol et:
 Faz 0'da repo köküne bu kısa dosyayı oluştur. Her oturumda okunduğu için kısa kalmalı, ayrıntı bu planda durur.
 
 ```markdown
-# Uçuş Fiyat Alarmı
+# Farebell: uçuş fiyat alarmı
 
 Ayrıntılı plan: PROJE_PLANI.md. Göreve başlamadan ilgili bölümü oku.
 

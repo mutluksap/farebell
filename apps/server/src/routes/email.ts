@@ -29,7 +29,7 @@ export async function emailRoutes(app: FastifyInstance, { db, secret }: { db: Db
         "referrer-policy": "no-referrer", // the address holds the token
       })
       .type("text/html; charset=utf-8")
-      .send(htmlPage({ title: `${title} | Uçuş Fiyat Alarmı`, body: `<h1 style="${styles.title}">${title}</h1>\n${body}`, appUrl: "" }));
+      .send(htmlPage({ title: `${title} | Farebell`, body: `<h1 style="${styles.title}">${title}</h1>\n${body}`, appUrl: "" }));
   const text = "margin:12px 0 24px";
   const home = `<p style="margin:0">${link("/", "Alarmlarıma git")}</p>`;
 

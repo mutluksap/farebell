@@ -45,6 +45,13 @@
   svg {
     flex: none;
   }
+
+  small {
+    display: block;
+    font-size: $font-size-small;
+    font-weight: 500;
+    letter-spacing: 0;
+  }
 }
 
 .page {

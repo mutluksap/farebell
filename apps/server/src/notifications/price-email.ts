@@ -26,7 +26,7 @@ export function priceEmail(to: string, news: PriceNews[], appUrl: string, secret
     items.length === 1 ? `${items[0]!.title}: ${items[0]!.route}, ${items[0]!.price}` : `${items.length} alarmında uygun fiyat var`;
   const times = news.some(({ legs }) => legs?.length) ? "Uçuş saatleri havalimanlarının yerel saatidir. " : "";
   const warning = `${times}Fiyatlar hızlı değişir, almadan önce sitedeki son fiyata bak.`;
-  const reason = "Bu maili Uçuş Fiyat Alarmı'nda alarm kurduğun için aldın.";
+  const reason = "Bu maili Farebell'de alarm kurduğun için aldın.";
   const stopAll = unsubscribeUrl(appUrl, secret, { kind: "user", id: news[0]!.alert.userId });
 
   return {

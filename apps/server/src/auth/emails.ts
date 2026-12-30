@@ -12,14 +12,14 @@ interface Content {
 
 const verification: Content = {
   subject: "E-postanı doğrula",
-  intro: "Uçuş Fiyat Alarmı hesabını kullanmaya başlamak için e-postanı doğrula. Bağlantı 1 saat geçerli.",
+  intro: "Farebell hesabını kullanmaya başlamak için e-postanı doğrula. Bağlantı 1 saat geçerli.",
   button: "E-postamı doğrula",
   footer: "Bu hesabı sen açmadıysan bağlantıya tıklama ve bu maili yok say.",
 };
 
 const passwordReset: Content = {
   subject: "Şifreni yenile",
-  intro: "Uçuş Fiyat Alarmı şifreni yenilemek için aşağıdaki bağlantıyı kullan. Bağlantı 1 saat geçerli.",
+  intro: "Farebell şifreni yenilemek için aşağıdaki bağlantıyı kullan. Bağlantı 1 saat geçerli.",
   button: "Yeni şifre belirle",
   footer: "Bunu sen istemediysen bu maili yok say, şifren değişmez.",
 };

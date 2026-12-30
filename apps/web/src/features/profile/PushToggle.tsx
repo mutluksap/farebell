@@ -32,7 +32,7 @@ export function PushToggle({ pushKey }: { pushKey: string }) {
   async function turnOn() {
     const subscription = await subscribe(pushKey);
     if (!subscription) {
-      setError("Bildirimlere izin verilmedi. Cihazının ayarlarından Uçuş Alarmı'nın bildirimlerini açıp tekrar dene.");
+      setError("Bildirimlere izin verilmedi. Cihazının ayarlarından Farebell'in bildirimlerini açıp tekrar dene.");
       return;
     }
     const result = await addDevice(toDevice(subscription, true));

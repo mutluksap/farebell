@@ -1,8 +1,8 @@
 {
   "id": "/",
-  "name": "Uçuş Fiyat Alarmı",
-  "short_name": "Uçuş Alarmı",
-  "description": "Uçak bileti ucuzlayınca haber verir.",
+  "name": "Farebell",
+  "short_name": "Farebell",
+  "description": "Uçuş fiyat alarmı. Uçak bileti ucuzlayınca haber verir.",
   "lang": "tr",
   "start_url": "/",
   "scope": "/",

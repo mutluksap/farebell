@@ -52,7 +52,7 @@ export const htmlPage = ({ title, body, footer = "", appUrl }: Page): string => 
     <table ${table} style="background:#eef3fd"><tr><td align="center" style="padding:16px 10px 32px">
       <!--[if mso]><table role="presentation" width="560" align="center"><tr><td><![endif]-->
       <table ${table} style="max-width:560px;border-radius:22px;background:#ffffff;color:#0c1a3a;font:16px/1.5 ${font};text-align:left">
-        <tr><td>${picture(appUrl, "header", 560, "Uçuş Fiyat Alarmı", `display:block;width:100%;height:auto;border-radius:22px 22px 0 0;color:#1450f0;font:800 22px/2 ${font};text-align:center`)}</td></tr>
+        <tr><td>${picture(appUrl, "header", 560, "Farebell", `display:block;width:100%;height:auto;border-radius:22px 22px 0 0;color:#1450f0;font:800 22px/2 ${font};text-align:center`)}</td></tr>
         <tr><td style="padding:12px 22px 28px">
 ${body}
         </td></tr>

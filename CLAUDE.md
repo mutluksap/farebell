@@ -1,4 +1,4 @@
-# Uçuş Fiyat Alarmı
+# Farebell: uçuş fiyat alarmı
 
 Ayrıntılı plan: PROJE_PLANI.md. Göreve başlamadan ilgili bölümü oku.
 
