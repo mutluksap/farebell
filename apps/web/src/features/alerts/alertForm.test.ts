@@ -21,7 +21,6 @@ it("sends empty return date and target as null", () => {
       returnDate: null,
       adults: 1,
       directOnly: false,
-      withBag: false,
       flexibleDates: false,
       targetPriceTotal: null,
     },

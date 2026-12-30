@@ -3,8 +3,6 @@ import { type Airport, ISTANBUL_ALL } from "./airport.ts";
 import type { QueryStatus } from "./query-status.ts";
 
 export const MAX_ADULTS = 9;
-/** The lightest suitcase that counts for `withBag`. Turkish airlines give this much on their flights inside the country. */
-export const MIN_BAG_KG = 15;
 /** How far flexible dates go, before and after the chosen ones. */
 export const NEARBY_DAYS = 3;
 /** Older prices are not compared with those of other days, they say little about today's. */
@@ -24,7 +22,6 @@ export const alertInputSchema = z.object({
   returnDate: z.iso.date().nullable(), // null = one way
   adults: z.int().min(1).max(MAX_ADULTS),
   directOnly: z.boolean(),
-  withBag: z.boolean(), // only tickets with a checked bag of `MIN_BAG_KG` or more for everyone
   targetPriceTotal: z.int().min(1).max(100_000_000).nullable(), // TRY for all passengers, null = any drop
   flexibleDates: z.boolean(), // also look at the days around the trip, see `NearbyDate`
 });

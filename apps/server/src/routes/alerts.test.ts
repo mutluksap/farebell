@@ -152,10 +152,10 @@ describeWithDb("/api/alerts", () => {
     await Promise.all([create(ayse), create(ayse, { targetPriceTotal: 3000 }), create(bora)]);
     expect(await server.db.$count(priceQueries)).toBe(1);
 
-    for (const change of [{ adults: 1 }, { directOnly: true }, { withBag: true }, { returnDate: inDays(70) }, { departDate: inDays(61) }, { origin: "ISTA" }]) {
+    for (const change of [{ adults: 1 }, { directOnly: true }, { returnDate: inDays(70) }, { departDate: inDays(61) }, { origin: "ISTA" }]) {
       await create(bora, change);
     }
-    expect(await server.db.$count(priceQueries)).toBe(7);
+    expect(await server.db.$count(priceQueries)).toBe(6);
   });
 
   it("shows only prices found after the alert was created", async () => {
@@ -248,13 +248,6 @@ describeWithDb("/api/alerts", () => {
     expect(row).toMatchObject({ referencePrice: null, referenceSetAt: null, lastTargetNotifiedAt: null });
   });
 
-  it("creates an alert for an app that does not know the bag yet, and pausing keeps the bag", async () => {
-    const old = await ayse.post("/api/alerts", { ...alertInput, withBag: undefined });
-    expect([old.statusCode, old.json().withBag]).toEqual([201, false]);
-    const { id } = await create(ayse, { withBag: true });
-    expect((await ayse.patch(`/api/alerts/${id}`, { status: "paused" })).json()).toMatchObject({ withBag: true, startPrice: 4800.5 });
-  });
-
   it("starts over when the search changes", async () => {
     const alert = await create(ayse, { targetPriceTotal: 4000 });
     answers.two = 3000;
@@ -264,9 +257,6 @@ describeWithDb("/api/alerts", () => {
 
     expect(await checked(ayse, alert.id)).toMatchObject({ startPrice: 3000 });
     expect((await ayse.get(`/api/alerts/${alert.id}/history`)).json()).toHaveLength(1);
-
-    const withBag = await ayse.patch(`/api/alerts/${alert.id}`, { withBag: true });
-    expect(withBag.json()).toMatchObject({ withBag: true, startPrice: null, latestFare: null });
   });
 
   it("checks changes together with the stored alert", async () => {

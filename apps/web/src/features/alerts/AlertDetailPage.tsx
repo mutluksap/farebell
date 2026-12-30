@@ -224,9 +224,6 @@ function Fare({ alert, now }: { alert: Alert; now: number }) {
           Satın al<span className={styles.srOnly}> (yeni sekmede açılır)</span>
         </a>
       )}
-      {url && alert.withBag && (
-        <p className={styles.muted}>Açılan sayfada fiyatlar valizsiz görünebilir. Uçuşu seçince valizli paketi işaretle.</p>
-      )}
       <dl className={styles.facts}>
         {fare && (
           <>

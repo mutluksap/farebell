@@ -8,7 +8,6 @@ const input: AlertInput = {
   returnDate: "2027-03-20",
   adults: 2,
   directOnly: false,
-  withBag: false,
   targetPriceTotal: null,
   flexibleDates: false,
 };

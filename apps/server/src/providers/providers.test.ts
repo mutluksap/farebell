@@ -6,7 +6,7 @@ import { createKiwiProvider } from "./kiwi.ts";
 import type { McpSession } from "./mcp-session.ts";
 import { type FareQuery, ProviderAnswerError } from "./provider.ts";
 
-/** Real answers of 28 to 30 December 2026, without the fields we do not use. */
+/** Real answers of 28 and 29 December 2026, without the fields we do not use. */
 const sample = (name: string) => JSON.parse(readFileSync(new URL(`./samples/${name}.json`, import.meta.url), "utf8"));
 
 /** Answers every call with the same body and remembers what was asked. */
@@ -32,7 +32,6 @@ const query: FareQuery = {
   departDate: "2027-02-27",
   returnDate: "2027-03-06",
   directOnly: true,
-  withBag: false,
   adults: 2,
 };
 
@@ -143,48 +142,6 @@ describe("Enuygun", () => {
     expect(fare!.legs.map(({ baggage }) => baggage)).toEqual([undefined, undefined]);
   });
 
-  const toBerlinWithBag = { destination: "BER", departDate: "2027-02-10", directOnly: false, withBag: true };
-
-  it("asks for a bag and takes the price that includes it", async () => {
-    const { session, calls } = fakeSession(sample("enuygun-bag"));
-    const fare = await createEnuygunProvider(session).findCheapest({ ...query, ...toBerlinWithBag, returnDate: null });
-    expect(calls[0]!.args).toMatchObject({ checked_baggage_kg: 15 });
-    // Without the bag it is 6434. The cabin bag of that fare is not the one of the dearer package.
-    expect(fare).toMatchObject({ totalPrice: 9508, sourceRef: { packageIds: ["ccd19613c1474f92b5a69d1402617874"] } });
-    expect(fare!.legs[0]!.baggage).toEqual({ checked: { pieces: 1, kg: 25 }, cabin: null });
-
-    const back = await find(sample("enuygun-bag-return"), { ...toBerlinWithBag, returnDate: "2027-02-17", adults: 1 });
-    expect(back).toMatchObject({ totalPrice: 9475 });
-    expect(back!.sourceRef.packageIds).toEqual(["0761babff81647a0b382490473030fcc", "32a90f437e25439790a6c10d62a48ef7"]);
-  });
-
-  it("takes a ticket that has a bag anyway, but none without", async () => {
-    const search = { ...toBerlinWithBag, returnDate: null };
-    const body = sample("enuygun-bag");
-    const [flight] = body.data.flights.departure;
-    flight.baggage = "cabin 1x8 kg, checked 1x23 kg";
-    flight.baggage_fare.price = flight.price;
-    const baggage = { checked: { pieces: 1, kg: 23 }, cabin: { pieces: 1, kg: 8, isHandbag: false } };
-    expect(await find(body, search)).toMatchObject({ totalPrice: 6434, legs: [{ baggage }] });
-    delete flight.baggage_fare;
-    const fare = await find(body, search);
-    expect(fare).toMatchObject({ totalPrice: 6434, legs: [{ baggage }] });
-    expect(fare!.sourceRef).not.toHaveProperty("packageIds");
-    for (const text of ["cabin 1x8 kg, no checked bag", "cabin 1x8 kg, checked 1x10 kg", "something else"]) {
-      flight.baggage = text;
-      await expect(find(body, search)).rejects.toThrow("without a bag");
-    }
-    const back = sample("enuygun-bag-return");
-    delete back.data.round_trip.checked_baggage_kg;
-    await expect(find(back, { ...toBerlinWithBag, returnDate: "2027-02-17" })).rejects.toThrow("without a bag");
-  });
-
-  it("does not take the price with a bag if nobody asked for it", async () => {
-    const fare = await find(sample("enuygun-bag"), { ...toBerlinWithBag, returnDate: null, withBag: false });
-    expect(fare).toMatchObject({ totalPrice: 6434, legs: [{ baggage: { checked: null } }] });
-    expect(fare!.sourceRef).not.toHaveProperty("packageIds");
-  });
-
   it("knows no flights from a failed or misunderstood search", async () => {
     const body = sample("enuygun-no-results");
     expect(await find(body, { origin: "TJK", destination: "MQM" })).toBeNull();
@@ -201,13 +158,6 @@ describe("Enuygun", () => {
     expect(calls).toEqual([
       { tool: "flight_allocate", args: { flight_ids: fare!.sourceRef.flightIds, request_id: "f53577ff14f0241196b3ba" } },
     ]);
-  });
-
-  it("asks for the fare with the bag in the booking link", async () => {
-    const fare = await find(sample("enuygun-bag-return"), { ...toBerlinWithBag, returnDate: "2027-02-17" });
-    const { session, calls } = fakeSession(sample("enuygun-allocate"));
-    await createEnuygunProvider(session).getBookingUrl(fare!);
-    expect(calls[0]!.args).toMatchObject({ package_ids: fare!.sourceRef.packageIds });
   });
 
   it("reads Turkish prices", () => {
@@ -255,16 +205,6 @@ describe("Kiwi", () => {
     expect((await find(body))!.totalPrice).toBe(3246);
     expect(await find(body, { origin: "IST" })).toMatchObject({ totalPrice: 9114, airline: "Turkish Airlines" });
     expect(await find(body, { origin: "SAW", destination: "SXF" })).toBeNull();
-  });
-
-  it("asks for a bag for each passenger and leaves out tickets without", async () => {
-    const body = sample("kiwi-oneway");
-    expect(await find(body, { withBag: true })).toBeNull();
-    body.itineraries.at(-1).baggage = { checkedBag: 2 };
-    const { session, calls } = fakeSession(body);
-    const fare = await createKiwiProvider(session).findCheapest({ ...oneWay, withBag: true, adults: 2 });
-    expect(fare?.totalPrice).toBe(body.itineraries.at(-1).price);
-    expect(calls[0]!.args).toMatchObject({ adults_hold_bags: [1, 1] });
   });
 
   it("keeps a price without the time of the airport", async () => {

@@ -18,9 +18,6 @@ interface Options {
 
 type WithId = { Params: { id: string } };
 
-// Apps that were opened before the option came do not send it. Only here: in an update it would switch the bag off.
-const createSchema = alertInputSchema.extend({ withBag: z.boolean().default(false) });
-
 /** Every function in alerts.ts takes the user's id, so nobody reaches an alert that is not theirs. */
 export async function alertRoutes(app: FastifyInstance, { auth, db, firstChecks, maxSavesPerHour = 30 }: Options) {
   const fail = (reply: FastifyReply, status: number, error: AlertError) => reply.code(status).send({ error });
@@ -46,7 +43,7 @@ export async function alertRoutes(app: FastifyInstance, { auth, db, firstChecks,
   app.get("/api/alerts", (request) => findAlerts(db, request.user.id));
 
   app.post("/api/alerts", { preHandler: [requireVerifiedEmail, limitSaves] }, async (request, reply) => {
-    const input = createSchema.safeParse(request.body);
+    const input = alertInputSchema.safeParse(request.body);
     if (!input.success) return fail(reply, 400, "invalid_input");
     const saved = await createAlert(db, request.user.id, input.data);
     if ("error" in saved) return fail(reply, 400, saved.error);

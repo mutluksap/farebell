@@ -71,12 +71,12 @@ describeWithDb("flexible dates", () => {
   const load = async (id: string): Promise<Alert> => (await findAlerts(database.db, userId, id))[0]!;
 
   it("looks at three days before and after, with a stay of the same length", async () => {
-    await addAlert(await addSearch({ returnDate: inDays(67), directOnly: true, withBag: true, adults: 2 }));
+    await addAlert(await addSearch({ returnDate: inDays(67), directOnly: true, adults: 2 }));
     const rows = await due();
     expect(rows.map(({ departDate, returnDate }) => [departDate, returnDate])).toEqual(
       [-3, -2, -1, 1, 2, 3].map((days) => [inDays(60 + days), inDays(67 + days)]),
     );
-    for (const row of rows) expect(row).toMatchObject({ origin: "IST", destination: "BER", directOnly: true, withBag: true, adults: 2 });
+    for (const row of rows) expect(row).toMatchObject({ origin: "IST", destination: "BER", directOnly: true, adults: 2 });
 
     await due();
     expect(await database.db.$count(priceQueries)).toBe(7);
@@ -135,7 +135,7 @@ describeWithDb("flexible dates", () => {
     await due();
     await setNearby({ [-3]: { price: 4900 }, [-2]: { price: 5000 }, [-1]: { price: 4000 }, 1: { price: 6000 }, 2: { price: 4500 }, 3: { price: 9000 } });
     // Same route on other terms, and a day that is too far away.
-    for (const other of [{ adults: 2 }, { directOnly: true }, { withBag: true }, { origin: "SAW" }, { returnDate: inDays(66) }, { departDate: inDays(64) }]) {
+    for (const other of [{ adults: 2 }, { directOnly: true }, { origin: "SAW" }, { returnDate: inDays(66) }, { departDate: inDays(64) }]) {
       await addPrice(await addSearch({ departDate: inDays(61), ...checked(), ...other }), 100);
     }
 

@@ -118,7 +118,6 @@ export interface FareQuery {
   departDate: string;        // YYYY-MM-DD
   returnDate: string | null;
   directOnly: boolean;
-  withBag: boolean;          // kişi başı en az 15 kg valiz, fiyata dahil
   adults: number;
 }
 
@@ -149,7 +148,6 @@ Uygulamalar: `EnuygunProvider`, `KiwiProvider`, `MockProvider` (test ve yerel ge
 - **Birden çok kaynak:** Alarm fiyatı, yanıt veren kaynakların en ucuzudur. İlk `reference`, açık kaynakların hepsi yanıt verince yazılır. Böylece geç yanıt veren ucuz kaynak sahte "düşüş" üretmez.
 - **Para birimi:** Karşılaştırma yalnızca TRY ile yapılır. TRY veremeyen kaynak kapalı kalır, çünkü kur oynaması sahte alarm üretir.
 - **Satın alma linki** yalnızca bildirim gönderilirken üretilir, her kontrolde değil.
-- **Valizli arama:** Fiyat, geçmiş ve hedef valiz dahil tutulur. Sağlayıcı, valiz içerdiği anlaşılmayan veya valizi 15 kg'dan hafif olan bileti kabul etmez, böylece valizsiz fiyat sahte düşüş üretmez. Bildirimdeki satın alma linki valizli paketi açar.
 - **İstanbul:** İki kaynak da `IST` kodunu SAW dahil bütün İstanbul sayar. Bizde `IST` yalnızca İstanbul Havalimanı, `ISTA` ise "İstanbul (tümü)" demektir, çeviriyi sağlayıcı yapar. Enuygun'a `IST` için "İstanbul Havalimanı", `ISTA` için `IST` gönderilir. Kiwi adla daraltmadığı için `IST` sonuçları bizim tarafta süzülür. `ISTA` bizim iç kodumuzdur, Google Flights linkine olduğu gibi yazılmaz.
 
 ### Kullanım izni
@@ -258,8 +256,8 @@ Better Auth tabloları (`user`, `session`, `account`, `verification`) kendi CLI 
 `user_id` PK · `jpeg` bytea
 
 **`price_queries`** (benzersiz sorgu)
-`id` · `origin` · `destination` · `depart_date` · `return_date` null olabilir · `direct_only` · `with_bag` · `adults` 1–9 · `last_checked_at` · `last_status` (`ok`, `no_flights`, `error`, `busy`)
-Unique: `origin, destination, depart_date, return_date, direct_only, with_bag, adults` birlikte, `NULLS NOT DISTINCT`
+`id` · `origin` · `destination` · `depart_date` · `return_date` null olabilir · `direct_only` · `adults` 1–9 · `last_checked_at` · `last_status` (`ok`, `no_flights`, `error`, `busy`)
+Unique: `origin, destination, depart_date, return_date, direct_only, adults` birlikte, `NULLS NOT DISTINCT`
 
 **`alerts`**
 `id` · `user_id` · `query_id` · `target_price_total` null olabilir · `start_price` (arayüzdeki başlangıç fiyatı, sonradan değişmez) · `reference_price` · `reference_set_at` · `last_target_notified_at` · `status` (`active`, `paused`, `expired`) · `flexible_dates` · `created_at`
@@ -319,7 +317,7 @@ Her uçta: Zod ile giriş doğrulama, oturum kontrolü, kaydın o kullanıcıya 
 1. **Giriş / Kayıt:** e-posta + şifre, "Google ile devam et", şifremi unuttum
 2. **E-posta doğrulama:** bekleme ekranı ve tekrar gönder. Maildeki link yalnızca o hesaba giriş yapılmışken doğrular, yoksa önce giriş ister. Böylece başkasının adresiyle açılan hesap, adresin sahibi (veya mail tarayıcısı) linki açtı diye doğrulanmış sayılmaz
 3. **Alarmlarım:** kart listesi (rota, tarih, son fiyat, o uçuşun kalkış saati ve bagaj hakkı, başlangıca göre değişim, hedef, durum, esnek alarmda belirgin şekilde daha ucuz yakın gün), boş durum ekranı
-4. **Alarm oluştur / düzenle:** kalkış, varış, gidiş ve dönüş (tek takvimde, "Tek yön" seçeneğiyle), yolcu sayısı, yalnızca direkt, "Valizli bilet ara", "Tarihlerim esnek", hedef fiyat (isteğe bağlı). "İstanbul (tümü)" ve "İstanbul Havalimanı" ayrı seçeneklerdir
+4. **Alarm oluştur / düzenle:** kalkış, varış, gidiş ve dönüş (tek takvimde, "Tek yön" seçeneğiyle), yolcu sayısı, yalnızca direkt, "Tarihlerim esnek", hedef fiyat (isteğe bağlı). "İstanbul (tümü)" ve "İstanbul Havalimanı" ayrı seçeneklerdir
 5. **Alarm detayı:** fiyat geçmişi grafiği, son bulunan bilet (kalkış ve varış saati, bagaj hakkıyla), fiyatın son 14 güne göre tek satırlık yorumu, "Satın al" linki, esnek alarmda yakın tarihlerin fiyat şeridi, gönderilen bildirimler
 6. **Profil:** fotoğraf, ad, e-posta ve durumu, bağlı Google hesabı, mail bildirimi ve bu cihazda telefon bildirimi açık/kapalı, şifre değiştirme, hesap silme
 

@@ -33,14 +33,13 @@ export const priceQueries = pgTable(
     departDate: date("depart_date").notNull(),
     returnDate: date("return_date"),
     directOnly: boolean("direct_only").notNull(),
-    withBag: boolean("with_bag").notNull().default(false),
     adults: smallint().notNull(),
     lastCheckedAt: timestamp("last_checked_at", { withTimezone: true }),
     lastStatus: text("last_status", { enum: QUERY_STATUSES }),
   },
   (table) => [
     unique("price_queries_search_unique")
-      .on(table.origin, table.destination, table.departDate, table.returnDate, table.directOnly, table.withBag, table.adults)
+      .on(table.origin, table.destination, table.departDate, table.returnDate, table.directOnly, table.adults)
       .nullsNotDistinct(),
     check("price_queries_adults_check", sql`${table.adults} between 1 and 9`),
   ],
