@@ -1,8 +1,6 @@
 import {
   airportLabel,
   type Alert,
-  baggageLines,
-  baggageTitle,
   DEFAULT_MIN_DROP_PERCENT,
   filterText,
   formatPrice,
@@ -144,9 +142,6 @@ const Skeleton = () => (
           <Bone width="75%" />
         </p>
       </div>
-      <div className={styles.facts}>
-        <FactSkeleton />
-      </div>
       <Bone height="3.25rem" />
       <div className={styles.facts}>
         <FactSkeleton />
@@ -174,7 +169,6 @@ function Fare({ alert, now }: { alert: Alert; now: number }) {
   const { latestFare: fare, startPrice, targetPriceTotal: target } = alert;
   const url = alert.status === "expired" ? null : httpsUrl(fare?.url ?? null);
   const change = priceChange(startPrice, fare?.totalPrice);
-  const baggage = baggageLines(fare?.legs ?? []);
 
   return (
     <section className={styles.fare} aria-label="Son bulunan bilet">
@@ -204,15 +198,6 @@ function Fare({ alert, now }: { alert: Alert; now: number }) {
           </dl>
           <p className={styles.muted}>Saatler, havalimanlarının yerel saatidir.</p>
         </div>
-      )}
-      {baggage.length > 0 && (
-        <dl className={styles.facts}>
-          <Fact name={baggageTitle(alert.adults)}>
-            {baggage.map((line) => (
-              <p key={line}>{line}</p>
-            ))}
-          </Fact>
-        </dl>
       )}
       {url && (
         <a

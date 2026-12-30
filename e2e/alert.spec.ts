@@ -62,7 +62,6 @@ test("from signing up to the mail about a lower price", async ({ page }) => {
   await test.step("the first price arrives by itself", async () => {
     await expect(fare.getByRole("link", { name: "Satın al" })).toBeVisible();
     await expect(fare.getByText(/düştü|arttı/)).toBeHidden();
-    await expect(fare).toContainText("Valiz yok, 8 kg el bagajı");
     await expect(fare).toContainText("Fiyat yorumu için 7 günlük kayıt gerekiyor.");
     await expect(mails).toContainText("Fiyat en az %2 düşünce haber veririz");
     await expect(mails.getByRole("listitem")).toHaveCount(0);

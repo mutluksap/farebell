@@ -2,7 +2,6 @@ import { type Alert, formatPrice, legName, legText, type NearbyDate, sourceName 
 import { useLayoutEffect, useRef, useState } from "react";
 import { Section } from "../../components/Section.tsx";
 import alertStyles from "./alerts.module.scss";
-import { BaggageText } from "./BaggageText.tsx";
 import {
   cheaperDate,
   cheapestOf,
@@ -131,7 +130,6 @@ function Ticket({ alert, date, ownPrice }: { alert: Alert; date: PricedDate; own
           {legName(i)} {legText(leg)}
         </p>
       ))}
-      <BaggageText fare={fare} adults={alert.adults} />
       <div className={alertStyles.row}>
         <p className={alertStyles.muted}>
           {[fare.airline, transferText(fare.transfers)].filter(Boolean).join(" · ")}

@@ -316,9 +316,9 @@ Her uçta: Zod ile giriş doğrulama, oturum kontrolü, kaydın o kullanıcıya 
 
 1. **Giriş / Kayıt:** e-posta + şifre, "Google ile devam et", şifremi unuttum
 2. **E-posta doğrulama:** bekleme ekranı ve tekrar gönder. Maildeki link yalnızca o hesaba giriş yapılmışken doğrular, yoksa önce giriş ister. Böylece başkasının adresiyle açılan hesap, adresin sahibi (veya mail tarayıcısı) linki açtı diye doğrulanmış sayılmaz
-3. **Alarmlarım:** kart listesi (rota, tarih, son fiyat, o uçuşun kalkış saati ve bagaj hakkı, başlangıca göre değişim, hedef, durum, esnek alarmda belirgin şekilde daha ucuz yakın gün), boş durum ekranı
+3. **Alarmlarım:** kart listesi (rota, tarih, son fiyat, o uçuşun kalkış saati, başlangıca göre değişim, hedef, durum, esnek alarmda belirgin şekilde daha ucuz yakın gün), boş durum ekranı
 4. **Alarm oluştur / düzenle:** kalkış, varış, gidiş ve dönüş (tek takvimde, "Tek yön" seçeneğiyle), yolcu sayısı, yalnızca direkt, "Tarihlerim esnek", hedef fiyat (isteğe bağlı). "İstanbul (tümü)" ve "İstanbul Havalimanı" ayrı seçeneklerdir
-5. **Alarm detayı:** fiyat geçmişi grafiği, son bulunan bilet (kalkış ve varış saati, bagaj hakkıyla), fiyatın son 14 güne göre tek satırlık yorumu, "Satın al" linki, esnek alarmda yakın tarihlerin fiyat şeridi, gönderilen bildirimler
+5. **Alarm detayı:** fiyat geçmişi grafiği, son bulunan bilet (kalkış ve varış saatiyle), fiyatın son 14 güne göre tek satırlık yorumu, "Satın al" linki, esnek alarmda yakın tarihlerin fiyat şeridi, gönderilen bildirimler
 6. **Profil:** fotoğraf, ad, e-posta ve durumu, bağlı Google hesabı, mail bildirimi ve bu cihazda telefon bildirimi açık/kapalı, şifre değiştirme, hesap silme
 
 Arayüz kuralları:
@@ -329,6 +329,7 @@ Arayüz kuralları:
 - Görünüm "Gökyüzü": beyaz zemin, üstte mavi gökyüzü ve bulutlar, ana düğme sarı, yazı tipi Plus Jakarta Sans (dosyası bizde, `apps/web/src/assets`). Bulutlar ve uçak yavaşça hareket eder, cihazında "hareketi azalt" açık olan kullanıcıda durur. Yalnızca açık tema. Değerler `apps/web/src/styles/_variables.scss` içinde.
 - Seçim için yerel HTML öğeleri yeterliyse özel dropdown veya popover yazılmaz. İki istisna var: havalimanı araması ve gidiş-dönüş takvimi. Yerel tarih alanı tarihi tarayıcının diliyle yazar ve iki tarihi birlikte seçtirmez.
 - Fiyatın yanında hangi sitede ve ne zaman görüldüğü yazılır. Fiyat geçmişinde yalnızca zamanı yazılır, çünkü şu an tek açık kaynak Enuygun. Kiwi açılırsa site adı oraya da geri gelir.
+- Bagaj hakkı ekranlarda gösterilmez, yalnızca maildedir.
 - Fiyat yorumu yalnızca bu alarmda görülen fiyatlara dayanır, tahmin içermez ("Son 14 günde gördüğümüz en düşük fiyat."). En az 7 ayrı günün fiyatı gerekir, öncesinde bu yazar. %2'nin altındaki farklar değişim sayılmaz. "En düşük" yalnızca fiyat olağan düzeyin (ortancanın) belirgin altındaysa yeşil olur. 24 saatten eski fiyata yorum yapılmaz.
 - Profil fotoğrafı üst çubukta ve Profil'de görünür: kullanıcının yüklediği, yoksa Google hesabındaki, o da yoksa simge. Google fotoğrafı her Google girişinde yenilenir, kullanıcının adı değişmez. Yüklenen fotoğrafı tarayıcı kareye kırpıp küçültür, böylece içindeki konum bilgisi de silinir ve sunucuda resim paketi gerekmez.
 - E-postası doğrulanmamış kullanıcı alarm kuramaz, yerine "E-postanı doğrula" uyarısı ve tekrar gönder butonu görünür.
