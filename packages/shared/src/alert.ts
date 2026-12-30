@@ -56,9 +56,9 @@ const ISTANBUL_CODES = [ISTANBUL_ALL, "IST", "SAW"];
 /** İstanbul (tümü) contains the two airports, and no flight joins them either. */
 const isSamePlace = (a: string, b: string) => a === b || (ISTANBUL_CODES.includes(a) && ISTANBUL_CODES.includes(b));
 
+const istanbulDay = new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Istanbul" });
 /** YYYY-MM-DD, comparable as text with the dates of an alert. */
-export const todayInIstanbul = (now = new Date()): string =>
-  new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Istanbul" }).format(now);
+export const todayInIstanbul = (now = new Date()): string => istanbulDay.format(now);
 
 export const addDays = (date: string, days: number): string =>
   new Date(Date.parse(date) + days * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);

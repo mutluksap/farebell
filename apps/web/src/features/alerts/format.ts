@@ -1,10 +1,14 @@
 import {
+  addDays,
   type Alert,
   type AlertStatus,
   DEFAULT_MIN_DROP_PERCENT,
+  formatPercent,
   FRESH_PRICE_MS,
   type LatestFare,
   type NearbyDate,
+  type PricePoint,
+  todayInIstanbul,
 } from "@flight-radar/shared";
 import { nightsBetween } from "./tripDates.ts";
 
@@ -56,6 +60,54 @@ export function shiftText(alert: Pick<Alert, "departDate">, date: Pick<NearbyDat
 /** The price of the alert's own dates, if it can be compared with the nearby ones. A paused alert can have an old one. */
 const comparableFare = ({ latestFare, lastStatus }: Alert, now: number): LatestFare | null =>
   latestFare && lastStatus !== "no_flights" && Date.parse(latestFare.observedAt) >= now - FRESH_PRICE_MS ? latestFare : null;
+
+/** How far back the price is compared, and on how many of these days we must have seen one. */
+const COMMENT_DAYS = 14;
+const MIN_COMMENT_DAYS = 7;
+
+/** An old price is not worth a comment, nor is one of a flight that has left. */
+export const hasPriceComment = (alert: Alert, now: number): boolean =>
+  alert.status !== "expired" && comparableFare(alert, now) !== null;
+
+export interface PriceComment {
+  text: string;
+  kind: "lowest" | "other" | "too_early";
+}
+
+/**
+ * How good a price is next to those of the two weeks before it. It cannot tell what comes next, and only
+ * speaks of prices we saw: a paused alert has days without any.
+ */
+export function priceComment(
+  { totalPrice, observedAt }: Pick<LatestFare, "totalPrice" | "observedAt">,
+  history: PricePoint[],
+): PriceComment {
+  const today = todayInIstanbul(new Date(observedAt));
+  const firstDay = addDays(today, 1 - COMMENT_DAYS);
+  const recent = history
+    .map((point) => ({ day: todayInIstanbul(new Date(point.observedAt)), price: point.totalPrice }))
+    .filter(({ day }) => day >= firstDay);
+  if (new Set(recent.map(({ day }) => day)).size < MIN_COMMENT_DAYS) {
+    return { text: `Fiyat yorumu için ${MIN_COMMENT_DAYS} günlük kayıt gerekiyor.`, kind: "too_early" };
+  }
+
+  const days = nightsBetween(recent[0]!.day, today) + 1;
+  const prices = recent.map(({ price }) => price).sort((a, b) => a - b);
+  const lowest = prices[0]!;
+  const highest = prices.at(-1)!;
+  const usual = prices[Math.floor(prices.length / 2)]!;
+  const isClearlyLess = (a: number, b: number) => a <= b * (1 - DEFAULT_MIN_DROP_PERCENT / 100);
+
+  const comment = (text: string): PriceComment => ({ text: `Son ${days} günde ${text}`, kind: "other" });
+  if (!isClearlyLess(lowest, highest)) return comment("belirgin bir değişim görmedik.");
+  if (totalPrice <= lowest) {
+    // Not good news if it is the usual price and only went up for a while.
+    return { ...comment("gördüğümüz en düşük fiyat."), kind: isClearlyLess(totalPrice, usual) ? "lowest" : "other" };
+  }
+  if (totalPrice >= highest && isClearlyLess(usual, totalPrice)) return comment("gördüğümüz en yüksek fiyat.");
+  if (!isClearlyLess(lowest, totalPrice)) return comment("gördüğümüz en düşüğe yakın.");
+  return comment(`${formatPercent(1 - lowest / totalPrice)} daha ucuzunu gördük.`);
+}
 
 /** The alert's own dates between the nearby ones, in the order of the calendar. */
 export function datesAround(alert: Alert, now: number): NearbyDate[] {

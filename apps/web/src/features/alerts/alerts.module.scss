@@ -258,10 +258,14 @@ p.checks,
   }
 }
 
+.comment,
 .saving {
-  color: $color-success;
   font-size: $font-size-small;
   font-weight: 600;
+}
+
+.saving {
+  color: $color-success;
 }
 
 .form {

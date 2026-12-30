@@ -4,8 +4,10 @@ import {
   cheaperDate,
   checkMessage,
   datesAround,
+  hasPriceComment,
   httpsUrl,
   nearbyMessage,
+  priceComment,
   searchDeadline,
   SEARCH_WINDOW_MS,
   shiftText,
@@ -107,4 +109,58 @@ it("says what is missing on the other dates, without calling a failed check a re
   expect(message({ 14: "no_flights" })).toBe("Yakın tarihlerde uçuş yok.");
   expect(message({ 14: "no_flights" }, { lastStatus: "no_flights" })).toBe("Yakın tarihlerde de uçuş yok.");
   expect(message({ 14: 9000 }, { lastStatus: "no_flights" })).toBeNull();
+});
+
+/** One price a day at noon, the last one on 20 March 2027. */
+const history = (...prices: number[]) =>
+  prices.map((totalPrice, i) => ({
+    observedAt: new Date(Date.UTC(2027, 2, 20 - prices.length + 1 + i, 9)).toISOString(),
+    totalPrice,
+    source: "mock",
+  }));
+const comment = (points: ReturnType<typeof history>) => priceComment(points.at(-1)!, points);
+
+it("compares the price with those of the last two weeks", () => {
+  const before = [5000, 5200, 6000, 5500, 5100, 5300];
+  expect(comment(history(...before, 4900))).toEqual({ text: "Son 7 günde gördüğümüz en düşük fiyat.", kind: "lowest" });
+  expect(comment(history(...before, 5000))).toEqual({ text: "Son 7 günde gördüğümüz en düşük fiyat.", kind: "lowest" });
+  expect(comment(history(...before, 5100))).toEqual({ text: "Son 7 günde gördüğümüz en düşüğe yakın.", kind: "other" });
+  expect(comment(history(...before, 5850)).text).toBe("Son 7 günde %14,5 daha ucuzunu gördük.");
+  expect(comment(history(...before, 6000)).text).toBe("Son 7 günde gördüğümüz en yüksek fiyat.");
+});
+
+it("does not praise or blame the usual price", () => {
+  const still = [5000, 5000, 5000, 5000, 5000];
+  expect(comment(history(5000, ...still, 5000)).text).toBe("Son 7 günde belirgin bir değişim görmedik.");
+  expect(comment(history(5099, ...still, 5000)).text).toBe("Son 7 günde belirgin bir değişim görmedik.");
+  expect(comment(history(8000, ...still, 5000))).toEqual({ text: "Son 7 günde gördüğümüz en düşük fiyat.", kind: "other" });
+  expect(comment(history(4000, ...still, 5000)).text).toBe("Son 7 günde %20 daha ucuzunu gördük.");
+});
+
+it("forgets prices from more than two weeks ago", () => {
+  const twoWeeks = [6000, 6100, 6200, 6000, 6100, 6200, 6000, 6100, 6200, 6000, 6100, 6200, 6000, 5500];
+  expect(comment(history(1100, ...twoWeeks)).text).toBe("Son 14 günde gördüğümüz en düşük fiyat.");
+  expect(comment(history(1100, ...twoWeeks.slice(1))).text).toBe("Son 14 günde %80 daha ucuzunu gördük.");
+});
+
+it("waits for seven days with a price, however many there are on one day", () => {
+  const tooEarly = { text: "Fiyat yorumu için 7 günlük kayıt gerekiyor.", kind: "too_early" };
+  const points = history(6000, 5000, 5000, 5000, 5000, 4000);
+  const on = (observedAt: string) => ({ ...points[0]!, observedAt });
+  // The first price is from the 15th. In İstanbul a day starts at 21:00 UTC.
+  expect(comment([on("2027-03-14T21:00:00.000Z"), ...points])).toEqual(tooEarly);
+  expect(comment([on("2027-03-14T20:59:00.000Z"), ...points]).text).toBe("Son 7 günde gördüğümüz en düşük fiyat.");
+  // Paused for some days: the first price is 13 days old, but only three days have one.
+  const [first, ...rest] = history(...Array<number>(12).fill(5000), 4000);
+  expect(comment([first!, ...rest.slice(-2)])).toEqual(tooEarly);
+});
+
+it("comments only on a fresh price of a flight that has not left", () => {
+  const item = flexible([]);
+  expect(hasPriceComment(item, created)).toBe(true);
+  expect(hasPriceComment({ ...item, status: "paused" }, created)).toBe(true);
+  expect(hasPriceComment({ ...item, status: "expired" }, created)).toBe(false);
+  expect(hasPriceComment({ ...item, lastStatus: "no_flights" }, created)).toBe(false);
+  expect(hasPriceComment(item, created + 24 * 60 * 60 * 1000 + 1)).toBe(false);
+  expect(hasPriceComment(alert(), created)).toBe(false);
 });

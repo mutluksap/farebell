@@ -48,6 +48,7 @@ import {
 import { NearbyDates } from "./NearbyDates.tsx";
 import { PriceChart, PriceChartSkeleton } from "./PriceChart.tsx";
 import { PriceChangeText } from "./PriceChangeText.tsx";
+import { PriceComment } from "./PriceComment.tsx";
 import { useSearchWindow } from "./useSearchWindow.ts";
 
 export function AlertDetailPage() {
@@ -108,7 +109,7 @@ function Content({ alert, now, nearbyIsLate }: { alert: Alert; now: number; near
           {message}
         </p>
       )}
-      <Fare alert={alert} />
+      <Fare alert={alert} now={now} />
       {alert.nearbyDates && alert.status !== "expired" && <NearbyDates alert={alert} now={now} isLate={nearbyIsLate} />}
       <History alert={alert} />
       <SentNews alert={alert} />
@@ -126,6 +127,9 @@ const Skeleton = () => (
       <div>
         <p className={styles.mainPrice}>
           <Bone width="10rem" />
+        </p>
+        <p className={styles.comment}>
+          <Bone width="80%" />
         </p>
         <p className={styles.muted}>
           <Bone width="45%" />
@@ -166,7 +170,7 @@ const FactSkeleton = () => (
   </div>
 );
 
-function Fare({ alert }: { alert: Alert }) {
+function Fare({ alert, now }: { alert: Alert; now: number }) {
   const { latestFare: fare, startPrice, targetPriceTotal: target } = alert;
   const url = alert.status === "expired" ? null : httpsUrl(fare?.url ?? null);
   const change = priceChange(startPrice, fare?.totalPrice);
@@ -181,6 +185,7 @@ function Fare({ alert }: { alert: Alert }) {
             {change && <PriceChangeText change={change} />}
           </div>
           {alert.adults > 1 && <p>Kişi başı {formatPrice(fare.totalPrice / alert.adults)}</p>}
+          <PriceComment alert={alert} now={now} />
           <p className={styles.muted}>
             {sourceName(fare.source)} · {formatTime(fare.observedAt)}
           </p>

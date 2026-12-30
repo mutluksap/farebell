@@ -7,6 +7,8 @@ const percent = new Intl.NumberFormat("tr-TR", { style: "percent", maximumFracti
 const day = new Intl.DateTimeFormat("tr-TR", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
 
 export const formatPrice = (value: number): string => price.format(value);
+/** "%17,1" for 0.171 */
+export const formatPercent = (ratio: number): string => percent.format(ratio);
 /** "₺8.000", or "₺8.000 (kişi başı ₺4.000)" for more than one passenger */
 export const totalText = (total: number, adults: number): string =>
   adults > 1 ? `${formatPrice(total)} (kişi başı ${formatPrice(total / adults)})` : formatPrice(total);
@@ -62,5 +64,5 @@ export function priceChange(before: number | null, now: number | undefined): Pri
   const ratio = Math.round(((now - before) / before) * 1000) / 1000;
   if (ratio === 0) return { direction: "same", text: "Değişmedi" };
   const direction = ratio < 0 ? "down" : "up";
-  return { direction, text: `${percent.format(Math.abs(ratio))} ${ratio < 0 ? "düştü" : "arttı"}` };
+  return { direction, text: `${formatPercent(Math.abs(ratio))} ${ratio < 0 ? "düştü" : "arttı"}` };
 }

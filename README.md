@@ -17,6 +17,7 @@
 - Haber vermeden önce fiyat ikinci kez aranır, böylece anlık oynamaların çoğu haber olmaz.
 - "Valizli bilet ara" açıksa kişi başı en az 15 kg valiz içeren en ucuz bilet izlenir.
 - "Tarihlerim esnek" açıksa 3 gün öncesine ve sonrasına da bakılır, bu günlerin fiyatları alarmın içinde yan yana görünür.
+- Fiyatın son 14 günde görülenlere göre nasıl olduğu tek cümleyle yazılır.
 - Her alarmda fiyat geçmişi, kalkış ve varış saatleri ve satın alma linki bulunur.
 - Telefonun ana ekranına eklenip uygulama gibi açılabilir.
 
