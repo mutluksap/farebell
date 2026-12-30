@@ -248,9 +248,7 @@ function History({ alert }: { alert: Alert }) {
                   .reverse()
                   .map((point) => (
                     <li key={point.observedAt}>
-                      <span className={styles.muted}>
-                        {formatTime(point.observedAt)} · {sourceName(point.source)}
-                      </span>
+                      <span className={styles.muted}>{formatTime(point.observedAt)}</span>
                       <strong>{formatPrice(point.totalPrice)}</strong>
                     </li>
                   ))}

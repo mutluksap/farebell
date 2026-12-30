@@ -1,4 +1,4 @@
-import { formatPrice, type PricePoint, sourceName } from "@flight-radar/shared";
+import { formatPrice, type PricePoint } from "@flight-radar/shared";
 import { useCallback, useMemo, useState, type KeyboardEvent, type PointerEvent } from "react";
 import { Bone } from "../../components/Loading.tsx";
 import { formatTime } from "./format.ts";
@@ -38,7 +38,7 @@ export function PriceChart({ points, target }: Props) {
         {width > 0 && <Plot points={points} target={target} width={width} />}
       </div>
       <p className={styles.lowest}>
-        En düşük <strong>{formatPrice(lowest.totalPrice)}</strong> · {formatTime(lowest.observedAt)} · {sourceName(lowest.source)}
+        En düşük <strong>{formatPrice(lowest.totalPrice)}</strong> · {formatTime(lowest.observedAt)}
       </p>
     </>
   );
@@ -103,7 +103,6 @@ function Plot({ points, target, width }: Props & { width: number }) {
               {formatPrice(current.totalPrice)}
             </strong>
             <span>{formatTime(current.observedAt)}</span>
-            <span>{sourceName(current.source)}</span>
           </div>
         </>
       )}
@@ -117,7 +116,7 @@ function Plot({ points, target, width }: Props & { width: number }) {
         aria-valuemin={1}
         aria-valuemax={points.length}
         aria-valuenow={(active ?? last) + 1}
-        aria-valuetext={`${formatPrice(current.totalPrice)}, ${formatTime(current.observedAt)}, ${sourceName(current.source)}`}
+        aria-valuetext={`${formatPrice(current.totalPrice)}, ${formatTime(current.observedAt)}`}
         onPointerDown={select}
         onPointerMove={select}
         // A finger leaves when it is lifted, the reading has to stay then.
