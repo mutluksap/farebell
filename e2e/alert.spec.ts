@@ -106,3 +106,56 @@ test("from signing up to the mail about a lower price", async ({ page }) => {
 
   expect(problems).toEqual([]);
 });
+
+test("notifications on a device stay on for the user who signs out, and only for them", async ({ page }) => {
+  // No push service here: the browser's subscription is made up, and the server never hears of it.
+  await page.addInitScript(() => {
+    const keys = { p256dh: "B".repeat(87), auth: "a".repeat(22) };
+    const unsubscribe = async () => Boolean(localStorage.setItem("unsubscribed", "yes"));
+    const subscription = { endpoint: "https://web.push.apple.com/made-up", toJSON: () => ({ keys }), unsubscribe };
+    const getSubscription = async () => (localStorage.getItem("unsubscribed") ? null : subscription);
+    const { serviceWorker } = navigator as unknown as { serviceWorker: { getRegistration: () => Promise<unknown> } };
+    serviceWorker.getRegistration = async () => ({ pushManager: { getSubscription } });
+  });
+  const calls: string[] = [];
+  let status = 204;
+  await page.route("**/api/me/push", (route) => {
+    calls.push(route.request().method());
+    return route.fulfill({ status });
+  });
+  const isUnsubscribed = () => page.evaluate(() => localStorage.getItem("unsubscribed") === "yes");
+  const signUp = async (name: string) => {
+    await page.goto("/kayit");
+    await page.getByLabel("Ad", { exact: true }).fill(name);
+    await page.getByLabel("E-posta").fill(`${name}@example.com`);
+    await page.getByLabel("Şifre").fill("correct-horse");
+    await page.getByRole("button", { name: "Kayıt ol" }).click();
+    await expect(page.getByText("adresine bir doğrulama bağlantısı gönderdik")).toBeVisible();
+    await page.goto("/profil");
+  };
+  const signOut = async () => {
+    await page.getByRole("button", { name: "Çıkış yap" }).click();
+    await expect(page.getByRole("button", { name: "Giriş yap", exact: true })).toBeVisible();
+    expect(calls.at(-1)).toBe("DELETE");
+  };
+
+  await signUp("ada");
+  await expect.poll(() => calls).toEqual(["POST"]);
+  await signOut();
+  await page.getByLabel("E-posta").fill("ada@example.com");
+  await page.getByLabel("Şifre").fill("correct-horse");
+  await page.getByRole("button", { name: "Giriş yap", exact: true }).click();
+  await expect.poll(() => calls.at(-1)).toBe("POST");
+
+  await page.goto("/profil");
+  await signOut();
+  await signUp("ege");
+  await expect.poll(isUnsubscribed).toBe(true);
+  expect(calls.at(-1)).toBe("DELETE");
+
+  // The server still has the device, so the subscription must go.
+  await page.evaluate(() => localStorage.removeItem("unsubscribed"));
+  status = 500;
+  await signOut();
+  expect(await isUnsubscribed()).toBe(true);
+});

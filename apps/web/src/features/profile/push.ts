@@ -27,6 +27,21 @@ export async function subscribe(applicationServerKey: string): Promise<PushSubsc
   return pushManager.subscribe({ userVisibleOnly: true, applicationServerKey });
 }
 
+const OWNER = "push-user";
+
+/** Call it when a user signs out and the subscription stays, so that nobody else gets notifications without asking. */
+export const keepFor = (userId: string) => localStorage.setItem(OWNER, userId);
+
+/** This browser's subscription, unless another user has left it here. Then it is taken away. */
+export async function getOwnSubscription(userId: string): Promise<PushSubscription | null> {
+  const subscription = await getSubscription();
+  const owner = localStorage.getItem(OWNER);
+  if (!owner || owner === userId) return subscription;
+  await subscription?.unsubscribe();
+  localStorage.removeItem(OWNER);
+  return null;
+}
+
 export function toDevice(subscription: PushSubscription, welcome: boolean): PushDeviceInput {
   const { p256dh, auth } = subscription.toJSON().keys as PushDeviceInput["keys"];
   return { endpoint: subscription.endpoint, keys: { p256dh, auth }, welcome };

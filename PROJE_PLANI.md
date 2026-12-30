@@ -241,7 +241,7 @@ Notlar:
 - Aynı `notifications` kaydından beslenir ama maile bağlı değildir: mail kapalıyken veya kota doluyken de gider. Her alarm için en yeni haber tek bildirim olur, kullanıcının bütün cihazlarına gider.
 - Bir haber telefonu en fazla bir kez çaldırır: `pushed_at` göndermeden önce yazılır, bütün cihazlar için reddedilirse geri alınır ve 3 saat boyunca sonraki turlarda yeniden denenir. Yanıtı kaybolan bildirim gitmiş olabilir, bu yüzden tekrarlanmaz. Bir cihaz alıp öbürü almazsa öbürü için de tekrarlanmaz, o haber mailde durur. Cihaz eklenmeden önceki haberler gönderilmez.
 - Cihazın adresini tarayıcı bildirir ve sunucu oraya istek atar. Bu yüzden yalnızca Google, Mozilla, Apple ve Microsoft'un bildirim sunucuları kabul edilir. Adres gizlidir, loglara yazılmaz.
-- Çıkış, şifre değiştirme, şifre sıfırlama ve hesap silme cihazı siler. Şifre değiştirilen cihaz kendini yeniden ekler. Bildirim sunucusu 404 veya 410 dönerse de cihaz silinir.
+- Çıkış, şifre değiştirme, şifre sıfırlama ve hesap silme cihazı sunucudan siler. Çıkış veya yeni şifre sonrasında seçenek cihazda açık kalır, aynı kullanıcı yeniden girince cihaz kendini yeniden ekler. Çıkıştan sonra başka biri girerse seçenek kapanır, kendisi açar. Bildirim sunucusu 404 veya 410 dönerse de cihaz silinir.
 - `VAPID_PUBLIC_KEY` ve `VAPID_PRIVATE_KEY` iki serviste aynı olmalı. İkisi de yoksa özellik kapalıdır ve Profil'de görünmez. Anahtar değişirse herkes bildirimi yeniden açmak zorunda kalır, bu yüzden değiştirilmez.
 
 ---
