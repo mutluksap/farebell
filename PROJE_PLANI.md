@@ -678,7 +678,6 @@ Uygulama kodundan önce Enuygun'un ihtiyacı karşıladığını kanıtla.
 ### Faz 7: Yayına hazırlık
 - [ ] Enuygun'dan (kullanılıyorsa Kiwi.com'dan da) yazılı kullanım izni
 - [ ] Giriş, doğrulama maili gönderme, alarm oluşturma ve düzenleme uçlarında hız sınırı (esnek alarmda bir kayıt 7 arama demektir)
-- [ ] KVKK aydınlatma metni sayfası (metni kullanıcı onaylar)
 - [ ] Hata takibi ve cron çalışmadığında uyarı maili
 - [ ] Veritabanı yedeği ve bir kez geri yükleme denemesi
 - [ ] Playwright ile uçtan uca test: kayıt → alarm → fiyat düşüşü → bildirim
